@@ -1,0 +1,178 @@
+# rlsmith decisions
+
+Product calls for Savi to sign after 2027-01-09. Until then each entry is a
+default marked **proposed**, and the build follows it. Every entry has a
+"Savi:" line. A signed entry changes only by a new dated entry below it.
+
+## F-1 visa (binding from the start, not a proposal)
+
+### D-F-1 No money, no business, ever (while on F-1)
+
+rlsmith is a free, MIT-licensed open-source project. It is never a business.
+
+**Not allowed:**
+
+- payments, paid tiers, a hosted paid service;
+- ads, affiliate links;
+- sponsorships, donations, GitHub Sponsors, `FUNDING.yml`, Open Collective,
+  "buy me a coffee";
+- bounties paid or received;
+- consulting or paid support built on it;
+- a company, LLC or DBA around it.
+
+**Things that could look like self-employment, flagged:**
+
+- **Compute credits, grants or "startup programs"** (cloud credits, GPU
+  grants, accelerator perks) offered to the project. They can be read as
+  compensation. Don't accept them without Savi checking with Penn ISSS
+  first.
+- **A company asking for paid integration, a contract, or "a version for
+  us."** Decline. Pointing to the public repo is fine.
+- **Swag, gifts or prizes** tied to the project (hackathon prizes included):
+  ask ISSS first.
+- **Job offers** that arrive through the project are normal recruiting.
+  Accepting work is governed by Savi's CPT/OPT status, never done as
+  contracting.
+- **Unpaid** issues, PRs, reviews and answers to users are ordinary
+  open-source participation and allowed.
+
+Savi: ______
+
+## Product
+
+### D-P-1 Name: `rlsmith` (proposed)
+
+- **Free on PyPI** (checked 2026-12-24: 404 on pypi.org/pypi/rlsmith/json).
+- **No meaningful GitHub collision:** 4 repos match, all unrelated, 0
+  stars.
+- **Rejected names:**
+  - `nanogrpo`: joey00072/nanoGRPO has 145 stars.
+  - `rlfit`: taken on PyPI. `rlcheck`: free, but it names only the preflight.
+  - `smolrl`: could read as Hugging Face's "smol" brand.
+- The command reads as a verb: `rlsmith check`, `rlsmith train`.
+
+Savi: ______
+
+### D-P-2 Direction: a CLI for RL fine-tuning of small models, with the honest loop as the wedge (proposed)
+
+- **Validated, as Control recommended, with a sharpened wedge.**
+- The training loop alone is a crowded space: TRL's `trl grpo` CLI already
+  takes a custom reward by dotted path, and Unsloth ships free-Colab GRPO
+  notebooks.
+- What nobody ships is the loop around the trainer: a preflight that says
+  whether RL can work on the task, a paired held-out verdict on every run,
+  reward-hacking flags, and serving on the same engine.
+- **Alternatives considered and set aside:**
+  - **An agent / multi-turn RL framework:** ART and verifiers own it, and
+    it's heavier to finish.
+  - **nanoserve as a product (an inference server):** it competes with
+    Ollama and vLLM, and doesn't cover the "product" gap.
+  - **An eval-only tool:** less cutting edge, and doesn't use the RL work.
+
+Savi: ______
+
+### D-P-3 Users are a bonus; the bar is a finished product (proposed)
+
+Done for v0.1 means:
+
+- three examples with measured held-out gains;
+- M1 and M3 met (or reported missed);
+- the README with numbers and limits;
+- CI green;
+- PyPI only after Savi's OK.
+
+Downloads, stars and issues are tracked, not targeted.
+
+Savi: ______
+
+## Scope and source
+
+### D-S-1 Vendor nanoserve's `rl/` and the `server/` modules it needs, unchanged (proposed)
+
+- **Why not a dependency:** nanoserve isn't a package (`[tool.uv] package =
+false`), and its top-level packages are named `server` and `rl`, which
+  would collide in anyone's site-packages. Making nanoserve installable
+  would mean changing a repo another session is working in.
+- **The edit:** vendoring at a pinned SHA, with a mechanical rewrite of
+  those imports, keeps the code byte-for-byte reviewable against upstream.
+- **The check:** `tests/test_vendor.py` reverses the rewrite and compares
+  each file against `git show <sha>:<path>`.
+- **Re-vendoring** is one script run plus a new pin.
+
+Savi: ______
+
+### D-S-2 The repo: public `Savi-Swar/rlsmith`, MIT (proposed)
+
+- Python via uv, ruff and pytest; CI on every push from the first commit.
+- **The repo's own CI runs CPU only.** GPU runs go through Kaggle under the
+  shared ledger.
+
+Savi: ______
+
+## Defaults
+
+### D-T-1 Training defaults (proposed)
+
+| Setting       | Default                                                      | Source                                                                       |
+| ------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Model         | Qwen2.5-0.5B-Instruct (chat tasks); Qwen2.5-0.5B base (math) | nanoserve's measured model                                                   |
+| Learning rate | 3e-6                                                         | nanoserve RL session 1's calibration, PR 118                                 |
+| Batch         | 32 prompts x 8 samples                                       | half of nanoserve's 64 x 8, for a faster first run on short-completion tasks |
+| Sampling      | temperature 1.0                                              |                                                                              |
+| Algorithm     | Dr. GRPO normalization, no KL, clip 0.2                      | nanoserve D-A-2, D-A-3                                                       |
+| Evaluation    | held-out at step 0 and at the end, greedy                    |                                                                              |
+
+Savi: ______
+
+### D-T-2 Code example model: Qwen2.5-0.5B-Instruct unless the preflight says TOO HARD, then Qwen2.5-Coder-0.5B-Instruct (proposed)
+
+Savi: ______
+
+### D-T-3 Full fine-tuning in v0.1; LoRA with a merged-delta weight sync in v0.2 (proposed)
+
+- Full fine-tuning is the path nanoserve measured.
+- LoRA is the route to 1.5-3B on one T4. It needs a sync that writes
+  W0 + scale x BA into the engine's tensors, since nanoserve's sync refuses
+  LoRA engines.
+
+Savi: ______
+
+### D-V-1 Verdict rule (proposed)
+
+- **The interval:** the paired bootstrap 95% interval of tuned minus base on
+  the held-out metric (2,000 resamples, seed 0).
+- **The labels:**
+  - **IMPROVED** if the interval's lower end is above 0;
+  - **WORSE** if its upper end is below 0;
+  - **NO CLEAR CHANGE** otherwise.
+- **The flags** (reward-metric gap, length drift, probe, truncation) are
+  printed next to the verdict and never change it.
+
+Savi: ______
+
+### D-V-2 Preflight thresholds (proposed, heuristic; recalibrated after the three examples)
+
+The verdicts are tested in order:
+
+1. **REWARD LOOKS GAMEABLE:** any probe's mean reward is 0.5 or more.
+2. **TOO HARD:** pass@8 is below 0.05, or the learnable fraction is below
+   0.10.
+3. **TOO EASY:** pass@1 is above 0.90.
+4. **GO:** otherwise.
+
+Savi: ______
+
+### D-M-1 Success-metric targets (proposed): see SPEC.md section 6
+
+Savi: ______
+
+## Release
+
+### D-R-1 PyPI v0.1 only after Savi's explicit OK, asked through Control
+
+- Creating the PyPI account is Savi's.
+- The release uses a GitHub Actions trusted publisher, so no token is ever
+  stored.
+- Until then, installs use `pip install git+https://github.com/Savi-Swar/rlsmith`.
+
+Savi: ______

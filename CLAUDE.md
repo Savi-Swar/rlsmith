@@ -1,0 +1,50 @@
+# rlsmith
+
+A CLI and library for RL (GRPO) fine-tuning of small open models on a user's
+own task: preflight, train, held-out verdict, serve. The spec is in SPEC.md,
+and the product calls in DECISIONS.md (Savi signs them; until then they are
+"proposed").
+
+## Commands
+
+```bash
+uv sync                                   # dev env; CPU torch on Linux via [tool.uv.sources]
+~/Projects/bin/guarded uv run pytest -q   # all tests (CPU, ~20 s)
+uv run ruff check . && uv run ruff format --check .
+NANOSERVE_REPO=~/Projects/nanoserve uv run pytest tests/test_vendor.py   # byte check vs upstream
+uv run rlsmith init /tmp/t --example json && uv run rlsmith check /tmp/t/task.py --model tiny --prompts 4 --group 4
+uv run rlsmith train /tmp/t/task.py --model tiny --steps 2 --prompts 4 --group 4 --out /tmp/r && uv run rlsmith report /tmp/r
+uv run python scripts/vendor.py --repo ~/Projects/nanoserve --sha <sha>   # re-vendor
+```
+
+There is no deploy yet. PyPI waits for Savi's explicit OK through Control
+(D-R-1). GPU runs go through Kaggle only, with Control's allocation and a
+ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
+
+## Architecture
+
+- `task.py`: Task (data, prompt, reward, metric) and deterministic content-hash splits.
+- `rewards/`: json, code (subprocess tests), math (nanoserve's checker), compose.
+- `engine.py`: device plan (two GPUs / one / CPU), model loading, nanoserve rollout backend; `_tiny.py` is the CPU smoke model.
+- `trainer.py`: Task -> the vendored nanoserve GRPOTrainer. `evaluate.py`: greedy held-out eval, verdict, flags. `preflight.py`: `rlsmith check`.
+- `report.py`, `cli.py`. `_vendor/nanoserve/` is upstream code, never edited by hand.
+
+## Gotchas
+
+- **Never edit `src/rlsmith/_vendor/`.** `tests/test_vendor.py` fails on any
+  byte change. To change engine code, change nanoserve upstream and
+  re-vendor. Ruff and pre-commit exclude the tree.
+- **transformers is pinned below 5.40.** The vendored engine passes
+  `past_key_values`, which 5.40 removes.
+- **The policy is a separate model copy from the engine's.** nanoserve
+  swaps its own model's attention implementation, and the update needs the
+  stock forward.
+- **Rewards run in the trainer process**, so a slow reward slows every
+  step. `python_tests` spawns one subprocess per completion.
+- **JSON rewards are strict by default.** Fences or prose around the JSON
+  score 0.
+- **`--model tiny` is a random 2-layer model** with a byte tokenizer, so its
+  rewards stay near 0 on real tasks. Learning tests use a dense synthetic
+  reward (tests/test_train_e2e.py).
+- **F-1:** no money, no sponsors, no company (DECISIONS.md D-F-1). Never
+  add FUNDING.yml or sponsor links.

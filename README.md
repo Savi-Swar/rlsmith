@@ -1,0 +1,177 @@
+# rlsmith
+
+**Can reinforcement learning make a small open model better at _your_
+task?** rlsmith answers that before you spend GPU hours on it. Then it runs
+the training on a free GPU, proves the gain on held-out data against the
+base model, and serves the result behind an OpenAI-compatible endpoint.
+
+```bash
+pip install git+https://github.com/Savi-Swar/rlsmith   # PyPI release pending
+rlsmith init my-task --example json
+rlsmith check my-task/task.py        # GO / TOO HARD / TOO EASY / REWARD LOOKS GAMEABLE
+rlsmith train my-task/task.py --minutes 30
+rlsmith serve runs/json-extract      # POST /v1/chat/completions
+```
+
+> Status: **pre-release (v0.1 in progress).** The product path runs end to
+> end on CPU with a tiny model and is tested in CI. **No GPU result has
+> been measured yet.** The results table below stays empty until a run
+> produces numbers.
+
+## The problem
+
+RL post-training on verifiable rewards (GRPO, RLVR) can teach a 0.5B model a
+narrow skill. The open tools (TRL, Unsloth, OpenPipe ART) run the training
+loop well. They leave you to find out three things on your own:
+
+- **Can RL work on this task at all?** GRPO learns only from prompts where
+  the model _sometimes_ succeeds. If the base model always fails, or always
+  succeeds, the gradient is zero and the GPU hours are wasted.
+- **Can the reward be gamed?** An empty answer, an echoed prompt or a
+  half-finished output shouldn't score.
+- **Is the gain real?** A rising training-reward curve is not a gain on
+  data the model never saw.
+
+## What rlsmith does
+
+1. **`rlsmith check` (preflight):** samples the base model the way training
+   will. It reports:
+   - pass@1 and pass@k;
+   - the **fraction of prompt groups that would teach the model anything**
+     (samples with different rewards);
+   - what trivial "probe" completions earn.
+
+   It ends with a verdict: GO, TOO HARD, TOO EASY, or REWARD LOOKS
+   GAMEABLE.
+
+2. **`rlsmith train`:**
+   - **The loop:** GRPO (Dr. GRPO normalization, no KL), with rollouts
+     from [nanoserve](https://github.com/Savi-Swar/nanoserve)'s paged
+     engine and an in-place weight sync after every step.
+   - **The verdict:** it evaluates base and tuned greedily on the same
+     held-out items, then labels the run **IMPROVED**, **NO CLEAR CHANGE**
+     or **WORSE** from a paired bootstrap 95% interval. The rule is fixed
+     in code and printed in every report.
+   - **The flags:** reward-hacking flags sit next to the verdict:
+     - the reward rose while the metric didn't;
+     - the training reward rose while the held-out score didn't;
+     - completion length drifted;
+     - truncation;
+     - collapse to one answer.
+3. **`rlsmith serve` / `rlsmith export`:**
+   - `serve` puts the tuned model behind `/v1/completions` and
+     `/v1/chat/completions` on the same engine the rollouts used.
+   - `export` writes Hugging Face safetensors (fp16).
+
+## A task is one Python file
+
+```python
+import rlsmith as rs
+
+task = rs.Task(
+    name="invoice-json",
+    data="invoices.jsonl",  # or rows(split), or {"train": ..., "heldout": ...}
+    heldout=0.2,  # split by row content: deterministic
+    prompt=lambda row: [{"role": "user", "content": row["text"]}],
+    reward=rs.rewards.json_fields(key="fields", schema="schema.json"),  # partial credit
+    metric=rs.rewards.json_exact(
+        key="fields", schema="schema.json"
+    ),  # the verdict's metric
+    max_tokens=256,
+)
+```
+
+**Bundled rewards:**
+
+- `exact_number` and `boxed_math`: nanoserve's GSM8K-checked math checker;
+- `json_valid`, `json_schema` and `json_fields`/`json_exact`: strict JSON
+  with per-field accuracy;
+- `python_tests`: unit tests in a subprocess;
+- `regex` and `contains`, plus `combine` and `gate` to compose rewards.
+
+## Bundled examples
+
+| Example | Data                                                                           | Reward / metric                                   | Model                 |
+| ------- | ------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------- |
+| `json`  | synthetic prose -> JSON extraction, seeded; held-out uses **unseen templates** | 0.1 valid + 0.9 x fields right / all fields right | Qwen2.5-0.5B-Instruct |
+| `math`  | GSM8K (MIT), sha256-pinned                                                     | final answer exact match                          | Qwen2.5-0.5B (base)   |
+| `code`  | MBPP sanitized (CC BY 4.0), its own split                                      | fraction of asserts passing / all pass            | Qwen2.5-0.5B-Instruct |
+
+## Results
+
+Not measured yet. Each row will come from a run of `rlsmith` itself on free
+hardware (Kaggle 2x T4), with a prediction written before the run and the
+command that reproduces it.
+
+| Example | Base (held-out) | Tuned | Gain, 95% CI | Verdict | GPU time |
+| ------- | --------------- | ----- | ------------ | ------- | -------- |
+| json    |                 |       |              |         |          |
+| math    |                 |       |              |         |          |
+| code    |                 |       |              |         |          |
+
+**Inherited, measured in nanoserve:** the rollout engine ran at **1.86x
+Hugging Face `generate`'s rollout throughput** inside a GRPO loop (Kaggle 2x
+T4, Qwen2.5-0.5B, round median), with **1.34x faster GRPO steps** and an
+in-place weight sync. See
+[nanoserve docs/rl_s1_t4.md](https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md).
+rlsmith has not been measured against vLLM-backed rollouts.
+
+## How it compares
+
+|                                   | rlsmith   | TRL | Unsloth       | OpenPipe ART  |
+| --------------------------------- | --------- | --- | ------------- | ------------- |
+| Preflight: will RL work here?     | yes       | no  | no            | no            |
+| Held-out verdict vs base, with CI | every run | DIY | DIY           | DIY           |
+| Reward-hacking flags              | yes       | no  | docs          | no            |
+| Serve the result (OpenAI API)     | yes       | no  | export        | vLLM          |
+| Model scale                       | 0.5-1.5B  | any | 1-20B+ (LoRA) | agents (LoRA) |
+
+**Pick something else for:**
+
+- models above ~1.5B, or LoRA on 7B+: Unsloth;
+- multi-turn agents: ART, or verifiers;
+- maximum throughput or multiple nodes: TRL + vLLM, verl, OpenRLHF.
+
+[SPEC.md](SPEC.md) section 7 has the long version.
+
+## Limits
+
+- **Models:**
+  - Qwen2/Qwen2.5-architecture models only. These are what nanoserve's
+    engine and weight sync support.
+  - Built for 0.5B. 1.5B is unmeasured.
+  - Full fine-tuning only (LoRA is planned).
+- **Hardware:** NVIDIA CUDA for real training; tested target T4 (fp16).
+  CPU runs are smoke tests on a tiny random model (`--model tiny`). Apple
+  MPS is not supported for training.
+- **One GPU** (trainer and engine colocated) is implemented but not yet
+  measured. Two GPUs (Kaggle 2x T4) is the path nanoserve measured.
+- **Single-turn tasks only.**
+- **The code reward is not a security sandbox.** Model-written code runs in
+  a subprocess with a timeout, CPU and memory limits, an empty environment
+  and a temp directory, but with your user's permissions and network. Use a
+  disposable notebook or container.
+- **Statistics:**
+  - One run is one seed.
+  - The verdict is about the held-out split, not the task in the wild.
+  - The preflight thresholds are heuristics.
+- **No telemetry.** rlsmith sends nothing anywhere.
+
+## Development
+
+```bash
+uv sync
+uv run pytest            # CPU: unit tests, vendored-code integrity, tiny-model end to end
+uv run ruff check . && uv run ruff format --check .
+```
+
+nanoserve's `rl/` and the `server/` modules it imports are vendored
+unchanged in `src/rlsmith/_vendor/nanoserve/`, at the commit in
+`VENDORED.json`. The only edit is a rewrite of their top-level imports, and
+`tests/test_vendor.py` checks every file against the pinned upstream bytes.
+Re-vendor with `uv run python scripts/vendor.py --repo <nanoserve clone> --sha <sha>`.
+
+## License and money
+
+MIT. rlsmith is a free, non-commercial open-source project. It has no paid
+tier, no hosted service, and accepts no sponsorships or donations.

@@ -1,0 +1,60 @@
+[project]
+name = "rlsmith"
+version = "0.1.0.dev0"
+description = "RL fine-tuning for small open models on your own task: a preflight that says whether RL can work, GRPO on a free GPU, a paired held-out verdict against the base model, and an OpenAI-compatible server."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/rlsmith/_vendor/nanoserve/LICENSE"]
+authors = [{ name = "Savitur Swarup" }]
+requires-python = ">=3.11"
+keywords = ["reinforcement-learning", "grpo", "llm", "fine-tuning", "rlvr"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "torch>=2.6",
+  "transformers>=5.0,<5.40",  # vendored nanoserve passes past_key_values, removed in 5.40
+  "safetensors>=0.4",
+  "jsonschema>=4.20",
+]
+
+[project.urls]
+Repository = "https://github.com/Savi-Swar/rlsmith"
+
+[project.scripts]
+rlsmith = "rlsmith.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.8", "pre-commit>=4.0"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+# CPU torch for development and CI on Linux (a CUDA wheel is ~2 GB). This
+# only affects uv in this repo; `pip install rlsmith` takes torch as usual.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+# vendored nanoserve code is kept byte-for-byte (tests/test_vendor.py)
+extend-exclude = ["src/rlsmith/_vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: downloads a real model (RUN_SLOW=1)"]
