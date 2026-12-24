@@ -62,18 +62,29 @@ class EvalRecord:
         return d
 
 
-def evaluate(task, items, backend, tokenizer, step: int, name: str, keep: int = 50):
+def evaluate(
+    task, items, backend, tokenizer, step: int, name: str, keep: int = 50, maskers=None
+):
     """Greedy completions for every item, scored by the task's metric and
     reward. An item is solved when its metric is 1 or more: partial credit
-    is recorded in `metric` but does not count toward the verdict."""
+    is recorded in `metric` but does not count toward the verdict. With
+    `maskers` (engine.Maskers), each item is decoded under its JSON schema
+    from task.schema_for (constrained decoding)."""
     from rlsmith._vendor.nanoserve.server.request import SamplingParams
     from rlsmith.engine import encode
 
     params = SamplingParams(max_tokens=task.max_tokens, temperature=0.0)
     t0 = time.perf_counter()
-    comps, _ = backend.generate(
-        encode(tokenizer, [it.prompt for it in items]), 1, params
-    )
+    ids = encode(tokenizer, [it.prompt for it in items])
+    if maskers is None:
+        comps, _ = backend.generate(ids, 1, params)
+    else:
+        cons = [maskers.get(task.schema_for(it.row)) for it in items]
+        comps, st = backend.generate(ids, 1, params, constraints=cons)
+        if st.extra.get("broken_constraints"):
+            raise BrokenConstraint(
+                f"{st.extra['broken_constraints']} constrained rows left the schema"
+            )
     secs = time.perf_counter() - t0
     eos = getattr(tokenizer, "eos_token_id", None)
     rec = EvalRecord(step, name, [], [], [], [], [], [], secs, [])
@@ -172,3 +183,56 @@ def flags(
                 }
             )
     return out
+
+
+def compare(a: EvalRecord, b: EvalRecord) -> dict:
+    """Paired difference b - a in the share of held-out items solved, with
+    its bootstrap 95% interval (the verdict's interval)."""
+    if a.keys != b.keys:
+        raise ValueError(f"{a.name} and {b.name} were evaluated on different items")
+    d, (lo, hi) = paired_diff_ci(a.solved, b.solved)
+    return {"a": a.name, "b": b.name, "diff": d, "ci95": [lo, hi], "n": len(a.solved)}
+
+
+CONSTRAINED = "+constrained"
+
+
+class BrokenConstraint(RuntimeError):
+    """A constrained row sampled a token its schema automaton rejected: a
+    bug in the masker, never a property of the model. The row's output is
+    not trustworthy, so the evaluation that hit it has no record."""
+
+
+def constrained_summary(by_name: dict[str, EvalRecord]) -> dict | None:
+    """What schema-constrained decoding gives without training, and what
+    training gives beyond it. None unless all four rows exist."""
+    names = ("base", "tuned", "base" + CONSTRAINED, "tuned" + CONSTRAINED)
+    if any(n not in by_name for n in names):
+        return None
+    base, tuned, base_c, tuned_c = (by_name[n] for n in names)
+    return {
+        "accuracy": {n: by_name[n].accuracy for n in names},
+        "constrained_alone": compare(base, base_c),
+        "tuned_vs_constrained_base": compare(base_c, tuned),
+        "tuned_constrained_vs_constrained_base": compare(base_c, tuned_c),
+    }
+
+
+def rescore_diffs(trained: dict[str, dict], recs: dict[str, EvalRecord]) -> dict:
+    """For each re-scored row, how it differs from the row of the same name
+    the training run recorded (its evals.jsonl line): {} when every item of
+    every row is solved or not exactly as recorded. Equal accuracy is not
+    enough; the items must agree."""
+    diffs = {}
+    for name, r in recs.items():
+        t = trained.get(name)
+        if t is None or t["keys"] != r.keys:
+            diffs[name] = "not in the training run's evals.jsonl on these items"
+            continue
+        n = sum(a != b for a, b in zip(t["solved"], r.solved, strict=True))
+        if n:
+            diffs[name] = (
+                f"{n} of {len(r.solved)} items scored differently "
+                f"(it recorded {sum(t['solved']) / len(t['solved']):.3f})"
+            )
+    return diffs

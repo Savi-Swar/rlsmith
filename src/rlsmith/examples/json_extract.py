@@ -4,7 +4,12 @@ Synthetic and seeded, so it needs no licence and can't be in any model's
 pretraining data. Three record kinds (order, event, contact) are drawn from
 typed fields and written into prose by templates, with distractor numbers,
 mixed date and time formats, and optional fields that are sometimes absent
-(the right answer is then null).
+(the right answer is then the empty string).
+
+An absent optional field is the empty string, not null: the schemas then
+have no type unions, which keeps them inside the subset nanoserve's
+constrained decoder supports, so base, tuned and constrained decoding can be
+compared on the same task.
 
 The held-out split uses different templates from training (and different
 seeds), so a held-out gain means the extraction transferred to new
@@ -22,7 +27,7 @@ import random
 SYSTEM = (
     "You extract structured data from text. Reply with exactly one JSON object "
     "that matches the given JSON schema: no prose, no markdown, no code fences. "
-    "Use null for a field the text does not mention."
+    'Use "" for a field the text does not mention.'
 )
 
 FIRST = (
@@ -69,7 +74,7 @@ SCHEMAS = {
             "currency": {"enum": ["USD", "EUR", "GBP"]},
             "quantity": {"type": "integer"},
             "express": {"type": "boolean"},
-            "coupon": {"type": ["string", "null"]},
+            "coupon": {"type": "string", "description": 'code, or "" if none'},
         },
         "required": [
             "customer",
@@ -91,7 +96,7 @@ SCHEMAS = {
             "city": {"type": "string"},
             "capacity": {"type": "integer"},
             "virtual": {"type": "boolean"},
-            "organizer": {"type": ["string", "null"]},
+            "organizer": {"type": "string", "description": 'name, or "" if none'},
         },
         "required": [
             "title",
@@ -113,7 +118,7 @@ SCHEMAS = {
             "role": {"enum": list(ROLES)},
             "start_year": {"type": "integer"},
             "remote": {"type": "boolean"},
-            "manager": {"type": ["string", "null"]},
+            "manager": {"type": "string", "description": 'name, or "" if none'},
         },
         "required": [
             "name",
@@ -199,7 +204,7 @@ def _order(r: random.Random) -> tuple[dict, dict]:
         "express": r.random() < 0.4,
         "coupon": r.choice(["SAVE10", "WELCOME5", "SPRING24", "VIP20", "FREESHIP"])
         if r.random() < 0.45
-        else None,
+        else "",
     }
     s = {
         "c": f["customer"],
@@ -226,7 +231,7 @@ def _event(r: random.Random) -> tuple[dict, dict]:
         "city": r.choice(CITIES),
         "capacity": r.choice([20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150, 200]),
         "virtual": r.random() < 0.35,
-        "organizer": _name(r) if r.random() < 0.5 else None,
+        "organizer": _name(r) if r.random() < 0.5 else "",
     }
     s = {
         "ti": f["title"],
@@ -255,7 +260,7 @@ def _contact(r: random.Random) -> tuple[dict, dict]:
         "role": role,
         "start_year": r.randint(2012, 2025),
         "remote": r.random() < 0.4,
-        "manager": _name(r) if r.random() < 0.5 else None,
+        "manager": _name(r) if r.random() < 0.5 else "",
     }
     s = {
         "na": f["name"],
@@ -369,7 +374,7 @@ def make_row(seed: int, split: str) -> dict:
     if "x{q}" in templates[tid]:  # "x5", never "xfive"
         slots = dict(slots, q=str(fields["quantity"]))
     text = templates[tid].format(**slots)
-    if slots[opt_key] is not None:
+    if slots[opt_key]:
         text += r.choice(opts).format(**slots)
     return {
         "id": f"{split}-{seed}",
@@ -393,3 +398,8 @@ def prompt(row: dict) -> list[dict]:
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": f"Schema: {schema}\n\nText:\n{row['text']}"},
     ]
+
+
+def schema(row: dict) -> dict:
+    """The row's JSON schema, for constrained decoding."""
+    return row["schema"]

@@ -55,12 +55,23 @@ def test_string_fields_appear_in_the_text_and_absent_ones_are_null():
             o.split("{")[0].strip() or o.split("}")[-1].strip() for o in opts[r["kind"]]
         ]
         hits = sum(st in r["text"] for st in stems)
-        assert (hits >= 1) == (v is not None), (v, r["text"])
+        assert (hits >= 1) == (v != ""), (v, r["text"])
 
 
 def test_prompt_is_chat_with_schema():
     m = ex.prompt(ex.rows("train", 1)[0])
     assert m[0]["role"] == "system" and "Schema:" in m[1]["content"]
+
+
+def test_schemas_are_inside_the_constrained_decoders_subset():
+    from rlsmith._vendor.nanoserve.server.constrained import JsonAutomaton
+
+    for kind, sch in ex.SCHEMAS.items():
+        auto = JsonAutomaton(sch)
+        ref = next(r for r in ex.rows("train", 50) if r["kind"] == kind)["fields"]
+        # the decoder's canonical spacing is json.dumps' default
+        assert auto.accepts(json.dumps(ref, ensure_ascii=False)), kind
+        assert not auto.accepts(json.dumps(ref)[:-1]), kind
 
 
 def test_a_quantity_after_x_is_written_in_digits():

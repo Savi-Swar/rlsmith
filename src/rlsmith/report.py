@@ -67,6 +67,48 @@ def build(run: Path) -> tuple[str, dict]:
             f"[{s['ci95'][0]:.3f}, {s['ci95'][1]:.3f}] | {s['reward_mean']:.3f} | "
             f"{s['mean_len']:.0f} | {s['truncated_frac']:.0%} |"
         )
+    cs = evaluate.constrained_summary({e.name: e for e in evals})
+    if cs:
+
+        def row(label: str, c: dict) -> str:
+            lo, hi = c["ci95"]
+            return f"| {label} | {c['diff']:+.3f} | [{lo:+.3f}, {hi:+.3f}] |"
+
+        lines += [
+            "",
+            "## Constrained decoding",
+            "",
+            "Schema-constrained decoding forces valid JSON with no training. "
+            "These paired differences separate what it gives for free from "
+            "what training adds.",
+            "",
+            "| comparison | diff | 95% CI |",
+            "|---|---:|---|",
+            row("constrained base - base", cs["constrained_alone"]),
+            row("tuned - constrained base", cs["tuned_vs_constrained_base"]),
+            row(
+                "tuned constrained - constrained base",
+                cs["tuned_constrained_vs_constrained_base"],
+            ),
+        ]
+    else:
+        summary = run / "summary.json"
+        err = (
+            json.loads(summary.read_text()).get("constrained_error")
+            if summary.exists()
+            else None
+        )
+        if err:
+            lines += [
+                "",
+                "## Constrained decoding",
+                "",
+                "Not reported: a constrained row left its schema, which is a bug "
+                "in the decoder's mask and not a result. The verdict above does "
+                "not use these rows.",
+                "",
+            ]
+            lines += [f"- {e}" for e in err]
     if steps:
         lines += ["", "## Training", ""]
         lines += [

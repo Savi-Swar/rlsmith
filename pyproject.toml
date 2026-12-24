@@ -35,8 +35,10 @@ dev = ["pytest>=8.0", "ruff>=0.8", "pre-commit>=4.0"]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
-# CPU torch for development and CI on Linux (a CUDA wheel is ~2 GB). This
-# only affects uv in this repo; `pip install rlsmith` takes torch as usual.
+# CPU torch for development and CI on Linux (a CUDA wheel is ~2 GB). uv
+# applies this to `uv sync` here AND to `uv pip install git+<this repo>`, so
+# on a GPU machine install with pip, or with `uv pip install --no-sources`.
+# pip ignores it and takes torch as usual.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 

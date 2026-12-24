@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # branches run once, through their pull request; a push run on every
+  # branch doubled the jobs waiting for a hosted runner
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

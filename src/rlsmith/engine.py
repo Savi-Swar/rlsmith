@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 
 TINY = "tiny"
+_TINY_MARK = "rlsmith_tiny_tokenizer.json"
 
 
 @dataclass
@@ -61,10 +63,16 @@ def load(model: str, plan: Plan, seed: int = 0, policy: bool = True) -> Models:
     """The engine's runner and (if asked) a trainable fp32 policy. The
     policy is a separate copy: nanoserve swaps its own model's attention
     implementation, and the update must run the stock forward."""
-    if model == TINY:
+    tiny_dir = Path(model) / _TINY_MARK if model != TINY else None
+    if model == TINY or tiny_dir.exists():
         from rlsmith import _tiny
 
-        base = _tiny.tiny_model(seed)
+        if model == TINY:
+            base = _tiny.tiny_model(seed)
+        else:  # a model a tiny run saved
+            from transformers import Qwen2ForCausalLM
+
+            base = Qwen2ForCausalLM.from_pretrained(model, dtype=torch.float32)
         pol = copy.deepcopy(base).to(plan.train).train() if policy else None
         runner = _tiny.tiny_runner(base, plan.roll)
         return Models(pol, runner, runner.tokenizer, None)
@@ -101,13 +109,78 @@ def pool_blocks(kind: str, rows: int, row_tokens: int) -> int:
 
 def backend(runner, stops=(), num_blocks: int | None = None):
     """nanoserve's paged rollout engine over the runner."""
-    from rlsmith._vendor.nanoserve.rl.rollout import NanoserveRollout
-
     if num_blocks is None:
         num_blocks = 1024 if str(runner.device) == "cpu" else 8192
-    return NanoserveRollout(
+    return _rollout_class()(
         runner, num_blocks=num_blocks, block_size=BLOCK, stops=tuple(stops)
     )
+
+
+def _rollout_class():
+    from rlsmith._vendor.nanoserve.rl import rollout as vr
+    from rlsmith._vendor.nanoserve.server.constrained import TokenConstraint
+
+    class Rollout(vr.NanoserveRollout):
+        """NanoserveRollout whose generate() can also decode under a JSON
+        schema: `constraints` holds one TokenMasker (or None) per prompt, and
+        each of the prompt's rows gets its own TokenConstraint.
+
+        The vendored generate() builds its requests internally, so the
+        constraint is attached where it hands them to the batch
+        (`state.add`). It numbers them from `_next_id` in prompt order,
+        `group` rows per prompt, so row j of a call belongs to prompt
+        j // group. Everything else (admission, stepping, stops, stats,
+        logprobs) is the vendored code, run unchanged."""
+
+        def generate(self, prompts, group, params, constraints=None):
+            if constraints is None:
+                return super().generate(prompts, group, params)
+            if len(constraints) != len(prompts):
+                raise ValueError("one constraint (or None) per prompt")
+            first, made, add = self._next_id, [], self.state.add
+
+            def add_constrained(batch):
+                for r in batch:
+                    masker = constraints[(r.id - first) // group]
+                    if masker is not None:
+                        r.constraint = TokenConstraint(masker, budget=params.max_tokens)
+                        made.append(r.constraint)
+                return add(batch)
+
+            self.state.add = add_constrained
+            try:
+                out, stats = super().generate(prompts, group, params)
+            finally:
+                del self.state.add  # back to the class's own method
+            stats.extra["broken_constraints"] = sum(c.broken for c in made)
+            return out, stats
+
+    return Rollout
+
+
+class Maskers:
+    """JSON-schema token masks for one tokenizer, compiled once per distinct
+    schema (nanoserve server/constrained.py). A schema outside its supported
+    subset raises SchemaError."""
+
+    def __init__(self, tokenizer, eos_id: int):
+        self.tokenizer, self.eos_id = tokenizer, eos_id
+        self._vocab = None
+        self._by_key: dict[str, object] = {}
+
+    def get(self, schema: dict | None):
+        if schema is None:
+            return None
+        from rlsmith._vendor.nanoserve.server import constrained as c
+
+        key = c.schema_key(schema)
+        if key not in self._by_key:
+            if self._vocab is None:
+                self._vocab = c.VocabIndex(self.tokenizer)
+            self._by_key[key] = c.TokenMasker(
+                None, schema, self.eos_id, vocab=self._vocab
+            )
+        return self._by_key[key]
 
 
 def encode(tokenizer, texts: list[str]) -> list[list[int]]:

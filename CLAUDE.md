@@ -17,6 +17,10 @@ uv run rlsmith train /tmp/t/task.py --model tiny --steps 2 --prompts 4 --group 4
 uv run python scripts/vendor.py --repo ~/Projects/nanoserve --sha <sha>   # re-vendor
 ```
 
+GPU sessions (docs/json_t4.md): `scripts/kaggle_prepare.sh <rehearsal|scored> <full-sha>`
+writes the kernel directory under ~/Projects/notes/colab/ and prints the push
+command. It does not push.
+
 There is no deploy yet. PyPI waits for Savi's explicit OK through Control
 (D-R-1). GPU runs go through Kaggle only, with Control's allocation and a
 ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
@@ -44,6 +48,25 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   stock forward.
 - **Rewards run in the trainer process**, so a slow reward slows every
   step. `python_tests` spawns one subprocess per completion.
+- **Constrained decoding supports a schema subset** (no type unions, no
+  anyOf; nanoserve server/constrained.py). The json example uses "" for an
+  absent field for that reason. A task whose schema is outside the subset
+  raises SchemaError: pass `--no-constrained`.
+- **Models are saved in the engine's dtype** (fp16 on CUDA, fp32 on CPU),
+  so `rlsmith eval` scores the weights the run evaluated. On CPU it matches
+  the run item by item (tested). On a GPU that is unmeasured; the first
+  Kaggle session checks it.
+- **`uv pip install git+<this repo>` gives CPU-only torch on Linux**: uv
+  applies `[tool.uv.sources]` to a git install. The Kaggle kernel installs
+  with pip for that reason (tests/test_kaggle_json.py), and its install part
+  fails if torch sees fewer GPUs than the session needs.
+- **`engine.Rollout` attaches constraints by wrapping `state.add`** around
+  the vendored `generate()`; it relies on the vendored code numbering a
+  call's requests from `_next_id` in prompt order. tests/test_constrained.py
+  fails if that changes.
+- **A broken constraint** (a masker bug) drops that constrained row from a
+  training run and is recorded in `summary.json` (`constrained_error`); the
+  verdict and the saved model are still written. `rlsmith eval` raises.
 - **The code reward is not forgery-proof** (rewards/code.py docstring).
   tests/test_code_reward.py pins what the harness stops and the known
   limits (examples, not a complete list); if a limit test fails, the

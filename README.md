@@ -10,6 +10,7 @@ pip install git+https://github.com/Savi-Swar/rlsmith   # PyPI release pending
 rlsmith init my-task --example json
 rlsmith check my-task/task.py        # GO / TOO HARD / TOO EASY / REWARD LOOKS GAMEABLE
 rlsmith train my-task/task.py --minutes 30
+rlsmith eval runs/json-extract       # re-score the saved model: same numbers?
 rlsmith serve runs/json-extract      # POST /v1/chat/completions
 ```
 
@@ -61,10 +62,21 @@ loop well. They leave you to find out three things on your own:
      - completion length drifted;
      - truncation;
      - collapse to one answer.
-3. **`rlsmith serve` / `rlsmith export`:**
+3. **Constrained decoding, as an honest baseline.** For a JSON task with a
+   schema, every run also scores the base and tuned models under
+   schema-constrained decoding (nanoserve's JSON-schema masker). The report
+   prints three paired differences, so you can see what the free decoder
+   gives without training and what training adds beyond it. If constrained
+   decoding alone matches the tuned model, the report shows that.
+4. **`rlsmith eval`:** re-scores the saved model on the run's recorded
+   held-out items and says, row by row, whether every item scored as it did
+   in the training run. On CPU it matches; on a GPU that is not yet
+   measured.
+5. **`rlsmith serve` / `rlsmith export`:**
    - `serve` puts the tuned model behind `/v1/completions` and
      `/v1/chat/completions` on the same engine the rollouts used.
-   - `export` writes Hugging Face safetensors (fp16).
+   - `export` writes Hugging Face safetensors in the rollout engine's
+     precision (fp16 on a GPU).
 
 ## A task is one Python file
 
@@ -156,6 +168,12 @@ Unsloth also supports full fine-tuning outside its RL guide.
   MPS is not supported for training.
 - **One GPU** (trainer and engine colocated) is implemented but not yet
   measured. Two GPUs (Kaggle 2x T4) is the path nanoserve measured.
+- **`rlsmith eval` needs a self-contained task file.** A run keeps a copy
+  of `task.py` only. If the task imports or reads a file next to it, run
+  `eval` with that file in the run directory too.
+- **Installing with uv on a GPU machine:** use `uv pip install --no-sources
+  git+...`, or plain pip. Without the flag uv applies this repo's
+  development setting and installs CPU-only torch on Linux.
 - **Single-turn tasks only.**
 - **The code reward is not a security sandbox.** Model-written code runs in
   a subprocess with a timeout, CPU and memory limits, an empty environment

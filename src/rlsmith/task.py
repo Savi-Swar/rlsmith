@@ -73,6 +73,9 @@ class Task:
         1.0); defaults to the reward.
     heldout: a fraction (by row hash, independent of row order) or a count,
         when the data has no explicit splits.
+    json_schema: for JSON tasks, a schema dict or row -> schema. Runs then
+        add base and tuned rows decoded under that schema (constrained
+        decoding), to separate "learned the format" from "learned the task".
     """
 
     name: str
@@ -85,11 +88,18 @@ class Task:
     stop: Sequence[str] = ()
     model: str | None = None
     description: str = ""
+    # for JSON tasks: a schema dict, or row -> schema. When set, runs also
+    # score the base and tuned models under schema-constrained decoding
+    json_schema: Any = None
     _cache: dict[str, list[Row]] = field(default_factory=dict, repr=False)
 
     def score(self, completion: str, row: Row) -> float:
         """The held-out metric (the reward if no metric was given)."""
         return self._call(self.metric or self.reward, "metric", completion, row)
+
+    def schema_for(self, row: Row) -> dict | None:
+        js = self.json_schema
+        return js(row) if callable(js) else js
 
     def reward_of(self, completion: str, row: Row) -> float:
         return self._call(self.reward, "reward", completion, row)

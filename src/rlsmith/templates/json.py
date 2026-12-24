@@ -15,6 +15,8 @@ task = rs.Task(
     reward=rs.rewards.json_fields(key="fields", schema_key="schema"),
     # the held-out metric the verdict uses: every field right
     metric=rs.rewards.json_exact(key="fields", schema_key="schema"),
+    # with a schema, runs also score base and tuned under constrained decoding
+    json_schema=ex.schema,
     max_tokens=200,
     model="Qwen/Qwen2.5-0.5B-Instruct",
 )
