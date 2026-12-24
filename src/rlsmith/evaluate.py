@@ -186,7 +186,8 @@ def flags(
 
 
 def compare(a: EvalRecord, b: EvalRecord) -> dict:
-    """Paired difference b - a on the held-out metric, with its interval."""
+    """Paired difference b - a in the share of held-out items solved, with
+    its bootstrap 95% interval (the verdict's interval)."""
     if a.keys != b.keys:
         raise ValueError(f"{a.name} and {b.name} were evaluated on different items")
     d, (lo, hi) = paired_diff_ci(a.solved, b.solved)

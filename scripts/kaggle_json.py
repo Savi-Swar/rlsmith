@@ -72,6 +72,7 @@ SETTINGS = {
     },
 }
 SEED = int(os.environ.get("RLSMITH_SEED", "0"))
+PORT = 8011
 
 
 def minutes(since: float = T0) -> float:
@@ -145,6 +146,26 @@ def emit(name: str, obj: dict) -> None:
     bundle()
 
 
+def check_args(seed: int) -> list[str]:
+    return ["check", "task/task.py", "--seed", str(seed), "--out", f"{OUT}/check"]
+
+
+def train_args(cfg: dict, seed: int, run: str) -> list[str]:
+    a = ["train", "task/task.py", "--minutes", str(cfg["minutes"])]
+    a += ["--seed", str(seed), "--out", run]
+    if cfg["eval_limit"]:
+        a += ["--eval-limit", str(cfg["eval_limit"])]
+    return a
+
+
+def eval_args(run: str) -> list[str]:
+    return ["eval", run, "--constrained", "--strict"]
+
+
+def serve_args(run: str) -> list[str]:
+    return ["serve", run, "--port", str(PORT)]
+
+
 def main() -> int:
     if SHA.startswith("__") or MODE not in SETTINGS:
         print(f"set SHA and MODE (got {SHA!r}, {MODE!r})")
@@ -188,8 +209,7 @@ def main() -> int:
     # check: the first verdict (M1 is install start to this part's end)
     rc = part(
         "check",
-        f"{rl} init task --example json && "
-        f"{rl} check task/task.py --seed {SEED} --out {OUT}/check",
+        f"{rl} init task --example json && {rl} {' '.join(check_args(SEED))}",
         "check.log",
     )
     res["check"] = load(f"{OUT}/check/check.json")
@@ -199,13 +219,7 @@ def main() -> int:
         return 1
 
     # train: base evals, GRPO inside the budget, tuned evals, verdict, model
-    lim = f"--eval-limit {cfg['eval_limit']} " if cfg["eval_limit"] else ""
-    rc = part(
-        "train",
-        f"{rl} train task/task.py --minutes {cfg['minutes']} --seed {SEED} "
-        f"{lim}--out {run}",
-        "train.log",
-    )
+    rc = part("train", f"{rl} {' '.join(train_args(cfg, SEED, run))}", "train.log")
     steps = jsonl(f"{run}/steps.jsonl")
     res["summary"] = load(f"{run}/summary.json")
     res["config"] = load(f"{run}/config.json")
@@ -224,7 +238,7 @@ def main() -> int:
         return 1
 
     # eval: the saved model, re-scored; --strict fails on any mismatch
-    rc_eval = part("eval", f"{rl} eval {run} --constrained --strict", "eval.log")
+    rc_eval = part("eval", f"{rl} {' '.join(eval_args(run))}", "eval.log")
     res["reeval"] = [e.get("summary") for e in jsonl(f"{run}/reeval.jsonl")]
     emit("eval", res)
 
@@ -238,10 +252,12 @@ def main() -> int:
     )
     rc_serve = part(
         "serve",
-        f"({rl} serve {run} --port 8011 > {OUT}/server.log 2>&1 & echo $! > /tmp/s.pid); "
-        "for i in $(seq 1 60); do curl -sf -o /dev/null localhost:8011/healthz && break; "
+        f"({rl} {' '.join(serve_args(run))} > {OUT}/server.log 2>&1 & "
+        "echo $! > /tmp/s.pid); "
+        "for i in $(seq 1 60); do curl -sf -o /dev/null "
+        f"localhost:{PORT}/healthz && break; "
         "sleep 2; done; "
-        "curl -sf -XPOST localhost:8011/v1/chat/completions "
+        f"curl -sf -XPOST localhost:{PORT}/v1/chat/completions "
         f"-H 'content-type: application/json' -d '{body}'; rc=$?; "
         "kill $(cat /tmp/s.pid); exit $rc",
         "serve.log",

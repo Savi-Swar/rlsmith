@@ -98,7 +98,8 @@ def cmd_train(args) -> int:
 def cmd_eval(args) -> int:
     """Re-score a finished run from what it saved: the base model by id, the
     tuned model from the run's model/ directory, on the recorded held-out
-    items."""
+    items. A row matches when every item is solved or not as the training
+    run recorded it."""
     from rlsmith import engine, evaluate
     from rlsmith.task import load_task, renderer
 
@@ -115,10 +116,9 @@ def cmd_eval(args) -> int:
     recs = {}
     for name, model in (("base", cfg["model"]), ("tuned", str(run / "model"))):
         m = engine.load(model, plan, int(cfg["args"]["seed"]), policy=False)
+        wanted = set(want)
         held = [
-            i
-            for i in task.items("heldout", renderer(m.tokenizer))
-            if i.key in set(want)
+            i for i in task.items("heldout", renderer(m.tokenizer)) if i.key in wanted
         ]
         if [i.key for i in held] != want:
             print("the task's held-out items differ from the run's split.json")
@@ -152,15 +152,31 @@ def cmd_eval(args) -> int:
         f"VERDICT: {v['verdict']}  held-out {v['base']:.3f} -> {v['tuned']:.3f} "
         f"({v['diff']:+.3f}, 95% [{lo:+.3f}, {hi:+.3f}], n={v['n']})"
     )
-    trained = json.loads((run / "summary.json").read_text())
-    same = (trained["base"], trained["tuned"]) == (v["base"], v["tuned"])
-    print(
-        "matches the training run's evaluation"
-        if same
-        else f"differs from the training run: it recorded {trained['base']:.3f} -> "
-        f"{trained['tuned']:.3f}"
-    )
-    return 0 if same or not args.strict else 1
+    # item by item, against every row the training run recorded
+    trained = {}
+    for line in (run / "evals.jsonl").read_text().splitlines():
+        e = json.loads(line)
+        trained[e["name"]] = e
+    diffs = {}
+    for name, r in recs.items():
+        t = trained.get(name)
+        if t is None or t["keys"] != r.keys:
+            diffs[name] = "not in the training run's evals.jsonl on these items"
+            continue
+        n = sum(a != b for a, b in zip(t["solved"], r.solved, strict=True))
+        if n:
+            diffs[name] = (
+                f"{n} of {len(r.solved)} items scored differently "
+                f"(it recorded {sum(t['solved']) / len(t['solved']):.3f})"
+            )
+    if not diffs:
+        print(
+            f"matches the training run's evaluation, item by item ({', '.join(recs)})"
+        )
+    else:
+        for name, why in diffs.items():
+            print(f"differs from the training run: {name}: {why}")
+    return 0 if not diffs or not args.strict else 1
 
 
 def cmd_report(args) -> int:

@@ -53,7 +53,9 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   absent field for that reason. A task whose schema is outside the subset
   raises SchemaError: pass `--no-constrained`.
 - **Models are saved in the engine's dtype** (fp16 on CUDA, fp32 on CPU),
-  so `rlsmith eval` reproduces the training run's scores exactly.
+  so `rlsmith eval` scores the weights the run evaluated. On CPU it matches
+  the run item by item (tested). On a GPU that is unmeasured; the first
+  Kaggle session checks it.
 - **The code reward is not forgery-proof** (rewards/code.py docstring).
   tests/test_code_reward.py pins what the harness stops and the known
   limits (examples, not a complete list); if a limit test fails, the

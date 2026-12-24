@@ -22,8 +22,10 @@ needs.
    - base and tuned are scored on the first 100 held-out items, each plain
      and under schema-constrained decoding;
    - the training budget is 8 minutes.
-4. **eval:** `rlsmith eval --constrained --strict` re-scores the saved model
-   and fails if any score differs from the training run's.
+4. **eval:** `rlsmith eval --constrained --strict` re-scores the base and
+   saved models, plain and constrained, and fails if any item is solved in
+   one and not the other. This has only ever run on CPU; fp16 on a GPU may
+   not repeat exactly, and the rehearsal is where that shows.
 5. **serve:** `rlsmith serve` on the saved model answers one chat request.
 
 **What it measures:**
@@ -72,7 +74,9 @@ all 300 held-out items.
 
 3. **Time:** install to first verdict (M1) and install to the tuned verdict
    (M1b).
-4. **Reproducibility:** `rlsmith eval --strict` exits 0.
+4. **Reproducibility:** `rlsmith eval --constrained --strict` exits 0, if
+   the rehearsal shows it can on a GPU; otherwise the number of items that
+   differ.
 5. **Ran as planned:** every part exits 0.
 
 ## Limits

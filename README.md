@@ -69,7 +69,9 @@ loop well. They leave you to find out three things on your own:
    gives without training and what training adds beyond it. If constrained
    decoding alone matches the tuned model, the report shows that.
 4. **`rlsmith eval`:** re-scores the saved model on the run's recorded
-   held-out items and says whether the numbers match the training run's.
+   held-out items and says, row by row, whether every item scored as it did
+   in the training run. On CPU it matches; on a GPU that is not yet
+   measured.
 5. **`rlsmith serve` / `rlsmith export`:**
    - `serve` puts the tuned model behind `/v1/completions` and
      `/v1/chat/completions` on the same engine the rollouts used.

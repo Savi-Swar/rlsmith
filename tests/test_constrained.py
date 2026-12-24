@@ -77,9 +77,61 @@ def test_train_adds_the_constrained_rows_and_eval_reproduces_them(tmp_path, caps
     assert cli.main(["eval", str(run), "--constrained", "--strict"]) == 0
     assert "matches the training run" in capsys.readouterr().out
     re = [json.loads(x) for x in (run / "reeval.jsonl").read_text().splitlines()]
+    assert [e["name"] for e in re] == names
     for e in re:  # the saved model reproduces every completion's score
         assert e["metric"] == by[e["name"]]["metric"], e["name"]
         assert e["reward"] == by[e["name"]]["reward"], e["name"]
+
+    # a row that scored differently in the training run is named, and
+    # --strict fails on it; the constrained rows are compared too
+    lines = (run / "evals.jsonl").read_text().splitlines()
+    for target in ("tuned+constrained", "base"):
+        out = []
+        for line in lines:
+            e = json.loads(line)
+            if e["name"] == target:
+                e["solved"][0] = 1 - e["solved"][0]
+            out.append(json.dumps(e))
+        (run / "evals.jsonl").write_text("\n".join(out) + "\n")
+        capsys.readouterr()
+        assert cli.main(["eval", str(run), "--constrained", "--strict"]) == 1
+        text = capsys.readouterr().out
+        assert f"differs from the training run: {target}: 1 of 6 items" in text
+        assert "matches the training run" not in text
+        assert cli.main(["eval", str(run), "--constrained"]) == 0  # not strict
+    # the report's three rows come from the recorded rows, each in its place
+    crafted = {
+        "base": [0, 0, 0, 0, 0, 0],
+        "base+constrained": [1, 1, 1, 0, 0, 0],
+        "tuned": [1, 0, 0, 0, 0, 0],
+        "tuned+constrained": [1, 1, 1, 1, 0, 0],
+    }
+    out = []
+    for line in lines:
+        e = json.loads(line)
+        e["solved"] = crafted[e["name"]]
+        out.append(json.dumps(e))
+    (run / "evals.jsonl").write_text("\n".join(out) + "\n")
+    from rlsmith import report
+
+    text, _ = report.build(run)
+    assert "| constrained base - base | +0.500 |" in text
+    assert "| tuned - constrained base | -0.333 |" in text
+    assert "| tuned constrained - constrained base | +0.167 |" in text
+
+    # without --constrained only the plain rows are re-scored and compared
+    out = []
+    for line in lines:
+        e = json.loads(line)
+        if e["name"] == "base":
+            e["solved"][0] = 1 - e["solved"][0]
+        out.append(json.dumps(e))
+    (run / "evals.jsonl").write_text("\n".join(out) + "\n")
+    capsys.readouterr()
+    assert cli.main(["eval", str(run), "--strict"]) == 1
+    assert "differs from the training run: base:" in capsys.readouterr().out
+    (run / "evals.jsonl").write_text("\n".join(lines) + "\n")
+    assert cli.main(["eval", str(run), "--strict"]) == 0
 
 
 def test_no_constrained_flag_and_schemaless_tasks_skip_it(tmp_path):
@@ -109,3 +161,85 @@ def test_compare_is_paired_and_refuses_other_items():
     with pytest.raises(ValueError):
         evaluate.compare(a, b)
     assert evaluate.constrained_summary({"base": a}) is None
+
+
+def test_constrained_summary_takes_each_difference_from_the_right_pair():
+    def rec(name, k, n=20):
+        keys = [f"k{i}" for i in range(n)]
+        z = [0] * n
+        solved = [1] * k + [0] * (n - k)
+        return evaluate.EvalRecord(0, name, keys, solved, z, z, z, z, 0.0, [""] * n)
+
+    by = {
+        "base": rec("base", 2),
+        "base+constrained": rec("base+constrained", 10),
+        "tuned": rec("tuned", 6),
+        "tuned+constrained": rec("tuned+constrained", 12),
+    }
+    cs = evaluate.constrained_summary(by)
+    assert cs["accuracy"] == {
+        "base": 0.1,
+        "tuned": 0.3,
+        "base+constrained": 0.5,
+        "tuned+constrained": 0.6,
+    }
+    assert cs["constrained_alone"]["diff"] == pytest.approx(0.4)
+    assert cs["constrained_alone"]["ci95"][0] > 0
+    assert (cs["constrained_alone"]["a"], cs["constrained_alone"]["b"]) == (
+        "base",
+        "base+constrained",
+    )
+    assert cs["tuned_vs_constrained_base"]["diff"] == pytest.approx(-0.2)
+    assert cs["tuned_vs_constrained_base"]["ci95"][1] < 0  # constrained base wins
+    assert cs["tuned_constrained_vs_constrained_base"]["diff"] == pytest.approx(0.1)
+    for name in by:  # any row missing: no summary
+        assert (
+            evaluate.constrained_summary({k: v for k, v in by.items() if k != name})
+            is None
+        )
+
+
+def test_a_row_that_left_its_schema_stops_the_evaluation():
+    from types import SimpleNamespace
+
+    import rlsmith as rs
+    from rlsmith.task import Item
+
+    class Backend:
+        def __init__(self, broken):
+            self.broken, self.constraints = broken, None
+
+        def generate(self, prompts, group, params, constraints=None):
+            self.constraints = constraints
+            st = SimpleNamespace(
+                completion_tokens=0, extra={"broken_constraints": self.broken}
+            )
+            return [list(b"{}") for _ in prompts], st
+
+    class OneMasker:
+        def get(self, schema):
+            return ("masker", schema["title"]) if schema else None
+
+    task = rs.Task(
+        name="t",
+        data=[{"q": "x"}],
+        prompt=lambda r: r["q"],
+        reward=lambda c, r: 0.0,
+        json_schema=lambda row: row.get("schema"),
+    )
+    items = [
+        Item("a", {"q": "a", "schema": {"title": "A"}}, "ka"),
+        Item("b", {"q": "b"}, "kb"),  # no schema for this row: unconstrained
+    ]
+    tok = _tiny.ByteTokenizer()
+    ok = Backend(0)
+    rec = evaluate.evaluate(
+        task, items, ok, tok, 0, "base+constrained", maskers=OneMasker()
+    )
+    assert ok.constraints == [("masker", "A"), None]  # each item's own schema
+    assert rec.keys == ["ka", "kb"]
+    with pytest.raises(RuntimeError, match="1 constrained rows left the schema"):
+        evaluate.evaluate(task, items, Backend(1), tok, 0, "x", maskers=OneMasker())
+    plain = Backend(1)
+    evaluate.evaluate(task, items, plain, tok, 0, "base")  # no maskers: no constraints
+    assert plain.constraints is None
