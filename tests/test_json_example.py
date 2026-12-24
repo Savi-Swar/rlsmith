@@ -72,3 +72,12 @@ def test_schemas_are_inside_the_constrained_decoders_subset():
         # the decoder's canonical spacing is json.dumps' default
         assert auto.accepts(json.dumps(ref, ensure_ascii=False)), kind
         assert not auto.accepts(json.dumps(ref)[:-1]), kind
+
+
+def test_a_quantity_after_x_is_written_in_digits():
+    import re
+
+    rows = ex.rows("train") + ex.rows("heldout")
+    after_x = [m for r in rows for m in re.findall(r" x(\w+)", r["text"])]
+    assert len(after_x) > 50
+    assert all(m.isdigit() for m in after_x), sorted(set(after_x))[:5]

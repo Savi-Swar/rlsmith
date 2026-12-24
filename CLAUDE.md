@@ -54,6 +54,12 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   raises SchemaError: pass `--no-constrained`.
 - **Models are saved in the engine's dtype** (fp16 on CUDA, fp32 on CPU),
   so `rlsmith eval` reproduces the training run's scores exactly.
+- **The code reward is not forgery-proof** (rewards/code.py docstring).
+  tests/test_code_reward.py pins what the harness stops and the two known
+  limits; if a limit test fails, the harness got stronger: rewrite the
+  README's limit.
+- **A held-out item is solved when its metric is >= 1.** The verdict is on
+  the share solved; partial metric credit is recorded but doesn't count.
 - **JSON rewards are strict by default.** Fences or prose around the JSON
   score 0.
 - **`--model tiny` is a random 2-layer model** with a byte tokenizer, so its

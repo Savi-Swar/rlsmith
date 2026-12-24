@@ -12,6 +12,7 @@ import hashlib
 import importlib.util
 import json
 import sys
+import warnings
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -121,10 +122,23 @@ class Task:
     def _load(self) -> dict[str, list[Row]]:
         d = self.data
         if isinstance(d, dict) and set(d) == set(SPLITS):
-            return {s: _read_rows(d[s]) for s in SPLITS}
+            return self._explicit({s: _read_rows(d[s]) for s in SPLITS})
         if callable(d) and _takes_split(d):
-            return {s: list(d(s)) for s in SPLITS}
+            return self._explicit({s: list(d(s)) for s in SPLITS})
         return split_rows(_read_rows(d), self.heldout)
+
+    def _explicit(self, splits: dict[str, list[Row]]) -> dict[str, list[Row]]:
+        """Splits the task supplied itself: warn when a held-out row is also
+        a training row, since a gain on it is not a gain on unseen data."""
+        train = {row_key(r) for r in splits["train"]}
+        shared = sum(row_key(r) in train for r in splits["heldout"])
+        if shared:
+            warnings.warn(
+                f"task {self.name!r}: {shared} of {len(splits['heldout'])} held-out "
+                "rows are also training rows; the verdict would count them as unseen",
+                stacklevel=2,
+            )
+        return splits
 
     def items(self, split: str, render: Callable[[Prompt], str]) -> list[Item]:
         return [Item(render(self.prompt(r)), r, row_key(r)) for r in self.rows(split)]

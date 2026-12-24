@@ -13,7 +13,9 @@ compared on the same task.
 
 The held-out split uses different templates from training (and different
 seeds), so a held-out gain means the extraction transferred to new
-phrasings, not that the model memorized template positions.
+phrasings, not that the model memorized template positions. One part is
+shared: each kind has three clauses for its optional field, and both splits
+draw from the same three.
 """
 
 from __future__ import annotations
@@ -369,6 +371,8 @@ def make_row(seed: int, split: str) -> dict:
     fields, slots = draw(r)
     ids = TRAIN_TEMPLATES if split == "train" else HELDOUT_TEMPLATES
     tid = r.choice(list(ids))
+    if "x{q}" in templates[tid]:  # "x5", never "xfive"
+        slots = dict(slots, q=str(fields["quantity"]))
     text = templates[tid].format(**slots)
     if slots[opt_key]:
         text += r.choice(opts).format(**slots)

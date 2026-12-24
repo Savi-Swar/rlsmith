@@ -139,14 +139,18 @@ Savi: ______
 
 ### D-V-1 Verdict rule (proposed)
 
-- **The interval:** the paired bootstrap 95% interval of tuned minus base on
-  the held-out metric (2,000 resamples, seed 0).
+- **Solved:** a held-out item is solved when its metric is 1 or more.
+  Partial credit doesn't count toward the verdict.
+- **The interval:** the paired bootstrap 95% interval of the tuned model's
+  share of held-out items solved minus the base model's (2,000 resamples,
+  seed 0).
 - **The labels:**
   - **IMPROVED** if the interval's lower end is above 0;
   - **WORSE** if its upper end is below 0;
   - **NO CLEAR CHANGE** otherwise.
-- **The flags** (reward-metric gap, length drift, probe, truncation) are
-  printed next to the verdict and never change it.
+- **The flags** (reward-metric gap, train-heldout gap, length drift,
+  truncation, collapse; thresholds in SPEC.md section 4) are printed next
+  to the verdict and never change it.
 
 Savi: ______
 

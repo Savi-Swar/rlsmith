@@ -17,9 +17,9 @@ from rlsmith._vendor.nanoserve.rl.evaluate import bootstrap_ci, paired_diff_ci
 
 IMPROVED, NO_CLEAR_CHANGE, WORSE = "IMPROVED", "NO CLEAR CHANGE", "WORSE"
 VERDICT_RULE = (
-    "paired bootstrap 95% interval of (tuned - base) held-out metric, 2,000 "
-    "resamples, seed 0: IMPROVED if the lower end > 0, WORSE if the upper end "
-    "< 0, else NO CLEAR CHANGE"
+    "paired bootstrap 95% interval of (tuned - base) share of held-out items "
+    "solved (metric >= 1), 2,000 resamples, seed 0: IMPROVED if the lower end "
+    "> 0, WORSE if the upper end < 0, else NO CLEAR CHANGE"
 )
 
 
@@ -34,7 +34,8 @@ class EvalRecord:
     lengths: list[int]  # completion tokens
     truncated: list[int]  # hit max_tokens without stopping
     seconds: float
-    completions: list[str]  # only the first `keep` items; the rest are ""
+    completions: list[str]  # only the first `kept` items; the rest are ""
+    kept: int = -1  # how many completions were kept; -1: all of them
 
     @property
     def accuracy(self) -> float:
@@ -65,8 +66,10 @@ def evaluate(
     task, items, backend, tokenizer, step: int, name: str, keep: int = 50, maskers=None
 ):
     """Greedy completions for every item, scored by the task's metric and
-    reward. With `maskers` (engine.Maskers), each item is decoded under its
-    JSON schema from task.schema_for (constrained decoding)."""
+    reward. An item is solved when its metric is 1 or more: partial credit
+    is recorded in `metric` but does not count toward the verdict. With
+    `maskers` (engine.Maskers), each item is decoded under its JSON schema
+    from task.schema_for (constrained decoding)."""
     from rlsmith._vendor.nanoserve.server.request import SamplingParams
     from rlsmith.engine import encode
 
@@ -85,6 +88,7 @@ def evaluate(
     secs = time.perf_counter() - t0
     eos = getattr(tokenizer, "eos_token_id", None)
     rec = EvalRecord(step, name, [], [], [], [], [], [], secs, [])
+    rec.kept = min(keep, len(items))
     for i, (it, c) in enumerate(zip(items, comps, strict=True)):
         text = tokenizer.decode(c, skip_special_tokens=True)
         m = float(task.score(text, it.row))
@@ -165,7 +169,9 @@ def flags(
                 "max_tokens",
             }
         )
-    kept = [c for c in tuned.completions if c]
+    # the kept completions, empty ones included: a model that collapsed to
+    # the empty completion has collapsed
+    kept = tuned.completions if tuned.kept < 0 else tuned.completions[: tuned.kept]
     if len(kept) >= 10:
         _, cnt = Counter(kept).most_common(1)[0]
         if cnt / len(kept) > 0.5:

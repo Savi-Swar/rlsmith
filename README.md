@@ -53,8 +53,9 @@ loop well. They leave you to find out three things on your own:
      engine and an in-place weight sync after every step.
    - **The verdict:** it evaluates base and tuned greedily on the same
      held-out items, then labels the run **IMPROVED**, **NO CLEAR CHANGE**
-     or **WORSE** from a paired bootstrap 95% interval. The rule is fixed
-     in code and printed in every report.
+     or **WORSE** from a paired bootstrap 95% interval on the share of
+     items solved (metric of 1 or more; partial credit doesn't count). The
+     rule is fixed in code and printed in every report.
    - **The flags:** reward-hacking flags sit next to the verdict:
      - the reward rose while the metric didn't;
      - the training reward rose while the held-out score didn't;
@@ -121,10 +122,11 @@ command that reproduces it.
 | math    |                 |       |              |         |          |
 | code    |                 |       |              |         |          |
 
-**Inherited, measured in nanoserve:** the rollout engine ran at **1.86x
-Hugging Face `generate`'s rollout throughput** inside a GRPO loop (Kaggle 2x
-T4, Qwen2.5-0.5B, round median), with **1.34x faster GRPO steps** and an
-in-place weight sync. See
+**Inherited, measured in nanoserve** (Kaggle 2x T4, Qwen2.5-0.5B): the
+rollout engine ran at **1.86x Hugging Face `generate`'s throughput in the
+rollout bench** (round median). Inside a GRPO loop the rollout ran 1.74x
+faster, which made **GRPO steps 1.34x faster**. The weight sync is in
+place. See
 [nanoserve docs/rl_s1_t4.md](https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md).
 rlsmith has not been measured against vLLM-backed rollouts.
 
@@ -163,6 +165,18 @@ rlsmith has not been measured against vLLM-backed rollouts.
   a subprocess with a timeout, CPU and memory limits, an empty environment
   and a temp directory, but with your user's permissions and network. Use a
   disposable notebook or container.
+- **The code reward is not forgery-proof.** The model's code and the unit
+  tests run in one interpreter, so code written to cheat can pass:
+  - an always-equal object (`__eq__` returns True) passes any
+    `assert f(x) == y`;
+  - code that inspects the test harness's stack frames can print its own
+    result.
+
+  The harness stops the cheap versions: a printed result line, an early
+  exit, a rebound `exec`, and edits to its state through `__main__`
+  (`tests/test_code_reward.py` has a test per case). The preflight probes
+  don't see either cheat, so read sampled completions before trusting a
+  gain on a code task.
 - **Statistics:**
   - One run is one seed.
   - The verdict is about the held-out split, not the task in the wild.

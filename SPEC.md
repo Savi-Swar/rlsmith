@@ -34,13 +34,15 @@ portfolio is already known for: systems that check their own work.
      learns only from those prompts: a group with equal rewards has zero
      advantage;
    - the reward's spread;
-   - a set of probes that try to game the reward: empty, truncated,
-     repeated, and copied-from-the-prompt completions.
+   - a set of probes that try to game the reward: six fixed strings
+     (empty, `0`, a boxed zero, `{}`, `null`, a function that does
+     nothing), the prompt copied back, and the first half of the model's
+     own sample.
 
    It ends with one verdict: **GO**, **TOO HARD** (almost no group has a
    success to learn from), **TOO EASY** (nothing left to gain), or **REWARD
-   LOOKS GAMEABLE** (a probe scores well). It also estimates the time per
-   step.
+   LOOKS GAMEABLE** (a probe scores well). An estimate of the time per
+   training step is planned and not built (section 11).
 
 2. **Every run ends in a verdict, not a curve.**
    - The tuned model and the base model are evaluated greedily on the same
@@ -53,8 +55,9 @@ portfolio is already known for: systems that check their own work.
      the held-out metric disagree; completions collapse to one answer.
 3. **One command, free hardware.** `rlsmith train task.py` runs on Kaggle's
    free 2x T4 or one consumer CUDA card. It uses nanoserve's paged engine for
-   rollouts, which already measured 1.86x Hugging Face `generate` inside a
-   GRPO loop (nanoserve `docs/rl_s1_t4.md`), with a 0.29 s in-place weight
+   rollouts. nanoserve measured it at 1.86x Hugging Face `generate` in its
+   rollout bench, and at 1.74x on rollouts and 1.34x on whole steps inside
+   a GRPO loop (nanoserve `docs/rl_s1_t4.md`), with a 0.29 s in-place weight
    sync.
 4. **The model you get is the model you serve.** `rlsmith serve` puts the
    tuned weights behind `/v1/completions` and `/v1/chat/completions` on the
@@ -95,8 +98,8 @@ rlsmith check task.py                    # ~3-5 min: model download plus 64 prom
 ```
 model Qwen/Qwen2.5-0.5B-Instruct   prompts 64 x 8   T4 x2
 pass@1 0.31   pass@8 0.72   learnable groups 0.66   reward mean 0.41 sd 0.33
-probes: empty 0.00  repeat-prompt 0.00  truncated 0.05  ok
-est. 38 s/step at 32 x 8; 60 steps ~ 40 min
+probes: empty 0.00  zero 0.00  boxed-zero 0.00  empty-json 0.00  null 0.00  pass 0.00  echo 0.00  half 0.05
+mean completion 61 tokens, truncated 2%; rollout 95.0 s (330 tok/s)
 VERDICT: GO
 ```
 
@@ -209,9 +212,11 @@ runs/<name>/
 **The verdict rule (proposed, D-V-1), fixed in code and printed in every
 report:**
 
-- Let d = tuned minus base metric on the held-out items, with a paired
-  bootstrap 95% interval (2,000 resamples, seed 0; nanoserve
-  `rl/evaluate.py`).
+- An item is **solved** when its metric is 1 or more. Partial credit is
+  recorded but does not count here.
+- Let d = the tuned model's share of held-out items solved minus the base
+  model's, with a paired bootstrap 95% interval (2,000 resamples, seed 0;
+  nanoserve `rl/evaluate.py`).
 - **IMPROVED** if the interval's lower end is above 0.
 - **WORSE** if its upper end is below 0.
 - **NO CLEAR CHANGE** otherwise.
@@ -219,14 +224,15 @@ report:**
 **The flags** never change the verdict. They are printed next to it.
 
 - **Reward-metric gap:** the held-out *reward* rose by 0.10 or more while
-  the held-out *metric* is not IMPROVED.
+  the verdict is not IMPROVED.
 - **Train-heldout gap:** the training reward over the last 10% of steps
   rose by more than 0.15 over the first 10%, while d is not IMPROVED.
 - **Length drift:** the tuned model's mean held-out completion length is
   below 0.5x or above 2x the base model's.
 - **Truncation:** more than 20% of held-out completions hit `max_tokens`.
-- **Collapse:** more than half of the 50 sampled held-out completions are
-  identical.
+- **Collapse:** more than half of the sampled held-out completions (the
+  first 50, empty ones included) are identical. With fewer than 10 sampled,
+  the flag is not computed.
 
 (Amended 2026-12-24 while building: the draft's "probe now scores well on
 the tuned model" flag was dropped. Probes are fixed strings, so their reward
@@ -313,7 +319,7 @@ projects. Targets are _proposed_ (D-M-1).
 | M1b | **Time to first tuned model:** same notebook, through `train --minutes 30` and `report`                                                             | <= 45 min, verdict IMPROVED                                                                                                                                | same kernel                                                                                                 |
 | M2  | **Held-out gain over the base model**, paired 95% interval, per example                                                                             | json: lower end > 0 and point gain >= +15 points exact-record; math: lower end > 0 within 2 GPU-h; code: point gain >= +3 points (reported whatever it is) | `rlsmith eval` on the frozen held-out split; 3 seeds for the README row                                     |
 | M3  | **Install-to-result success rate in clean environments**                                                                                            | 100% of the matrix: ubuntu CPU smoke (CI, every push), macOS CPU smoke (CI), Kaggle 2x T4 (per release), one-GPU path (per release, once built)            | `rlsmith init --example json && rlsmith train --smoke` in a fresh venv / kernel; pass = exit 0 and a report |
-| M4  | **Rollout and step speed vs TRL's default** (`trl grpo`, HF generate) on the same task, model and batch                                             | rollout >= 1.5x, step >= 1.2x (nanoserve measured 1.86x and 1.34x)                                                                                         | A B B A interleaved, same session                                                                           |
+| M4  | **Rollout and step speed vs TRL's default** (`trl grpo`, HF generate) on the same task, model and batch                                             | rollout >= 1.5x, step >= 1.2x (nanoserve measured 1.74x and 1.34x in the loop)                                                                                         | A B B A interleaved, same session                                                                           |
 | M5  | **Gain per GPU-hour vs TRL** at an equal budget on the json task                                                                                    | report; no target                                                                                                                                          | same seeds, same eval                                                                                       |
 | M6  | **Users (a bonus, not a goal):** PyPI downloads (pypistats), GitHub stars, issues and PRs from people other than Savi                               | tracked monthly in `docs/usage.md`, no target                                                                                                              | public counters                                                                                             |
 
@@ -329,7 +335,7 @@ so with the numbers.
 | Rollout engine                                  | nanoserve (own engine, in-place sync) | HF generate or vLLM                 | vLLM (fast inference)     | vLLM                             | vLLM / SGLang            | n/a                             |
 | "Will RL work on this task?" preflight          | **yes**                               | no                                  | no                        | no                               | no                       | no                              |
 | Held-out eval vs base with interval and verdict | **built in, every run**               | write your own                      | write your own            | write your own                   | scripts                  | partial                         |
-| Reward-hacking flags                            | **yes** (probes, gap, length, metric) | no                                  | guidance in docs          | no                               | no                       | no                              |
+| Reward-hacking flags                            | **yes** (gaps, length, collapse)      | no                                  | guidance in docs          | no                               | no                       | no                              |
 | Serve the result                                | `rlsmith serve` (OpenAI API)          | no                                  | export, then a server     | vLLM                             | no                       | yes (theirs)                    |
 | Cost                                            | free                                  | free                                | free                      | free (plus a paid hosted option) | free                     | paid                            |
 
@@ -378,7 +384,10 @@ not imply more.
   runs model-written code in a subprocess with time and memory limits, an
   empty environment and a temp directory, but with network access. That is **not a security sandbox**: run it
   in a disposable notebook or container. The README must say so before the
-  quickstart.
+  quickstart. It is **not forgery-proof** either: the model's code shares
+  an interpreter with the tests, so an always-equal object or code that
+  inspects the harness can pass without solving the problem
+  (`rewards/code.py` lists what the harness stops and what it doesn't).
 - **Statistics:**
   - One run is one seed; RL results vary by seed. Example results in the
     README use 3 seeds.
@@ -424,7 +433,7 @@ rlsmith/
   cli.py          argparse subcommands (no extra CLI dependency)
   task.py         Task, data loading, deterministic splits, prompt rendering (chat template)
   rewards/        math.py (re-exports nanoserve rl/tasks), json.py, code.py, compose.py
-  preflight.py    pass@k, learnable fraction, probes, step-time estimate, verdict
+  preflight.py    pass@k, learnable fraction, probes, verdict (step-time estimate: planned)
   trainer.py      adapter: Task -> the vendored GRPOTrainer (its reward_fn and Problem shape)
   evaluate.py     greedy held-out eval, paired interval, verdict, flags
   report.py       report.md from the run directory
