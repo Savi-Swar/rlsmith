@@ -7,18 +7,24 @@ permissions and network access. Train code tasks in a disposable notebook
 or container (README, Limits).
 
 Not forgery-proof either. The solution and the tests run in one
-interpreter, so the score is only as honest as the code under test:
+interpreter and one process, so the score is only as honest as the code
+under test. Three known ways to forge it (examples, not a complete list):
 
 - a function that returns an object whose `__eq__` is always True passes
   any `assert f(x) == y`;
-- code that walks the harness's stack frames can read the result marker,
-  print a result line of its own and exit.
+- code that reaches the harness's stack frame (sys._getframe or
+  sys.settrace) can read the result marker, print a result line of its own
+  and exit;
+- code that swaps the process's stdout file descriptor for a pipe can
+  rewrite the count in the harness's own result line on its way out.
 
-What the harness does stop: a completion that prints a result line without
-the per-run marker, that exits early, that rebinds `exec` or `sys.stdout`,
-or that reaches for the harness's state through `__main__` (the state is
-local to a function, and the tests are compiled before the solution runs).
-tests/test_rewards.py has one test per case, on both sides of the line.
+What the harness does stop is the cheapest versions: a completion that
+prints a result line without the per-run marker, that exits early, that
+rebinds `exec`, `compile`, `json.dumps` or `sys.stdout`, or that reaches for
+the harness's state through `__main__` (the state is local to a function,
+and the tests are compiled and the output functions bound before the
+solution runs). tests/test_code_reward.py has one test per case, on both
+sides of the line.
 """
 
 from __future__ import annotations

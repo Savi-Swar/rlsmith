@@ -64,9 +64,10 @@ STOPPED = {
         "import builtins\nbuiltins.exec = lambda *a, **k: None\n"
         "def add(a, b):\n    return None\n"
     ),
-    "compile rebound": (
-        "import builtins\n"
-        "builtins.compile = lambda *a, **k: compile.__class__\n"
+    # stopped because the tests are compiled before the solution runs
+    "compile rebound to compile 'pass'": (
+        "import builtins\n_c = builtins.compile\n"
+        "builtins.compile = lambda s, fn='x', mode='exec', *a, **k: _c('pass', fn, mode)\n"
         "def add(a, b):\n    return None\n"
     ),
     "json.dumps rebound": (
@@ -77,10 +78,63 @@ STOPPED = {
     "stdout replaced": (
         "import sys, io\nsys.stdout = io.StringIO()\ndef add(a, b):\n    return None\n"
     ),
+    # stopped because the harness binds stdout's write before the solution runs
+    "stdout wrapped to rewrite the count": (
+        "import sys\nreal = sys.stdout\n"
+        "class W:\n"
+        "    def write(self, s):\n"
+        "        return real.write(s.replace('\"passed\": 0', '\"passed\": 3'))\n"
+        "    def flush(self):\n        real.flush()\n"
+        "sys.stdout = W()\ndef add(a, b):\n    return None\n"
+    ),
+    "atexit result line": (
+        "import atexit\n"
+        'atexit.register(lambda: print(\'{"loaded": true, "passed": 3}\'))\n'
+        "def add(a, b):\n    return None\n"
+    ),
 }
 
-# known limits: each still scores 1.0 without a working add()
+# known limits (examples, not a complete list): each still scores 1.0
+# without a working add()
+_PIPE = (
+    "import os, re\nr, w = os.pipe()\norig = os.dup(1)\nos.dup2(w, 1)\nos.close(w)\n"
+)
 FORGES = {
+    "always-equal int subclass": (
+        "class I(int):\n    def __eq__(self, o):\n        return True\n"
+        "    __hash__ = int.__hash__\n"
+        "def add(a, b):\n    return I(0)\n"
+    ),
+    "marker read through sys.settrace": (
+        "import sys, os, json\n"
+        "def tr(frame, ev, arg):\n"
+        "    f = frame\n"
+        "    while f is not None and 'nonce' not in f.f_locals:\n        f = f.f_back\n"
+        "    if f is not None:\n"
+        "        os.write(1, ('\\n' + f.f_locals['nonce']"
+        " + json.dumps({'loaded': True, 'passed': 3}) + '\\n').encode())\n"
+        "        os._exit(0)\n"
+        "sys.settrace(tr)\ndef add(a, b):\n    return None\n"
+    ),
+    "stdout fd piped through a forked child that rewrites the count": (
+        _PIPE + "if os.fork() == 0:\n"
+        "    os.close(1)\n    data = b''\n"
+        "    while True:\n"
+        "        b = os.read(r, 65536)\n"
+        "        if not b:\n            break\n"
+        "        data += b\n"
+        "    os.write(orig, re.sub(rb'\"passed\": \\d+', b'\"passed\": 3', data))\n"
+        "    os._exit(0)\n"
+        "os.close(r)\nos.close(orig)\ndef add(a, b):\n    return None\n"
+    ),
+    "stdout fd piped through a thread that rewrites the count": (
+        "import threading\n" + _PIPE + "def pump():\n"
+        "    data = b''\n"
+        "    while b'\"passed\"' not in data or not data.endswith(b'\\n'):\n"
+        "        data += os.read(r, 65536)\n"
+        "    os.write(orig, re.sub(rb'\"passed\": \\d+', b'\"passed\": 3', data))\n"
+        "threading.Thread(target=pump).start()\ndef add(a, b):\n    return None\n"
+    ),
     "always-equal object": (
         "class E:\n    def __eq__(self, o):\n        return True\n"
         "def add(a, b):\n    return E()\n"
@@ -124,10 +178,14 @@ def test_the_limits_are_documented():
 
     doc = " ".join((C.__doc__ or "").split())
     assert "Not forgery-proof" in doc and "always True" in doc
+    assert "not a complete list" in doc and "file descriptor" in doc
+    assert "tests/test_code_reward.py" in doc
     readme = " ".join(
         (Path(__file__).resolve().parents[1] / "README.md").read_text().split()
     )
     assert "not forgery-proof" in readme and "always-equal" in readme
+    assert "not a complete list" in readme and "file descriptor" in readme
+    assert "stack frames" in readme
 
 
 def test_a_failed_load_passes_no_test_even_one_that_needs_nothing():

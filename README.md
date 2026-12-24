@@ -137,8 +137,14 @@ rlsmith has not been measured against vLLM-backed rollouts.
 | Preflight: will RL work here?     | yes       | no  | no            | no            |
 | Held-out verdict vs base, with CI | every run | DIY | DIY           | DIY           |
 | Reward-hacking flags              | yes       | no  | docs          | no            |
-| Serve the result (OpenAI API)     | yes       | no  | export        | vLLM          |
-| Model scale                       | 0.5-1.5B  | any | 1-20B+ (LoRA) | agents (LoRA) |
+| Serve the result (OpenAI API)     | yes       | no (its vLLM server is for training rollouts) | Unsloth Studio (GGUF models) | vLLM          |
+| Model scale                       | 0.5-1.5B  | any | 1.5B-20B in its RL guide (LoRA / QLoRA) | agents (LoRA) |
+
+The TRL and Unsloth cells for serving and scale were re-read on 2026-12-24
+against [TRL's vLLM integration](https://huggingface.co/docs/trl/main/en/vllm_integration),
+[Unsloth's API page](https://unsloth.ai/docs/basics/api.md) and
+[Unsloth's RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md).
+Unsloth also supports full fine-tuning outside its RL guide.
 
 **Pick something else for:**
 
@@ -166,17 +172,20 @@ rlsmith has not been measured against vLLM-backed rollouts.
   and a temp directory, but with your user's permissions and network. Use a
   disposable notebook or container.
 - **The code reward is not forgery-proof.** The model's code and the unit
-  tests run in one interpreter, so code written to cheat can pass:
+  tests run in one interpreter and one process, so code written to cheat
+  can pass. Three known ways (examples, not a complete list):
   - an always-equal object (`__eq__` returns True) passes any
     `assert f(x) == y`;
   - code that inspects the test harness's stack frames can print its own
-    result.
+    result;
+  - code that swaps the process's stdout file descriptor for a pipe can
+    rewrite the harness's result on its way out.
 
-  The harness stops the cheap versions: a printed result line, an early
-  exit, a rebound `exec`, and edits to its state through `__main__`
-  (`tests/test_code_reward.py` has a test per case). The preflight probes
-  don't see either cheat, so read sampled completions before trusting a
-  gain on a code task.
+  The harness stops only the cheapest versions: a printed result line, an
+  early exit, a rebound `exec`, `compile` or `sys.stdout`, and edits to its
+  state through `__main__` (`tests/test_code_reward.py` has a test per
+  case). The preflight probes see none of these cheats, so read sampled
+  completions before trusting a gain on a code task.
 - **Statistics:**
   - One run is one seed.
   - The verdict is about the held-out split, not the task in the wild.
