@@ -44,3 +44,28 @@ jobs:
       - run: uv sync --python ${{ matrix.python }}
       - name: Tests
         run: uv run pytest -q -rs
+      - name: CLI smoke (fresh run directory)
+        run: |
+          uv run rlsmith init smoke-task --example json
+          uv run rlsmith check smoke-task/task.py --model tiny --prompts 4 --group 4
+          uv run rlsmith train smoke-task/task.py --model tiny --steps 2 --prompts 4 --group 4 --out runs/smoke
+          uv run rlsmith report runs/smoke
+
+  install:
+    # M3: a clean pip install of the built wheel (not the uv dev env)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - name: Fresh venv, pip install the wheel, smoke
+        run: |
+          python -m venv /tmp/fresh
+          /tmp/fresh/bin/pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+          /tmp/fresh/bin/pip install --quiet dist/*.whl
+          cd /tmp
+          /tmp/fresh/bin/rlsmith init t --example json
+          /tmp/fresh/bin/rlsmith check t/task.py --model tiny --prompts 4 --group 4
+          /tmp/fresh/bin/rlsmith train t/task.py --model tiny --steps 2 --prompts 4 --group 4 --out runs/s
+          /tmp/fresh/bin/rlsmith report runs/s
