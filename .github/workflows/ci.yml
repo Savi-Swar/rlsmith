@@ -51,6 +51,34 @@ jobs:
           uv run rlsmith train smoke-task/task.py --model tiny --steps 2 --prompts 4 --group 4 --out runs/smoke
           uv run rlsmith report runs/smoke
 
+  vendor:
+    # The vendored nanoserve files against upstream at the pinned commit,
+    # byte for byte with the import rewrite reversed (DECISIONS.md, D-S-1).
+    # The recorded-hash check runs in `tests`; this one reads upstream itself.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pinned nanoserve commit
+        id: pin
+        run: echo "sha=$(python3 -c "import json; print(json.load(open('src/rlsmith/_vendor/nanoserve/VENDORED.json'))['sha'])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: Savi-Swar/nanoserve
+          ref: ${{ steps.pin.outputs.sha }}
+          path: _nanoserve
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --python 3.12
+      - name: Vendored files equal upstream (must run, not skip)
+        env:
+          NANOSERVE_REPO: ${{ github.workspace }}/_nanoserve
+          REQUIRE_UPSTREAM_CHECK: "1"
+        run: uv run pytest -q -rs tests/test_vendor.py
+      - name: The vendored licence is upstream's
+        run: cmp _nanoserve/LICENSE src/rlsmith/_vendor/nanoserve/LICENSE
+
   install:
     # M3: a clean pip install of the built wheel (not the uv dev env)
     runs-on: ubuntu-latest

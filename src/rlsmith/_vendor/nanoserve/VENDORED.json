@@ -1,6 +1,7 @@
 {
  "repo": "https://github.com/Savi-Swar/nanoserve",
  "sha": "f6e6c13ca728f32b016f262abf9084528df8c602",
+ "license": "MIT (LICENSE in this directory)",
  "rewrite": "absolute imports of ['server', 'rl', 'serve'] -> rlsmith._vendor.nanoserve.<name>",
  "files": {
   "rl/__init__.py": "ff8e83fc2b5481888052c2e38e94697af9903c7faf4930a57ecaafdb875899dc",

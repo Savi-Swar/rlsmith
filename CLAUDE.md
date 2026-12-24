@@ -31,6 +31,9 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
 
 ## Gotchas
 
+- **Before a push that touches `.github/workflows/`, run `actionlint`.**
+  The local pre-push hook does (it tests a clean `git archive` export of
+  the pushed commit, not the working tree).
 - **Never edit `src/rlsmith/_vendor/`.** `tests/test_vendor.py` fails on any
   byte change. To change engine code, change nanoserve upstream and
   re-vendor. Ruff and pre-commit exclude the tree.
