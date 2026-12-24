@@ -79,6 +79,8 @@ def cmd_train(args) -> int:
         devices=args.devices,
         eval_limit=args.eval_limit,
         save=not args.no_save,
+        constrained=not args.no_constrained,
+        task_file=Path(args.task),
     )
     s = trainer.train(task, a)
     path, _ = report.write(out)
@@ -91,6 +93,74 @@ def cmd_train(args) -> int:
         print(f"flag: {f['flag']}: {f['detail']}")
     print(f"report: {path}")
     return 0
+
+
+def cmd_eval(args) -> int:
+    """Re-score a finished run from what it saved: the base model by id, the
+    tuned model from the run's model/ directory, on the recorded held-out
+    items."""
+    from rlsmith import engine, evaluate
+    from rlsmith.task import load_task, renderer
+
+    run = Path(args.run)
+    cfg = json.loads((run / "config.json").read_text())
+    if not (run / "task.py").exists() or not (run / "model").exists():
+        print(f"{run} has no task.py or model/ (was it trained with --no-save?)")
+        return 1
+    task = load_task(run / "task.py")
+    want = json.loads((run / "split.json").read_text())["heldout"]
+    plan = engine.plan_devices(args.devices)
+    out = run / "reeval.jsonl"
+    out.unlink(missing_ok=True)
+    recs = {}
+    for name, model in (("base", cfg["model"]), ("tuned", str(run / "model"))):
+        m = engine.load(model, plan, int(cfg["args"]["seed"]), policy=False)
+        held = [
+            i
+            for i in task.items("heldout", renderer(m.tokenizer))
+            if i.key in set(want)
+        ]
+        if [i.key for i in held] != want:
+            print("the task's held-out items differ from the run's split.json")
+            return 1
+        longest = max(
+            len(x) for x in engine.encode(m.tokenizer, [i.prompt for i in held])
+        )
+        be = engine.backend(
+            m.runner,
+            task.stop,
+            engine.pool_blocks(plan.kind, len(held), longest + task.max_tokens),
+        )
+        maskers = None
+        if args.constrained and task.json_schema is not None:
+            maskers = engine.Maskers(m.tokenizer, m.runner.eos_id)
+        for suffix, mk in (("", None), (evaluate.CONSTRAINED, maskers)):
+            if suffix and mk is None:
+                continue
+            r = evaluate.evaluate(
+                task, held, be, m.tokenizer, 0, name + suffix, maskers=mk
+            )
+            with open(out, "a") as f:
+                f.write(json.dumps(r.to_json()) + "\n")
+            s = r.summary()
+            print(f"{r.name}: {s['accuracy']:.3f} on {s['n']} held-out items")
+            recs[r.name] = r
+        del m, be
+    v = evaluate.verdict(recs["base"], recs["tuned"])
+    lo, hi = v["ci95"]
+    print(
+        f"VERDICT: {v['verdict']}  held-out {v['base']:.3f} -> {v['tuned']:.3f} "
+        f"({v['diff']:+.3f}, 95% [{lo:+.3f}, {hi:+.3f}], n={v['n']})"
+    )
+    trained = json.loads((run / "summary.json").read_text())
+    same = (trained["base"], trained["tuned"]) == (v["base"], v["tuned"])
+    print(
+        "matches the training run's evaluation"
+        if same
+        else f"differs from the training run: it recorded {trained['base']:.3f} -> "
+        f"{trained['tuned']:.3f}"
+    )
+    return 0 if same or not args.strict else 1
 
 
 def cmd_report(args) -> int:
@@ -187,7 +257,21 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--eval-limit", type=int, default=0)
     p.add_argument("--out", default=None)
     p.add_argument("--no-save", action="store_true")
+    p.add_argument(
+        "--no-constrained",
+        action="store_true",
+        help="skip the constrained-decoding rows of a JSON task",
+    )
     p.set_defaults(fn=cmd_train)
+
+    p = sub.add_parser(
+        "eval", help="re-score a run's saved model on its held-out items"
+    )
+    p.add_argument("run")
+    p.add_argument("--constrained", action="store_true")
+    p.add_argument("--devices", default="auto")
+    p.add_argument("--strict", action="store_true", help="exit 1 on a mismatch")
+    p.set_defaults(fn=cmd_eval)
 
     p = sub.add_parser("report", help="write report.md for a run")
     p.add_argument("run")

@@ -17,6 +17,10 @@ uv run rlsmith train /tmp/t/task.py --model tiny --steps 2 --prompts 4 --group 4
 uv run python scripts/vendor.py --repo ~/Projects/nanoserve --sha <sha>   # re-vendor
 ```
 
+GPU sessions (docs/json_t4.md): `scripts/kaggle_prepare.sh <rehearsal|scored> <full-sha>`
+writes the kernel directory under ~/Projects/notes/colab/ and prints the push
+command. It does not push.
+
 There is no deploy yet. PyPI waits for Savi's explicit OK through Control
 (D-R-1). GPU runs go through Kaggle only, with Control's allocation and a
 ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
@@ -44,6 +48,12 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   stock forward.
 - **Rewards run in the trainer process**, so a slow reward slows every
   step. `python_tests` spawns one subprocess per completion.
+- **Constrained decoding supports a schema subset** (no type unions, no
+  anyOf; nanoserve server/constrained.py). The json example uses "" for an
+  absent field for that reason. A task whose schema is outside the subset
+  raises SchemaError: pass `--no-constrained`.
+- **Models are saved in the engine's dtype** (fp16 on CUDA, fp32 on CPU),
+  so `rlsmith eval` reproduces the training run's scores exactly.
 - **JSON rewards are strict by default.** Fences or prose around the JSON
   score 0.
 - **`--model tiny` is a random 2-layer model** with a byte tokenizer, so its

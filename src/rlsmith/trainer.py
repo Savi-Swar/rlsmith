@@ -38,6 +38,8 @@ class TrainArgs:
     eval_limit: int = 0  # 0 = every held-out item
     num_blocks: int | None = None
     save: bool = True
+    constrained: bool = True  # also score under task.json_schema, if it has one
+    task_file: Path | None = None  # copied into the run for `rlsmith eval`
 
 
 def vendored_sha() -> str:
@@ -123,15 +125,34 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
         m.policy, m.tokenizer, be, m.runner, reward_adapter(task), cfg
     )
 
+    if a.task_file is not None:
+        (out / "task.py").write_text(Path(a.task_file).read_text())
+    maskers = None
+    if a.constrained and task.json_schema is not None:
+        maskers = engine.Maskers(m.tokenizer, m.runner.eos_id)
+
+    def score(step: int, name: str) -> dict[str, evaluate.EvalRecord]:
+        """The held-out split, plain and (for a JSON task) constrained."""
+        recs = {}
+        for suffix, mk in (("", None), (evaluate.CONSTRAINED, maskers)):
+            if suffix and mk is None:
+                continue
+            r = evaluate.evaluate(
+                task, held, be, m.tokenizer, step, name + suffix, maskers=mk
+            )
+            _write(out / "evals.jsonl", r.to_json())
+            log(_eval_line(r))
+            recs[r.name] = r
+        return recs
+
     log(f"evaluating the base model on {len(held)} held-out items")
-    base = evaluate.evaluate(task, held, be, m.tokenizer, 0, "base")
-    _write(out / "evals.jsonl", base.to_json())
-    log(_eval_line(base))
+    by_name = score(0, "base")
+    base = by_name["base"]
 
     # the budget covers training and the final evaluation
     t_start = time.perf_counter()
     budget = a.minutes * 60.0
-    reserve = base.seconds * 1.5 + 30.0
+    reserve = sum(r.seconds for r in by_name.values()) * 1.5 + 30.0
     steps: list[dict] = []
     for s in range(cfg.steps):
         rec = asdict(trainer.step(s, train_items))
@@ -155,9 +176,8 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
                 break
 
     log("evaluating the tuned model")
-    tuned = evaluate.evaluate(task, held, be, m.tokenizer, len(steps), "tuned")
-    _write(out / "evals.jsonl", tuned.to_json())
-    log(_eval_line(tuned))
+    by_name.update(score(len(steps), "tuned"))
+    tuned = by_name["tuned"]
     v = evaluate.verdict(base, tuned)
     fl = evaluate.flags(base, tuned, steps, v)
     with open(out / "samples.jsonl", "w") as f:
@@ -180,18 +200,21 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
         "flags": fl,
         "steps": len(steps),
         "train_wall_s": time.perf_counter() - t_start,
+        "constrained": evaluate.constrained_summary(by_name),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     if a.save:
-        save_model(m.policy, m.tokenizer, out / "model")
+        # the engine's precision, so the saved model is the one just scored
+        save_model(m.policy, m.tokenizer, out / "model", engine.engine_dtype(plan.roll))
     return summary
 
 
-def save_model(policy, tokenizer, path: Path) -> None:
-    """HF safetensors in fp16 plus the tokenizer: loadable by transformers,
-    vLLM and nanoserve. Tensors that share storage in the policy (a tied LM
-    head and embedding) are converted once and stay shared, so the file
-    holds them once."""
+def save_model(policy, tokenizer, path: Path, dtype=torch.float16) -> None:
+    """HF safetensors plus the tokenizer: loadable by transformers, vLLM and
+    nanoserve. `dtype` is the rollout engine's (fp16 on a GPU, fp32 on CPU),
+    so the file holds exactly the weights the final evaluation ran.
+    Tensors that share storage in the policy (a tied LM head and embedding)
+    are converted once and stay shared, so the file holds them once."""
     path.mkdir(parents=True, exist_ok=True)
     policy.eval()
     if hasattr(policy, "config"):
@@ -201,14 +224,14 @@ def save_model(policy, tokenizer, path: Path) -> None:
     for k, v in policy.state_dict().items():
         ptr = v.data_ptr()
         if ptr not in seen:
-            seen[ptr] = v.detach().to("cpu", torch.float16)
+            seen[ptr] = v.detach().to("cpu", dtype)
         sd[k] = seen[ptr]
     policy.save_pretrained(path, state_dict=sd, safe_serialization=True)
     cfg_path = path / "config.json"
     cfg = json.loads(cfg_path.read_text())
-    for key in ("dtype", "torch_dtype"):  # the file is fp16, whatever the policy was
+    for key in ("dtype", "torch_dtype"):  # the file's dtype, not the fp32 policy's
         if key in cfg:
-            cfg[key] = "float16"
+            cfg[key] = str(dtype).removeprefix("torch.")
     cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
     tokenizer.save_pretrained(path)
 

@@ -61,17 +61,27 @@ class EvalRecord:
         return d
 
 
-def evaluate(task, items, backend, tokenizer, step: int, name: str, keep: int = 50):
+def evaluate(
+    task, items, backend, tokenizer, step: int, name: str, keep: int = 50, maskers=None
+):
     """Greedy completions for every item, scored by the task's metric and
-    reward."""
+    reward. With `maskers` (engine.Maskers), each item is decoded under its
+    JSON schema from task.schema_for (constrained decoding)."""
     from rlsmith._vendor.nanoserve.server.request import SamplingParams
     from rlsmith.engine import encode
 
     params = SamplingParams(max_tokens=task.max_tokens, temperature=0.0)
     t0 = time.perf_counter()
-    comps, _ = backend.generate(
-        encode(tokenizer, [it.prompt for it in items]), 1, params
-    )
+    ids = encode(tokenizer, [it.prompt for it in items])
+    if maskers is None:
+        comps, _ = backend.generate(ids, 1, params)
+    else:
+        cons = [maskers.get(task.schema_for(it.row)) for it in items]
+        comps, st = backend.generate(ids, 1, params, constraints=cons)
+        if st.extra.get("broken_constraints"):
+            raise RuntimeError(
+                f"{st.extra['broken_constraints']} constrained rows left the schema"
+            )
     secs = time.perf_counter() - t0
     eos = getattr(tokenizer, "eos_token_id", None)
     rec = EvalRecord(step, name, [], [], [], [], [], [], secs, [])
@@ -167,3 +177,29 @@ def flags(
                 }
             )
     return out
+
+
+def compare(a: EvalRecord, b: EvalRecord) -> dict:
+    """Paired difference b - a on the held-out metric, with its interval."""
+    if a.keys != b.keys:
+        raise ValueError(f"{a.name} and {b.name} were evaluated on different items")
+    d, (lo, hi) = paired_diff_ci(a.solved, b.solved)
+    return {"a": a.name, "b": b.name, "diff": d, "ci95": [lo, hi], "n": len(a.solved)}
+
+
+CONSTRAINED = "+constrained"
+
+
+def constrained_summary(by_name: dict[str, EvalRecord]) -> dict | None:
+    """What schema-constrained decoding gives without training, and what
+    training gives beyond it. None unless all four rows exist."""
+    names = ("base", "tuned", "base" + CONSTRAINED, "tuned" + CONSTRAINED)
+    if any(n not in by_name for n in names):
+        return None
+    base, tuned, base_c, tuned_c = (by_name[n] for n in names)
+    return {
+        "accuracy": {n: by_name[n].accuracy for n in names},
+        "constrained_alone": compare(base, base_c),
+        "tuned_vs_constrained_base": compare(base_c, tuned),
+        "tuned_constrained_vs_constrained_base": compare(base_c, tuned_c),
+    }

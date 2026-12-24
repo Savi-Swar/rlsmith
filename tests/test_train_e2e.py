@@ -66,14 +66,14 @@ def test_tiny_model_learns_and_the_run_directory_is_complete(tmp_path):
 
     m = AutoModelForCausalLM.from_pretrained(out / "model")
     assert m.config.num_hidden_layers == 2
-    # fp16 on disk, and the tied LM head is stored once (as the embedding)
+    # the engine's dtype on disk (fp32 on CPU; fp16 on a GPU), and the tied LM
+    # head is stored once, as the embedding
     from safetensors import safe_open
 
     with safe_open(out / "model" / "model.safetensors", "pt") as f:
-        keys = set(f.keys())
-        assert "lm_head.weight" not in keys
-        assert f.get_tensor("model.embed_tokens.weight").dtype.itemsize == 2
-    assert json.loads((out / "model" / "config.json").read_text())["dtype"] == "float16"
+        assert "lm_head.weight" not in set(f.keys())
+        assert f.get_tensor("model.embed_tokens.weight").dtype.itemsize == 4
+    assert json.loads((out / "model" / "config.json").read_text())["dtype"] == "float32"
     assert m.lm_head.weight is m.model.embed_tokens.weight
 
 
@@ -112,3 +112,19 @@ def test_reward_errors_name_the_item(tmp_path):
     )
     with pytest.raises(Exception, match="reward raised on row"):
         trainer.train(t, a, log=lambda *_: None)
+
+
+def test_save_model_fp16_keeps_the_tie_and_records_the_dtype(tmp_path):
+    import torch
+    from safetensors import safe_open
+
+    from rlsmith import _tiny
+
+    m = _tiny.tiny_model()
+    trainer.save_model(m, _tiny.ByteTokenizer(), tmp_path / "m", torch.float16)
+    with safe_open(tmp_path / "m" / "model.safetensors", "pt") as f:
+        assert "lm_head.weight" not in set(f.keys())
+        assert f.get_tensor("model.embed_tokens.weight").dtype == torch.float16
+    assert (
+        json.loads((tmp_path / "m" / "config.json").read_text())["dtype"] == "float16"
+    )

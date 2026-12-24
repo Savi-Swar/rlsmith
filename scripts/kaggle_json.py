@@ -1,0 +1,256 @@
+"""Kaggle GPU kernel (two T4s, internet on): the json example through the
+product path, from `pip install` to a verdict (docs/json_t4.md).
+
+One script, two modes (MODE below, set at push time):
+
+    rehearsal   UNSCORED, exploratory. Proves the GPU path runs and measures
+                what the scored session's prediction needs: install and
+                first-verdict times, the base model's held-out accuracy,
+                seconds per step, memory. A short training budget and the
+                first EVAL_LIMIT held-out items.
+    scored      the session docs/json_t4.md's frozen prediction is about:
+                the full held-out split and the full training budget.
+
+Parts, each under its own cap (the session stops itself at SESSION_S):
+
+    install   a fresh venv, `pip install git+<repo>@SHA` (the user's path)
+    check     rlsmith init + rlsmith check (64 prompts x 8)
+    train     rlsmith train --minutes N (base and tuned held-out evals,
+              plain and schema-constrained; the verdict; the saved model)
+    eval      rlsmith eval --constrained --strict: the saved model re-scored
+    serve     rlsmith serve on the saved model, one chat completion
+
+Every part's output is written under OUT as it finishes and bundled into a
+tar.gz rewritten after each part; each part prints a compact JSON between
+===RESULT <name>=== and ===END===. __SHA__ and __MODE__ are replaced at
+push time (scripts/kaggle_push.sh), or taken from the environment.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import tarfile
+import threading
+import time
+
+SHA = os.environ.get("RLSMITH_SHA", "__SHA__")
+MODE = os.environ.get("RLSMITH_MODE", "__MODE__")
+REPO_URL = "https://github.com/Savi-Swar/rlsmith"
+OUT = "/kaggle/working/out"
+BUNDLE = "/kaggle/working/rlsmith_json.tar.gz"
+VENV = "/tmp/rlsmith-venv"
+WORK = "/tmp/rlsmith-work"
+T0 = time.time()
+
+SETTINGS = {
+    # minutes of training, held-out items (0 = all 300), caps per part (s)
+    "rehearsal": {
+        "minutes": 8,
+        "eval_limit": 100,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 1080,
+            "eval": 300,
+            "serve": 180,
+        },
+        "session_s": 1500,  # 25 min
+    },
+    "scored": {
+        "minutes": 30,
+        "eval_limit": 0,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 2700,
+            "eval": 480,
+            "serve": 180,
+        },
+        "session_s": 3300,  # 55 min
+    },
+}
+SEED = int(os.environ.get("RLSMITH_SEED", "0"))
+
+
+def minutes(since: float = T0) -> float:
+    return round((time.time() - since) / 60, 2)
+
+
+def cap(name: str, cfg: dict) -> float:
+    return max(1.0, min(cfg["caps"][name], cfg["session_s"] - (time.time() - T0)))
+
+
+def sh(cmd: str, cap_s: float, log: str, cwd: str = WORK) -> tuple[int, float]:
+    """Run cmd under bash in its own session, output tee'd to OUT/<log>;
+    (exit code, seconds). 124 on timeout, after killing the whole group."""
+    print(f"\n$ {cmd}  [{minutes()} min, cap {cap_s:.0f} s]", flush=True)
+    full = f"set -o pipefail; ( {cmd} ) 2>&1 | tee {OUT}/{log}"
+    t = time.time()
+    p = subprocess.Popen(
+        full, shell=True, cwd=cwd, executable="/bin/bash", start_new_session=True
+    )
+    try:
+        rc = p.wait(timeout=cap_s)
+    except subprocess.TimeoutExpired:
+        print(f"TIMEOUT after {cap_s:.0f} s: {cmd}", flush=True)
+        os.killpg(p.pid, 9)
+        p.wait()
+        rc = 124
+    return rc, time.time() - t
+
+
+def out(cmd: str) -> str:
+    try:
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return ""
+    return r.stdout.strip()
+
+
+def load(path: str):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception as ex:  # noqa: BLE001
+        return {"missing": path, "error": repr(ex)}
+
+
+def jsonl(path: str) -> list[dict]:
+    try:
+        with open(path) as f:
+            return [json.loads(x) for x in f if x.strip()]
+    except OSError:
+        return []
+
+
+def bundle(tmp: str = ".tmp") -> None:
+    with tarfile.open(BUNDLE + tmp, "w:gz") as t:
+        # results and logs, not the 1 GB model
+        t.add(
+            OUT, arcname="out", filter=lambda ti: None if "/model/" in ti.name else ti
+        )
+    os.replace(BUNDLE + tmp, BUNDLE)
+
+
+def emit(name: str, obj: dict) -> None:
+    with open(f"{OUT}/{name}.result.json", "w") as f:
+        json.dump(obj, f)
+    text = json.dumps(obj, separators=(",", ":"))
+    parts = [text[i : i + 900] for i in range(0, len(text), 900)] or [""]
+    for i, part in enumerate(parts, 1):
+        tag = name if len(parts) == 1 else f"{name} {i}/{len(parts)}"
+        print(f"===RESULT {tag}===\n{part}\n===END===", flush=True)
+    bundle()
+
+
+def main() -> int:
+    if SHA.startswith("__") or MODE not in SETTINGS:
+        print(f"set SHA and MODE (got {SHA!r}, {MODE!r})")
+        return 2
+    cfg = SETTINGS[MODE]
+    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(WORK, exist_ok=True)
+    stop = threading.Timer(
+        cfg["session_s"] + 60, lambda: (bundle(".hard"), os._exit(3))
+    )
+    stop.daemon = True
+    stop.start()
+    rl = f"{VENV}/bin/rlsmith"
+    run = f"{OUT}/run"
+    res: dict = {"sha": SHA, "mode": MODE, "seed": SEED, "parts": {}}
+    res["host"] = {
+        "gpus": out("nvidia-smi --query-gpu=name,memory.total --format=csv,noheader"),
+        "cpu_count": os.cpu_count(),
+        "python": out("python3 --version"),
+    }
+
+    def part(name: str, cmd: str, log: str) -> int:
+        rc, secs = sh(cmd, cap(name, cfg), log)
+        res["parts"][name] = {"rc": rc, "seconds": round(secs, 1)}
+        res["parts"][name]["t_end_min"] = minutes()
+        return rc
+
+    # install: a fresh venv, the way a user in a clean environment would
+    rc = part(
+        "install",
+        f"python3 -m pip install -q uv && uv venv -q {VENV} && "
+        f"VIRTUAL_ENV={VENV} uv pip install -q 'git+{REPO_URL}@{SHA}' && "
+        f"{rl} --version && {VENV}/bin/python -c "
+        "'import torch; print(torch.__version__, torch.cuda.device_count())'",
+        "install.log",
+    )
+    emit("install", res)
+    if rc:
+        return 1
+
+    # check: the first verdict (M1 is install start to this part's end)
+    rc = part(
+        "check",
+        f"{rl} init task --example json && "
+        f"{rl} check task/task.py --seed {SEED} --out {OUT}/check",
+        "check.log",
+    )
+    res["check"] = load(f"{OUT}/check/check.json")
+    res["first_verdict_min"] = minutes()
+    emit("check", res)
+    if rc:
+        return 1
+
+    # train: base evals, GRPO inside the budget, tuned evals, verdict, model
+    lim = f"--eval-limit {cfg['eval_limit']} " if cfg["eval_limit"] else ""
+    rc = part(
+        "train",
+        f"{rl} train task/task.py --minutes {cfg['minutes']} --seed {SEED} "
+        f"{lim}--out {run}",
+        "train.log",
+    )
+    steps = jsonl(f"{run}/steps.jsonl")
+    res["summary"] = load(f"{run}/summary.json")
+    res["config"] = load(f"{run}/config.json")
+    res["evals"] = [e.get("summary") for e in jsonl(f"{run}/evals.jsonl")]
+    res["steps"] = {
+        "n": len(steps),
+        "step_s": [round(s["step_s"], 2) for s in steps],
+        "reward_mean": [round(s["reward_mean"], 4) for s in steps],
+        "accuracy": [round(s["accuracy"], 4) for s in steps],
+        "len": [round(s["completion_len_mean"], 1) for s in steps],
+        "groups_learning": [s["groups_learning"] for s in steps],
+        "mem_gb": steps[-1].get("mem_gb") if steps else None,
+    }
+    emit("train", res)
+    if rc:
+        return 1
+
+    # eval: the saved model, re-scored; --strict fails on any mismatch
+    rc_eval = part("eval", f"{rl} eval {run} --constrained --strict", "eval.log")
+    res["reeval"] = [e.get("summary") for e in jsonl(f"{run}/reeval.jsonl")]
+    emit("eval", res)
+
+    # serve: the saved model behind the OpenAI API, one request
+    body = json.dumps(
+        {
+            "messages": [{"role": "user", "content": "Reply with one word: hello."}],
+            "max_tokens": 8,
+            "temperature": 0,
+        }
+    )
+    rc_serve = part(
+        "serve",
+        f"({rl} serve {run} --port 8011 > {OUT}/server.log 2>&1 & echo $! > /tmp/s.pid); "
+        "for i in $(seq 1 60); do curl -sf -o /dev/null localhost:8011/healthz && break; "
+        "sleep 2; done; "
+        "curl -sf -XPOST localhost:8011/v1/chat/completions "
+        f"-H 'content-type: application/json' -d '{body}'; rc=$?; "
+        "kill $(cat /tmp/s.pid); exit $rc",
+        "serve.log",
+    )
+    res["total_min"] = minutes()
+    emit("final", res)
+    print(f"\nALL DONE in {minutes()} min", flush=True)
+    return 1 if (rc_eval or rc_serve) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

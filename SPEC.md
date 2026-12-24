@@ -167,7 +167,7 @@ rlsmith check <task.py> [--model M] [--prompts 64] [--group 8]
 rlsmith train <task.py> [--model M] [--minutes N | --steps N] [--out runs/<name>]
                         [--lr 3e-6] [--prompts 32] [--group 8] [--seed 0]
                         [--devices auto|cuda:0,cuda:1|cuda:0|cpu]
-rlsmith eval <run> [--checkpoint step|final|base] [--constrained]
+rlsmith eval <run> [--constrained] [--strict]    re-score the saved model
 rlsmith report <run>                            write report.md and print the verdict
 rlsmith serve <run|model> [--port 8000]         OpenAI-compatible server (nanoserve)
 rlsmith export <run> <dir>                      HF safetensors + tokenizer, fp16
@@ -450,3 +450,37 @@ tests/            unit tests (CPU), vendor-integrity test, CPU smoke on a tiny m
 8. The math and code examples.
 9. The one-GPU path.
 10. v0.1 on PyPI, only after Savi's OK.
+
+## 11. Build status (updated 2026-12-24)
+
+This spec is the target. What exists today:
+
+**Built and tested on CPU:**
+
+- `init`, `check`, `train`, `eval`, `report`, `serve`, `export`,
+  `examples`;
+- the Task API and every bundled reward;
+- the json, math and code examples (data, prompts, rewards);
+- the verdict rule and flags;
+- the constrained-decoding rows for JSON tasks;
+- the vendored nanoserve code, with its integrity checks.
+
+**Checked once on CPU with the real Qwen2.5-0.5B-Instruct:** `check` on the
+json example, base against constrained decoding on 12 held-out items, and
+the saved model behind `serve`.
+
+**Not built yet:**
+
+- a Hugging Face dataset id as `data` (paths, rows and callables work);
+- the `processes=N` reward pool;
+- the step-time estimate in `check`'s output;
+- `runs/latest`;
+- HumanEval as a second held-out set for the code example;
+- the `bench/` scripts for M1, M4 and M5.
+
+**Not run yet:**
+
+- any training step on a real model;
+- any GPU path. The first GPU sessions are planned in
+  [docs/json_t4.md](docs/json_t4.md);
+- the math and code examples on a model.
