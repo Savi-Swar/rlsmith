@@ -61,3 +61,12 @@ def test_string_fields_appear_in_the_text_and_absent_ones_are_null():
 def test_prompt_is_chat_with_schema():
     m = ex.prompt(ex.rows("train", 1)[0])
     assert m[0]["role"] == "system" and "Schema:" in m[1]["content"]
+
+
+def test_a_quantity_after_x_is_written_in_digits():
+    import re
+
+    rows = ex.rows("train") + ex.rows("heldout")
+    after_x = [m for r in rows for m in re.findall(r" x(\w+)", r["text"])]
+    assert len(after_x) > 50
+    assert all(m.isdigit() for m in after_x), sorted(set(after_x))[:5]

@@ -5,6 +5,20 @@ an empty environment, isolated mode (-I), a wall-clock timeout, and on Linux
 CPU-time and address-space limits. It still runs with your user's
 permissions and network access. Train code tasks in a disposable notebook
 or container (README, Limits).
+
+Not forgery-proof either. The solution and the tests run in one
+interpreter, so the score is only as honest as the code under test:
+
+- a function that returns an object whose `__eq__` is always True passes
+  any `assert f(x) == y`;
+- code that walks the harness's stack frames can read the result marker,
+  print a result line of its own and exit.
+
+What the harness does stop: a completion that prints a result line without
+the per-run marker, that exits early, that rebinds `exec` or `sys.stdout`,
+or that reaches for the harness's state through `__main__` (the state is
+local to a function, and the tests are compiled before the solution runs).
+tests/test_rewards.py has one test per case, on both sides of the line.
 """
 
 from __future__ import annotations
@@ -20,26 +34,42 @@ from collections.abc import Callable
 
 _FENCE = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)```", re.S)
 
-# runs in the child: exec the solution, then each test in its own try, and
-# print one JSON line with the counts
+# Runs in the child: exec the solution, then each test in its own try, and
+# print one JSON line with the counts. Everything the result depends on is a
+# local of _main, bound before the solution runs.
 _HARNESS = r"""
-import json, sys
-src, setup, tests, nonce = json.loads(sys.stdin.read())
-g = {"__name__": "__solution__"}
-passed = 0
-try:
-    exec(compile(setup + "\n" + src, "<solution>", "exec"), g)
-    ok = True
-except BaseException:
-    ok = False
-if ok:
+def _main():
+    import json, sys
+    src, setup, tests, nonce = json.loads(sys.stdin.read())
+    run, dumps, write, flush = exec, json.dumps, sys.stdout.write, sys.stdout.flush
+    compiled = []
     for t in tests:
         try:
-            exec(compile(t, "<test>", "exec"), g)
-            passed += 1
+            compiled.append(compile(t, "<test>", "exec", optimize=0))
         except BaseException:
-            pass
-sys.stdout.write("\n" + nonce + json.dumps({"loaded": ok, "passed": passed}) + "\n")
+            compiled.append(None)
+    compiled = tuple(compiled)
+    g = {"__name__": "__solution__"}
+    passed = 0
+    try:
+        run(compile(setup + "\n" + src, "<solution>", "exec"), g)
+        ok = True
+    except BaseException:
+        ok = False
+    if ok:
+        for c in compiled:
+            if c is None:
+                continue
+            try:
+                run(c, g)
+                passed += 1
+            except BaseException:
+                pass
+    write("\n" + nonce + dumps({"loaded": ok, "passed": passed}) + "\n")
+    flush()
+
+
+_main()
 """
 
 
@@ -69,7 +99,8 @@ def run_tests(
     memory_mb: int = 1024,
 ) -> tuple[int, bool]:
     """(tests passed, whether the code loaded). A timeout or crash is 0."""
-    # a per-run marker, so code that prints a fake result line can't forge it
+    # a per-run marker: a result line printed without it is ignored. Code
+    # that inspects the harness's frames can still read it (module docstring).
     nonce = "__rlsmith_" + secrets.token_hex(16) + "__"
     payload = json.dumps([code, setup, list(tests), nonce])
     with tempfile.TemporaryDirectory(prefix="rlsmith-code-") as tmp:
@@ -107,7 +138,9 @@ def python_tests(
 ) -> Callable[[str, dict], float]:
     """The fraction of row[tests_key] (assert statements) that pass after
     executing the completion's code; with all_or_nothing, 1.0 only when all
-    pass (the pass@1 metric)."""
+    pass (the pass@1 metric). The tests run in the solution's interpreter,
+    so the score can be forged by code written to do that (module
+    docstring): read sampled completions before trusting a gain."""
 
     def reward(completion: str, row: dict) -> float:
         tests = list(row[tests_key])

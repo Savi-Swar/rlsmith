@@ -86,3 +86,19 @@ def test_load_task_imports_a_file_and_rejects_others(tmp_path):
         load_task(g)
     with pytest.raises(FileNotFoundError):
         load_task(tmp_path / "missing.py")
+
+
+def test_explicit_splits_warn_when_a_heldout_row_is_a_training_row():
+    import warnings
+
+    train, held = ROWS[:300], ROWS[300:]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        t = _task({"train": train, "heldout": held})
+        assert len(t.rows("heldout")) == 100  # disjoint: no warning
+        t = _task(lambda split, n=None: train if split == "train" else held)
+        assert len(t.rows("train")) == 300
+    with pytest.warns(UserWarning, match="3 of 103 held-out rows are also training"):
+        _task({"train": train, "heldout": held + train[:3]}).rows("heldout")
+    with pytest.warns(UserWarning, match="2 of 2 held-out rows"):
+        _task(lambda split: train[:2] if split == "heldout" else train).rows("train")

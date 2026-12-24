@@ -4,6 +4,9 @@ By default the whole completion must be one JSON value (surrounding
 whitespace allowed): prose or a markdown fence around it is a format failure,
 because a caller parsing the model's output would fail on it too. Pass
 strict=False to accept the first JSON object found anywhere in the text.
+
+`NaN`, `Infinity` and `-Infinity` are not JSON and never parse here, though
+Python's json module accepts them by default.
 """
 
 from __future__ import annotations
@@ -17,20 +20,30 @@ from typing import Any
 _MISSING = object()
 
 
+def _not_json(name: str):
+    raise ValueError(f"{name} is not JSON")
+
+
+_DECODER = json.JSONDecoder(parse_constant=_not_json)
+
+
 def extract_json(text: str, strict: bool = True) -> Any:
     """The JSON value in the completion, or _MISSING."""
     s = text.strip()
     try:
-        return json.loads(s)
-    except (json.JSONDecodeError, ValueError):
-        if strict:
-            return _MISSING
+        obj, end = _DECODER.raw_decode(s)
+        if end == len(s):
+            return obj
+    except ValueError:  # JSONDecodeError is one
+        pass
+    if strict:
+        return _MISSING
     i = s.find("{")
     while i >= 0:
         try:
-            obj, _ = json.JSONDecoder().raw_decode(s, i)
+            obj, _ = _DECODER.raw_decode(s, i)
             return obj
-        except (json.JSONDecodeError, ValueError):
+        except ValueError:
             i = s.find("{", i + 1)
     return _MISSING
 
@@ -57,30 +70,29 @@ def is_valid(obj: Any, schema: dict | None) -> bool:
     return _validator(json.dumps(schema, sort_keys=True)).is_valid(obj)
 
 
-def norm(v: Any) -> Any:
-    """Canonical form for field comparison: strings with whitespace collapsed,
-    numbers as floats, containers recursively. Bools are tagged, because in
-    Python True == 1.0 and JSON's `true` is not `1`."""
-    if isinstance(v, bool):
-        return ("bool", v)
-    if v is None:
-        return v
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        return " ".join(v.split())
-    if isinstance(v, list):
-        return [norm(x) for x in v]
-    if isinstance(v, dict):
-        return {k: norm(x) for k, x in v.items()}
-    return v
-
-
 def _equal(a: Any, b: Any) -> bool:
-    a, b = norm(a), norm(b)
+    """Field equality between an output value and a reference value.
+
+    - Strings: equal after collapsing whitespace; case matters.
+    - Booleans equal only booleans (in Python True == 1; in JSON `true` is
+      not `1`), and null equals only null. A missing key equals nothing.
+    - Integers compare exactly, at any size. An integer and a float compare
+      exactly too (30 equals 30.0). Two floats compare to a relative 1e-9.
+    - Lists and objects compare element by element.
+    """
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
     if isinstance(a, float) and isinstance(b, float):
         return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
-    return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a == b  # Python compares an int with a float exactly
+    if isinstance(a, str) and isinstance(b, str):
+        return " ".join(a.split()) == " ".join(b.split())
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_equal(x, y) for x, y in zip(a, b, strict=True))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_equal(a[k], b[k]) for k in a)
+    return a is None and b is None
 
 
 def _row_schema(row: dict, schema: Any, schema_key: str | None) -> dict | None:
