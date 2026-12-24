@@ -12,7 +12,7 @@ under test. Three known ways to forge it (examples, not a complete list):
 
 - a function that returns an object whose `__eq__` is always True passes
   any `assert f(x) == y`;
-- code that reaches the harness's stack frame (sys._getframe, gc, or
+- code that reaches the harness's stack frame (sys._getframe or
   sys.settrace) can read the result marker, print a result line of its own
   and exit;
 - code that swaps the process's stdout file descriptor for a pipe can
