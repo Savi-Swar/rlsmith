@@ -16,7 +16,16 @@ needs.
 
 **What it runs** (`MODE=rehearsal`, seed 0, session cap 25 min):
 
-1. **install:** a fresh venv and `pip install git+<repo>@<sha>`.
+1. **install:** a fresh venv and `pip install git+<repo>@<sha>`, then a
+   check that the installed torch sees both GPUs; the part fails if it sees
+   fewer.
+   - The kernel installs with pip, not `uv pip`: uv would apply this repo's
+     CPU-only torch source to the install.
+   - On a Linux runner with no GPU the same line took 109 s and installed
+     torch 2.16.0+cu132 (CUDA 13.2) in a 5.8 GB venv, and the GPU check
+     exited 1 as it should there. This repo has never run that build on a
+     T4. nanoserve's Kaggle sessions ran torch 2.15.0+cu132 on the same
+     T4s, so the driver is known to take a CUDA 13.2 build.
 2. **check:** `rlsmith init` and `rlsmith check` on 64 prompts x 8 samples.
 3. **train:** `rlsmith train --minutes 8 --eval-limit 100`.
    - base and tuned are scored on the first 100 held-out items, each plain
