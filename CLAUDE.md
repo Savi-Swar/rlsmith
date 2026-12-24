@@ -56,6 +56,17 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   so `rlsmith eval` scores the weights the run evaluated. On CPU it matches
   the run item by item (tested). On a GPU that is unmeasured; the first
   Kaggle session checks it.
+- **`uv pip install git+<this repo>` gives CPU-only torch on Linux**: uv
+  applies `[tool.uv.sources]` to a git install. The Kaggle kernel installs
+  with pip for that reason (tests/test_kaggle_json.py), and its install part
+  fails if torch sees fewer GPUs than the session needs.
+- **`engine.Rollout` attaches constraints by wrapping `state.add`** around
+  the vendored `generate()`; it relies on the vendored code numbering a
+  call's requests from `_next_id` in prompt order. tests/test_constrained.py
+  fails if that changes.
+- **A broken constraint** (a masker bug) drops that constrained row from a
+  training run and is recorded in `summary.json` (`constrained_error`); the
+  verdict and the saved model are still written. `rlsmith eval` raises.
 - **The code reward is not forgery-proof** (rewards/code.py docstring).
   tests/test_code_reward.py pins what the harness stops and the known
   limits (examples, not a complete list); if a limit test fails, the

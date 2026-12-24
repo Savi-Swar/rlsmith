@@ -67,3 +67,39 @@ def test_every_rlsmith_command_the_kernel_runs_parses():
     for name in ("check_args(SEED)", "train_args(cfg, SEED, run)", "eval_args(run)"):
         assert name in src, name
     assert "serve_args(run)" in src
+
+
+def test_the_install_line_cannot_take_the_cpu_only_torch_source():
+    """`uv pip install git+<repo>` applies [tool.uv.sources] and gives
+    CPU-only torch on Linux; the kernel installs with pip."""
+    k = _script()
+    cmd = k.install_cmd("a" * 40)
+    assert "uv pip install" not in cmd
+    assert f"{k.VENV}/bin/python -m pip install" in cmd
+    assert "uv venv -q --seed" in cmd  # --seed puts pip in the venv
+    assert f"git+{k.REPO_URL}@{'a' * 40}" in cmd
+    assert "install_cmd(SHA)" in (ROOT / "scripts" / "kaggle_json.py").read_text()
+    # the pin this guards against is still in pyproject, and says so
+    text = (ROOT / "pyproject.toml").read_text()
+    assert "pytorch-cpu" in text and "--no-sources" in text
+    for cfg in k.SETTINGS.values():
+        assert cfg["gpus"] == 2  # Kaggle's 2x T4: one for rollouts, one to train
+
+
+def test_the_install_part_fails_when_torch_sees_too_few_gpus():
+    import subprocess
+    import sys
+
+    import torch
+
+    k = _script()
+    have = torch.cuda.device_count()
+    ok = subprocess.run([sys.executable, "-c", k.gpu_check(have)], capture_output=True)
+    assert ok.returncode == 0 and b"TORCH" in ok.stdout and b"devices" in ok.stdout
+    short = subprocess.run(
+        [sys.executable, "-c", k.gpu_check(have + 1)], capture_output=True, text=True
+    )
+    assert short.returncode == 1
+    assert f"needs {have + 1} GPUs and torch sees {have}" in short.stderr
+    src = (ROOT / "scripts" / "kaggle_json.py").read_text()
+    assert "gpu_check(cfg['gpus'])" in src

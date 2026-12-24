@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import tarfile
 import threading
@@ -47,6 +48,7 @@ T0 = time.time()
 SETTINGS = {
     # minutes of training, held-out items (0 = all 300), caps per part (s)
     "rehearsal": {
+        "gpus": 2,
         "minutes": 8,
         "eval_limit": 100,
         "caps": {
@@ -59,6 +61,7 @@ SETTINGS = {
         "session_s": 1500,  # 25 min
     },
     "scored": {
+        "gpus": 2,
         "minutes": 30,
         "eval_limit": 0,
         "caps": {
@@ -146,6 +149,28 @@ def emit(name: str, obj: dict) -> None:
     bundle()
 
 
+def install_cmd(sha: str) -> str:
+    """A fresh venv and plain pip, as the README says. Not `uv pip install`:
+    uv applies this repo's [tool.uv.sources] to a git install too, and on
+    Linux that pins torch to the CPU-only index."""
+    return (
+        f"python3 -m pip install -q uv && uv venv -q --seed {VENV} && "
+        f"{VENV}/bin/python -m pip install -q 'git+{REPO_URL}@{sha}'"
+    )
+
+
+def gpu_check(need: int) -> str:
+    """Python source that prints the installed torch and exits 1 unless it
+    sees at least `need` GPUs, so a CPU-only or mismatched torch stops the
+    session in the install part and not after a model has trained on CPU."""
+    return (
+        "import sys, torch; n = torch.cuda.device_count(); "
+        "print('TORCH', torch.__version__, 'cuda', torch.version.cuda, 'devices', n); "
+        f"sys.exit(0 if n >= {int(need)} else "
+        f"'this session needs {int(need)} GPUs and torch sees ' + str(n))"
+    )
+
+
 def check_args(seed: int) -> list[str]:
     return ["check", "task/task.py", "--seed", str(seed), "--out", f"{OUT}/check"]
 
@@ -182,7 +207,10 @@ def main() -> int:
     run = f"{OUT}/run"
     res: dict = {"sha": SHA, "mode": MODE, "seed": SEED, "parts": {}}
     res["host"] = {
-        "gpus": out("nvidia-smi --query-gpu=name,memory.total --format=csv,noheader"),
+        "gpus": out(
+            "nvidia-smi --query-gpu=name,memory.total,driver_version "
+            "--format=csv,noheader"
+        ),
         "cpu_count": os.cpu_count(),
         "python": out("python3 --version"),
     }
@@ -193,13 +221,12 @@ def main() -> int:
         res["parts"][name]["t_end_min"] = minutes()
         return rc
 
-    # install: a fresh venv, the way a user in a clean environment would
+    # install: a fresh venv and pip, the way a user in a clean environment
+    # would; fails here if torch does not see the session's GPUs
     rc = part(
         "install",
-        f"python3 -m pip install -q uv && uv venv -q {VENV} && "
-        f"VIRTUAL_ENV={VENV} uv pip install -q 'git+{REPO_URL}@{SHA}' && "
-        f"{rl} --version && {VENV}/bin/python -c "
-        "'import torch; print(torch.__version__, torch.cuda.device_count())'",
+        f"{install_cmd(SHA)} && {rl} --version && "
+        f"{VENV}/bin/python -c {shlex.quote(gpu_check(cfg['gpus']))}",
         "install.log",
     )
     emit("install", res)

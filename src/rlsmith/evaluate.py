@@ -82,7 +82,7 @@ def evaluate(
         cons = [maskers.get(task.schema_for(it.row)) for it in items]
         comps, st = backend.generate(ids, 1, params, constraints=cons)
         if st.extra.get("broken_constraints"):
-            raise RuntimeError(
+            raise BrokenConstraint(
                 f"{st.extra['broken_constraints']} constrained rows left the schema"
             )
     secs = time.perf_counter() - t0
@@ -195,6 +195,12 @@ def compare(a: EvalRecord, b: EvalRecord) -> dict:
 
 
 CONSTRAINED = "+constrained"
+
+
+class BrokenConstraint(RuntimeError):
+    """A constrained row sampled a token its schema automaton rejected: a
+    bug in the masker, never a property of the model. The row's output is
+    not trustworthy, so the evaluation that hit it has no record."""
 
 
 def constrained_summary(by_name: dict[str, EvalRecord]) -> dict | None:

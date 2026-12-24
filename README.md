@@ -168,6 +168,12 @@ Unsloth also supports full fine-tuning outside its RL guide.
   MPS is not supported for training.
 - **One GPU** (trainer and engine colocated) is implemented but not yet
   measured. Two GPUs (Kaggle 2x T4) is the path nanoserve measured.
+- **`rlsmith eval` needs a self-contained task file.** A run keeps a copy
+  of `task.py` only. If the task imports or reads a file next to it, run
+  `eval` with that file in the run directory too.
+- **Installing with uv on a GPU machine:** use `uv pip install --no-sources
+  git+...`, or plain pip. Without the flag uv applies this repo's
+  development setting and installs CPU-only torch on Linux.
 - **Single-turn tasks only.**
 - **The code reward is not a security sandbox.** Model-written code runs in
   a subprocess with a timeout, CPU and memory limits, an empty environment

@@ -131,15 +131,24 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
     if a.constrained and task.json_schema is not None:
         maskers = engine.Maskers(m.tokenizer, m.runner.eos_id)
 
+    broken: list[str] = []
+
     def score(step: int, name: str) -> dict[str, evaluate.EvalRecord]:
         """The held-out split, plain and (for a JSON task) constrained."""
         recs = {}
         for suffix, mk in (("", None), (evaluate.CONSTRAINED, maskers)):
             if suffix and mk is None:
                 continue
-            r = evaluate.evaluate(
-                task, held, be, m.tokenizer, step, name + suffix, maskers=mk
-            )
+            try:
+                r = evaluate.evaluate(
+                    task, held, be, m.tokenizer, step, name + suffix, maskers=mk
+                )
+            except evaluate.BrokenConstraint as e:
+                # a masker bug costs the constrained rows, never the run:
+                # the plain verdict and the saved model do not depend on them
+                broken.append(f"{name + suffix}: {e}")
+                log(f"no {name + suffix} row: {e}")
+                continue
             _write(out / "evals.jsonl", r.to_json())
             log(_eval_line(r))
             recs[r.name] = r
@@ -201,6 +210,7 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
         "steps": len(steps),
         "train_wall_s": time.perf_counter() - t_start,
         "constrained": evaluate.constrained_summary(by_name),
+        "constrained_error": broken or None,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     if a.save:

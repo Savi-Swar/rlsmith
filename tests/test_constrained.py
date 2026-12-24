@@ -21,16 +21,91 @@ def _backend(seed=0):
     return runner, engine.backend(runner, (), 1024)
 
 
-def test_unconstrained_path_matches_the_vendored_generate():
-    params = SamplingParams(max_tokens=24, temperature=0.0)
-    runner, be = _backend()
-    mine, _ = be.generate(PROMPTS, 2, params, constraints=[None] * len(PROMPTS))
+def _stats(st):
+    return (st.steps, st.generated_tokens, st.completion_tokens, st.prompt_tokens)
+
+
+@pytest.mark.parametrize(
+    "blocks, stops, temperature",
+    [(1024, (), 0.0), (6, (), 0.0), (6, ("e",), 0.0), (6, (), 1.0)],
+)
+def test_no_constraints_is_the_vendored_generate(blocks, stops, temperature):
+    """Tokens and counters equal the vendored generate's: with room for every
+    row, with a pool that holds two rows at a time, with a stop text, and
+    sampling from the same seed."""
+    params = SamplingParams(max_tokens=24, temperature=temperature)
+    runner = _tiny.tiny_runner(_tiny.tiny_model(0))
+    be = engine.backend(runner, stops, blocks)
+    torch.manual_seed(5)
+    mine, st = be.generate(PROMPTS, 2, params, constraints=[None] * len(PROMPTS))
     runner2 = _tiny.tiny_runner(_tiny.tiny_model(0))
-    ref = NanoserveRollout(runner2, num_blocks=1024, block_size=16, stops=())
-    theirs, _ = ref.generate(PROMPTS, 2, params)
+    ref = NanoserveRollout(runner2, num_blocks=blocks, block_size=16, stops=stops)
+    torch.manual_seed(5)
+    theirs, st2 = ref.generate(PROMPTS, 2, params)
     assert mine == theirs
+    assert _stats(st) == _stats(st2)
+    assert st.extra["broken_constraints"] == 0
     with pytest.raises(ValueError, match="one constraint"):
         be.generate(PROMPTS, 1, params, constraints=[None])
+
+
+def _valid(runner, tokens, schema) -> bool:
+    try:
+        jsonschema.validate(
+            json.loads(runner.tokenizer.decode(tokens, skip_special_tokens=True)),
+            schema,
+        )
+    except (ValueError, jsonschema.ValidationError):
+        return False
+    return True
+
+
+@pytest.mark.parametrize("blocks", [1024, 30])
+def test_each_row_gets_its_own_prompts_constraint(blocks):
+    """Rows are matched to prompts by request id: with two rows per prompt,
+    a pool that admits rows in several waves, and on a second call (whose
+    ids no longer start at 0)."""
+    runner = _tiny.tiny_runner(_tiny.tiny_model(0))
+    be = engine.backend(runner, (), blocks)
+    maskers = engine.Maskers(runner.tokenizer, runner.eos_id)
+    order, event = ex.SCHEMAS["order"], ex.SCHEMAS["event"]
+    params = SamplingParams(max_tokens=200, temperature=0.0)
+    plain, _ = be.generate(PROMPTS, 2, params)
+    for cons in ([order, None, event], [event, order, None]):  # two calls
+        comps, st = be.generate(
+            PROMPTS, 2, params, constraints=[maskers.get(c) for c in cons]
+        )
+        assert st.extra["broken_constraints"] == 0
+        for j, c in enumerate(comps):
+            schema = cons[j // 2]
+            if schema is None:  # untouched: the plain run's row
+                assert c == plain[j], j
+                continue
+            other = event if schema is order else order
+            assert _valid(runner, c, schema), j
+            assert not _valid(runner, c, other), j
+    # the batch's own add is back, so a plain call attaches nothing
+    assert "add" not in vars(be.state)
+    again, _ = be.generate(PROMPTS, 2, params)
+    assert again == plain
+
+
+def test_the_wrapper_is_removed_when_generate_raises_and_logprobs_pass_through():
+    runner = _tiny.tiny_runner(_tiny.tiny_model(0))
+    maskers = engine.Maskers(runner.tokenizer, runner.eos_id)
+    one = maskers.get(ex.SCHEMAS["order"])
+    small = engine.backend(runner, (), 2)  # no row fits
+    with pytest.raises(RuntimeError, match="does not fit the KV pool"):
+        small.generate(
+            PROMPTS, 1, SamplingParams(max_tokens=200), constraints=[one] * 3
+        )
+    assert "add" not in vars(small.state)
+    # logprobs come from the vendored generate, constrained or not
+    be = engine.backend(_tiny.tiny_runner(_tiny.tiny_model(0)), (), 1024)
+    params = SamplingParams(max_tokens=40, temperature=1.0, logprobs=True)
+    comps, st = be.generate(PROMPTS, 2, params, constraints=[one, None, one])
+    assert [len(x) for x in st.logprobs] == [len(c) for c in comps]
+    assert all(lp <= 0.0 for row in st.logprobs for lp in row)
 
 
 @pytest.mark.parametrize("temperature", [0.0, 1.0])
@@ -71,6 +146,7 @@ def test_train_adds_the_constrained_rows_and_eval_reproduces_them(tmp_path, caps
     summary = json.loads((run / "summary.json").read_text())
     assert set(summary["constrained"]["accuracy"]) == set(names)
     assert summary["constrained"]["constrained_alone"]["n"] == 6
+    assert summary["constrained_error"] is None
     assert "## Constrained decoding" in (run / "report.md").read_text()
     assert (run / "task.py").exists()
     capsys.readouterr()
@@ -240,7 +316,7 @@ def test_a_row_that_left_its_schema_stops_the_evaluation():
     )
     assert ok.constraints == [("masker", "A"), None]  # each item's own schema
     assert rec.keys == ["ka", "kb"]
-    with pytest.raises(RuntimeError, match="1 constrained rows left the schema"):
+    with pytest.raises(evaluate.BrokenConstraint, match="1 constrained rows left"):
         evaluate.evaluate(task, items, Backend(1), tok, 0, "x", maskers=OneMasker())
     plain = Backend(1)
     evaluate.evaluate(task, items, plain, tok, 0, "base")  # no maskers: no constraints
@@ -288,3 +364,38 @@ def test_rescore_diffs_compares_items_not_accuracy():
     assert "not in the training run" in extra["base+constrained"]
     other = {"base": rec("base", [1, 0, 1, 0], keys=["a", "b", "c", "d"])}
     assert "not in the training run" in evaluate.rescore_diffs(trained, other)["base"]
+
+
+def test_a_broken_constraint_costs_the_constrained_rows_not_the_run(
+    tmp_path, monkeypatch
+):
+    from rlsmith._vendor.nanoserve.server import constrained as vc
+
+    def advance(self, token_id):
+        self.used += 1
+        self.done = self.broken = True
+
+    monkeypatch.setattr(vc.TokenConstraint, "advance", advance)
+    d = tmp_path / "t"
+    cli.main(["init", str(d), "--example", "json"])
+    run = tmp_path / "run"
+    args = ["train", str(d / "task.py"), "--model", "tiny", "--steps", "1"]
+    args += ["--prompts", "2", "--group", "2", "--eval-limit", "4", "--out", str(run)]
+    assert cli.main(args) == 0
+    names = [
+        json.loads(x)["name"] for x in (run / "evals.jsonl").read_text().splitlines()
+    ]
+    assert names == ["base", "tuned"]  # no record for a row that broke
+    s = json.loads((run / "summary.json").read_text())
+    assert s["verdict"] in ("IMPROVED", "NO CLEAR CHANGE", "WORSE")
+    assert s["constrained"] is None
+    assert [e.split(":")[0] for e in s["constrained_error"]] == [
+        "base+constrained",
+        "tuned+constrained",
+    ]
+    assert "4 constrained rows left the schema" in s["constrained_error"][0]
+    assert (run / "model" / "model.safetensors").exists()
+    text = (run / "report.md").read_text()
+    assert "## Verdict:" in text
+    assert "Not reported: a constrained row left its schema" in text
+    assert "- tuned+constrained: 4 constrained rows left the schema" in text

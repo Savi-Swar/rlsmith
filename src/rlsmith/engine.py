@@ -117,80 +117,42 @@ def backend(runner, stops=(), num_blocks: int | None = None):
 
 
 def _rollout_class():
-    import time
-
     from rlsmith._vendor.nanoserve.rl import rollout as vr
     from rlsmith._vendor.nanoserve.server.constrained import TokenConstraint
-    from rlsmith._vendor.nanoserve.server.request import Request
 
     class Rollout(vr.NanoserveRollout):
         """NanoserveRollout whose generate() can also decode under a JSON
         schema: `constraints` holds one TokenMasker (or None) per prompt, and
         each of the prompt's rows gets its own TokenConstraint.
 
-        The body mirrors the vendored NanoserveRollout.generate, which builds
-        its requests internally and so has no place to attach a constraint;
-        tests/test_constrained.py checks the two return the same tokens when
-        no constraint is given."""
+        The vendored generate() builds its requests internally, so the
+        constraint is attached where it hands them to the batch
+        (`state.add`). It numbers them from `_next_id` in prompt order,
+        `group` rows per prompt, so row j of a call belongs to prompt
+        j // group. Everything else (admission, stepping, stops, stats,
+        logprobs) is the vendored code, run unchanged."""
 
-        @torch.no_grad()
         def generate(self, prompts, group, params, constraints=None):
             if constraints is None:
                 return super().generate(prompts, group, params)
             if len(constraints) != len(prompts):
                 raise ValueError("one constraint (or None) per prompt")
-            st = self.state
-            reqs = []
-            for ids, masker in zip(prompts, constraints, strict=True):
-                for _ in range(group):
-                    r = Request(self._next_id, "", params, prompt_ids=list(ids))
+            first, made, add = self._next_id, [], self.state.add
+
+            def add_constrained(batch):
+                for r in batch:
+                    masker = constraints[(r.id - first) // group]
                     if masker is not None:
                         r.constraint = TokenConstraint(masker, budget=params.max_tokens)
-                    reqs.append(r)
-                    self._next_id += 1
-            stats = vr.RolloutStats(prompt_tokens=sum(len(p) for p in prompts) * group)
-            t0 = time.perf_counter()
-            queue = list(reqs)
-            bs, total = self.block_size, self.num_blocks
+                        made.append(r.constraint)
+                return add(batch)
 
-            def need(r):
-                return -(-(len(r.prompt_ids) + r.sampling.max_tokens) // bs)
-
-            held = {}
-            while queue or st.size:
-                batch = []
-                room = total - sum(held.values())
-                while queue and need(queue[0]) <= room and len(batch) < self.admit_max:
-                    r = queue.pop(0)
-                    held[r.id] = need(r)
-                    room -= held[r.id]
-                    batch.append(r)
-                if batch:
-                    st.add(batch)
-                    continue
-                if not st.size:
-                    raise RuntimeError("a single sequence does not fit the KV pool")
-                done = set(st.step())
-                stats.steps += 1
-                if self.stop_every and stats.steps % self.stop_every == 0:
-                    for i, r in enumerate(st.reqs):
-                        if self._stopped(r):
-                            done.add(i)
-                if done:
-                    for i in done:
-                        held.pop(st.reqs[i].id, None)
-                    st.evict(sorted(done))
-            stats.seconds = time.perf_counter() - t0
-            eos = self.runner.eos_id
-            out = [
-                vr.cut_at_stop(r.output_tokens, self.decode, eos, self.stops)
-                for r in reqs
-            ]
-            stats.generated_tokens = sum(len(r.output_tokens) for r in reqs)
-            stats.completion_tokens = sum(len(c) for c in out)
-            stats.extra["broken_constraints"] = sum(
-                bool(getattr(r.constraint, "broken", False)) for r in reqs
-            )
+            self.state.add = add_constrained
+            try:
+                out, stats = super().generate(prompts, group, params)
+            finally:
+                del self.state.add  # back to the class's own method
+            stats.extra["broken_constraints"] = sum(c.broken for c in made)
             return out, stats
 
     return Rollout

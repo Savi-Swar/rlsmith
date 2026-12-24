@@ -91,6 +91,24 @@ def build(run: Path) -> tuple[str, dict]:
                 cs["tuned_constrained_vs_constrained_base"],
             ),
         ]
+    else:
+        summary = run / "summary.json"
+        err = (
+            json.loads(summary.read_text()).get("constrained_error")
+            if summary.exists()
+            else None
+        )
+        if err:
+            lines += [
+                "",
+                "## Constrained decoding",
+                "",
+                "Not reported: a constrained row left its schema, which is a bug "
+                "in the decoder's mask and not a result. The verdict above does "
+                "not use these rows.",
+                "",
+            ]
+            lines += [f"- {e}" for e in err]
     if steps:
         lines += ["", "## Training", ""]
         lines += [
