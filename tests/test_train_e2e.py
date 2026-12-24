@@ -66,6 +66,15 @@ def test_tiny_model_learns_and_the_run_directory_is_complete(tmp_path):
 
     m = AutoModelForCausalLM.from_pretrained(out / "model")
     assert m.config.num_hidden_layers == 2
+    # fp16 on disk, and the tied LM head is stored once (as the embedding)
+    from safetensors import safe_open
+
+    with safe_open(out / "model" / "model.safetensors", "pt") as f:
+        keys = set(f.keys())
+        assert "lm_head.weight" not in keys
+        assert f.get_tensor("model.embed_tokens.weight").dtype.itemsize == 2
+    assert json.loads((out / "model" / "config.json").read_text())["dtype"] == "float16"
+    assert m.lm_head.weight is m.model.embed_tokens.weight
 
 
 def test_refuses_to_overwrite_a_run(tmp_path):

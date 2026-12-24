@@ -83,14 +83,30 @@ def load(model: str, plan: Plan, seed: int = 0, policy: bool = True) -> Models:
     return Models(pol, runner, runner.tokenizer, rev)
 
 
-def backend(runner, stops=(), num_blocks: int | None = None, block_size: int = 16):
+# KV pool caps in 16-token blocks. A block of Qwen2.5-0.5B's KV is ~0.2 MB in
+# fp16, so 24,000 blocks (nanoserve's RL sessions) is ~4.7 GB: fine on a GPU
+# the engine has to itself, too much next to the trainer on one T4.
+POOL_CAP = {"two-gpu": 24_000, "one-gpu": 8_192, "cpu": 2_048}
+BLOCK = 16
+
+
+def pool_blocks(kind: str, rows: int, row_tokens: int) -> int:
+    """Blocks for `rows` sequences of up to `row_tokens` tokens (prompt +
+    max_tokens) at once, capped per device plan. Under the cap every row is
+    admitted in one wave; over it nanoserve refills the batch as rows
+    finish, which is slower but still correct."""
+    need = rows * -(-row_tokens // BLOCK) + 64
+    return max(256, min(need, POOL_CAP[kind]))
+
+
+def backend(runner, stops=(), num_blocks: int | None = None):
     """nanoserve's paged rollout engine over the runner."""
     from rlsmith._vendor.nanoserve.rl.rollout import NanoserveRollout
 
     if num_blocks is None:
         num_blocks = 1024 if str(runner.device) == "cpu" else 8192
     return NanoserveRollout(
-        runner, num_blocks=num_blocks, block_size=block_size, stops=tuple(stops)
+        runner, num_blocks=num_blocks, block_size=BLOCK, stops=tuple(stops)
     )
 
 

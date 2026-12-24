@@ -85,3 +85,13 @@ def test_bundled_rewards_pay_nothing_for_probes():
     items = [Item(r["text"], r, str(i)) for i, r in enumerate(rows)]
     pr = P.probes(task, items, ["{" for _ in items])
     assert max(pr.values()) < 0.5, pr
+
+
+def test_pool_blocks_fits_the_batch_up_to_the_plan_cap():
+    from rlsmith import engine
+
+    # 8 rows of 100 tokens: 7 blocks each, plus slack, with a floor
+    assert engine.pool_blocks("cpu", 8, 100) == 256
+    assert engine.pool_blocks("two-gpu", 256, 500) == 256 * 32 + 64
+    assert engine.pool_blocks("one-gpu", 512, 1024) == engine.POOL_CAP["one-gpu"]
+    assert engine.pool_blocks("two-gpu", 512, 1024) == engine.POOL_CAP["two-gpu"]

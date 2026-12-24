@@ -14,8 +14,10 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 ```
 
 > Status: **pre-release (v0.1 in progress).** The product path runs end to
-> end on CPU with a tiny model and is tested in CI. **No GPU result has
-> been measured yet.** The results table below stays empty until a run
+> end on CPU with a tiny model and is tested in CI. The preflight, the saved
+> model and the server were also checked once on CPU with the real
+> Qwen2.5-0.5B-Instruct. **No training run on a real model and no GPU result
+> has been measured yet.** The results table below stays empty until a run
 > produces numbers.
 
 ## The problem

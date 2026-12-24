@@ -113,7 +113,12 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
         )
     )
     (out / "split.json").write_text(json.dumps({"heldout": [i.key for i in held]}))
-    be = engine.backend(m.runner, task.stop, a.num_blocks)
+    longest = max(len(x) for x in engine.encode(m.tokenizer, [i.prompt for i in held]))
+    rows = max(cfg.prompts * cfg.group, len(held))
+    blocks = a.num_blocks or engine.pool_blocks(
+        plan.kind, rows, longest + task.max_tokens
+    )
+    be = engine.backend(m.runner, task.stop, blocks)
     trainer = vtrain.GRPOTrainer(
         m.policy, m.tokenizer, be, m.runner, reward_adapter(task), cfg
     )
@@ -184,15 +189,27 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
 
 def save_model(policy, tokenizer, path: Path) -> None:
     """HF safetensors in fp16 plus the tokenizer: loadable by transformers,
-    vLLM and nanoserve."""
+    vLLM and nanoserve. Tensors that share storage in the policy (a tied LM
+    head and embedding) are converted once and stay shared, so the file
+    holds them once."""
     path.mkdir(parents=True, exist_ok=True)
     policy.eval()
     if hasattr(policy, "config"):
         policy.config.use_cache = True
-    sd = {
-        k: v.detach().to("cpu", torch.float16) for k, v in policy.state_dict().items()
-    }
+    seen: dict[int, torch.Tensor] = {}
+    sd = {}
+    for k, v in policy.state_dict().items():
+        ptr = v.data_ptr()
+        if ptr not in seen:
+            seen[ptr] = v.detach().to("cpu", torch.float16)
+        sd[k] = seen[ptr]
     policy.save_pretrained(path, state_dict=sd, safe_serialization=True)
+    cfg_path = path / "config.json"
+    cfg = json.loads(cfg_path.read_text())
+    for key in ("dtype", "torch_dtype"):  # the file is fp16, whatever the policy was
+        if key in cfg:
+            cfg[key] = "float16"
+    cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
     tokenizer.save_pretrained(path)
 
 

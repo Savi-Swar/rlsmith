@@ -45,7 +45,11 @@ def cmd_check(args) -> int:
     items = task.items("train", renderer(m.tokenizer))
     rng = random.Random(args.seed)
     items = rng.sample(items, min(args.prompts, len(items)))
-    be = engine.backend(m.runner, task.stop)
+    longest = max(len(x) for x in engine.encode(m.tokenizer, [i.prompt for i in items]))
+    blocks = engine.pool_blocks(
+        plan.kind, len(items) * args.group, longest + task.max_tokens
+    )
+    be = engine.backend(m.runner, task.stop, blocks)
     res = preflight.run(task, items, be, m.tokenizer, args.group, args.seed)
     res["model"] = model
     print(preflight.format_check(res, model, plan.kind))
