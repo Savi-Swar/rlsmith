@@ -157,18 +157,7 @@ def cmd_eval(args) -> int:
     for line in (run / "evals.jsonl").read_text().splitlines():
         e = json.loads(line)
         trained[e["name"]] = e
-    diffs = {}
-    for name, r in recs.items():
-        t = trained.get(name)
-        if t is None or t["keys"] != r.keys:
-            diffs[name] = "not in the training run's evals.jsonl on these items"
-            continue
-        n = sum(a != b for a, b in zip(t["solved"], r.solved, strict=True))
-        if n:
-            diffs[name] = (
-                f"{n} of {len(r.solved)} items scored differently "
-                f"(it recorded {sum(t['solved']) / len(t['solved']):.3f})"
-            )
+    diffs = evaluate.rescore_diffs(trained, recs)
     if not diffs:
         print(
             f"matches the training run's evaluation, item by item ({', '.join(recs)})"

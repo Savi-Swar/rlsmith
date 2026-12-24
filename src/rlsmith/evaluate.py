@@ -210,3 +210,23 @@ def constrained_summary(by_name: dict[str, EvalRecord]) -> dict | None:
         "tuned_vs_constrained_base": compare(base_c, tuned),
         "tuned_constrained_vs_constrained_base": compare(base_c, tuned_c),
     }
+
+
+def rescore_diffs(trained: dict[str, dict], recs: dict[str, EvalRecord]) -> dict:
+    """For each re-scored row, how it differs from the row of the same name
+    the training run recorded (its evals.jsonl line): {} when every item of
+    every row is solved or not exactly as recorded. Equal accuracy is not
+    enough; the items must agree."""
+    diffs = {}
+    for name, r in recs.items():
+        t = trained.get(name)
+        if t is None or t["keys"] != r.keys:
+            diffs[name] = "not in the training run's evals.jsonl on these items"
+            continue
+        n = sum(a != b for a, b in zip(t["solved"], r.solved, strict=True))
+        if n:
+            diffs[name] = (
+                f"{n} of {len(r.solved)} items scored differently "
+                f"(it recorded {sum(t['solved']) / len(t['solved']):.3f})"
+            )
+    return diffs

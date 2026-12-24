@@ -29,7 +29,7 @@ def test_unconstrained_path_matches_the_vendored_generate():
     ref = NanoserveRollout(runner2, num_blocks=1024, block_size=16, stops=())
     theirs, _ = ref.generate(PROMPTS, 2, params)
     assert mine == theirs
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="one constraint"):
         be.generate(PROMPTS, 1, params, constraints=[None])
 
 
@@ -132,6 +132,8 @@ def test_train_adds_the_constrained_rows_and_eval_reproduces_them(tmp_path, caps
     assert "differs from the training run: base:" in capsys.readouterr().out
     (run / "evals.jsonl").write_text("\n".join(lines) + "\n")
     assert cli.main(["eval", str(run), "--strict"]) == 0
+    re = [json.loads(x) for x in (run / "reeval.jsonl").read_text().splitlines()]
+    assert [e["name"] for e in re] == ["base", "tuned"]
 
 
 def test_no_constrained_flag_and_schemaless_tasks_skip_it(tmp_path):
@@ -243,3 +245,46 @@ def test_a_row_that_left_its_schema_stops_the_evaluation():
     plain = Backend(1)
     evaluate.evaluate(task, items, plain, tok, 0, "base")  # no maskers: no constraints
     assert plain.constraints is None
+
+
+def test_rows_the_automaton_rejected_are_counted(monkeypatch):
+    from rlsmith._vendor.nanoserve.server import constrained as vc
+
+    def advance(self, token_id):  # every constrained row breaks at once
+        self.used += 1
+        self.done = self.broken = True
+
+    monkeypatch.setattr(vc.TokenConstraint, "advance", advance)
+    runner, be = _backend()
+    maskers = engine.Maskers(runner.tokenizer, runner.eos_id)
+    one = maskers.get(ex.SCHEMAS["order"])
+    params = SamplingParams(max_tokens=8, temperature=0.0)
+    _, st = be.generate(PROMPTS, 2, params, constraints=[one, None, one])
+    assert st.extra["broken_constraints"] == 4  # two prompts x two samples
+    _, st = be.generate(PROMPTS, 2, params, constraints=[None, None, None])
+    assert st.extra["broken_constraints"] == 0
+
+
+def test_rescore_diffs_compares_items_not_accuracy():
+    def rec(name, solved, keys=None):
+        n = len(solved)
+        z = [0] * n
+        keys = keys or [f"k{i}" for i in range(n)]
+        return evaluate.EvalRecord(0, name, keys, solved, z, z, z, z, 0.0, [""] * n)
+
+    trained = {
+        "base": rec("base", [1, 0, 1, 0]).to_json(),
+        "tuned": rec("tuned", [1, 1, 0, 0]).to_json(),
+    }
+    same = {"base": rec("base", [1, 0, 1, 0]), "tuned": rec("tuned", [1, 1, 0, 0])}
+    assert evaluate.rescore_diffs(trained, same) == {}
+    # the same accuracy on different items is a difference
+    moved = {"base": rec("base", [0, 1, 1, 0]), "tuned": rec("tuned", [1, 1, 0, 0])}
+    d = evaluate.rescore_diffs(trained, moved)
+    assert list(d) == ["base"] and d["base"].startswith("2 of 4 items")
+    assert "recorded 0.500" in d["base"]
+    # a row the run never recorded, or recorded on other items
+    extra = evaluate.rescore_diffs(trained, {"base+constrained": rec("x", [0] * 4)})
+    assert "not in the training run" in extra["base+constrained"]
+    other = {"base": rec("base", [1, 0, 1, 0], keys=["a", "b", "c", "d"])}
+    assert "not in the training run" in evaluate.rescore_diffs(trained, other)["base"]
