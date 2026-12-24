@@ -54,12 +54,13 @@ def test_rewrite_round_trips():
     assert "rlsmith._vendor.nanoserve.server.request" in tool.rewrite(src)
 
 
-@pytest.mark.skipif(
-    not os.environ.get("NANOSERVE_REPO"),
-    reason="set NANOSERVE_REPO to a nanoserve clone",
-)
 def test_against_the_pinned_commit_in_a_local_clone():
-    repo = os.environ["NANOSERVE_REPO"]
+    repo = os.environ.get("NANOSERVE_REPO")
+    if not repo:
+        # CI's vendor job sets REQUIRE_UPSTREAM_CHECK, so a lost variable
+        # fails there; a skip would read as a pass
+        assert not os.environ.get("REQUIRE_UPSTREAM_CHECK"), "NANOSERVE_REPO unset"
+        pytest.skip("set NANOSERVE_REPO to a nanoserve clone")
     tool = _vendor_tool()
     for path in META["files"]:
         up = subprocess.run(
@@ -69,3 +70,12 @@ def test_against_the_pinned_commit_in_a_local_clone():
             check=True,
         ).stdout
         assert tool.unrewrite((VENDOR / path).read_text()) == up, path
+
+
+def test_the_licence_ships_with_the_vendored_code():
+    lic = (VENDOR / "LICENSE").read_text()
+    assert lic.startswith("MIT License") and "Savitur Swarup" in lic
+    assert "MIT" in META["license"]
+    assert "MIT License" in (VENDOR / "__init__.py").read_text()
+    pyproject = (ROOT / "pyproject.toml").read_text()
+    assert "src/rlsmith/_vendor/nanoserve/LICENSE" in pyproject  # in the wheel

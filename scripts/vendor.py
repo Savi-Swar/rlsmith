@@ -158,7 +158,11 @@ def main() -> int:
         '"""Vendored third-party code, kept unchanged (scripts/vendor.py)."""\n'
     )
     (DEST / "__init__.py").write_text(
-        f'"""nanoserve {sha[:12]}, vendored by scripts/vendor.py (VENDORED.json)."""\n'
+        f'"""nanoserve {sha[:12]}, vendored by scripts/vendor.py (VENDORED.json).\n\n'
+        "MIT License, Copyright (c) 2026 Savitur Swarup: the full text is in the\n"
+        "LICENSE file next to this one and ships in the wheel. Upstream's source\n"
+        "files carry no per-file headers, and they are kept byte for byte, so the\n"
+        'notice lives here.\n"""\n'
     )
     lic = show(repo, sha, "LICENSE")
     if lic:
@@ -168,6 +172,7 @@ def main() -> int:
             {
                 "repo": "https://github.com/Savi-Swar/nanoserve",
                 "sha": sha,
+                "license": "MIT (LICENSE in this directory)",
                 "rewrite": f"absolute imports of {list(TOP)} -> {PKG}.<name>",
                 "files": manifest,
             },

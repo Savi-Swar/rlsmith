@@ -14,8 +14,10 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 ```
 
 > Status: **pre-release (v0.1 in progress).** The product path runs end to
-> end on CPU with a tiny model and is tested in CI. **No GPU result has
-> been measured yet.** The results table below stays empty until a run
+> end on CPU with a tiny model and is tested in CI. The preflight, the saved
+> model and the server were also checked once on CPU with the real
+> Qwen2.5-0.5B-Instruct. **No training run on a real model and no GPU result
+> has been measured yet.** The results table below stays empty until a run
 > produces numbers.
 
 ## The problem
@@ -50,8 +52,9 @@ loop well. They leave you to find out three things on your own:
      engine and an in-place weight sync after every step.
    - **The verdict:** it evaluates base and tuned greedily on the same
      held-out items, then labels the run **IMPROVED**, **NO CLEAR CHANGE**
-     or **WORSE** from a paired bootstrap 95% interval. The rule is fixed
-     in code and printed in every report.
+     or **WORSE** from a paired bootstrap 95% interval on the share of
+     items solved (metric of 1 or more; partial credit doesn't count). The
+     rule is fixed in code and printed in every report.
    - **The flags:** reward-hacking flags sit next to the verdict:
      - the reward rose while the metric didn't;
      - the training reward rose while the held-out score didn't;
@@ -109,10 +112,11 @@ command that reproduces it.
 | math    |                 |       |              |         |          |
 | code    |                 |       |              |         |          |
 
-**Inherited, measured in nanoserve:** the rollout engine ran at **1.86x
-Hugging Face `generate`'s rollout throughput** inside a GRPO loop (Kaggle 2x
-T4, Qwen2.5-0.5B, round median), with **1.34x faster GRPO steps** and an
-in-place weight sync. See
+**Inherited, measured in nanoserve** (Kaggle 2x T4, Qwen2.5-0.5B): the
+rollout engine ran at **1.86x Hugging Face `generate`'s throughput in the
+rollout bench** (round median). Inside a GRPO loop the rollout ran 1.74x
+faster, which made **GRPO steps 1.34x faster**. The weight sync is in
+place. See
 [nanoserve docs/rl_s1_t4.md](https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md).
 rlsmith has not been measured against vLLM-backed rollouts.
 
@@ -123,8 +127,14 @@ rlsmith has not been measured against vLLM-backed rollouts.
 | Preflight: will RL work here?     | yes       | no  | no            | no            |
 | Held-out verdict vs base, with CI | every run | DIY | DIY           | DIY           |
 | Reward-hacking flags              | yes       | no  | docs          | no            |
-| Serve the result (OpenAI API)     | yes       | no  | export        | vLLM          |
-| Model scale                       | 0.5-1.5B  | any | 1-20B+ (LoRA) | agents (LoRA) |
+| Serve the result (OpenAI API)     | yes       | no (its vLLM server is for training rollouts) | Unsloth Studio (GGUF models) | vLLM          |
+| Model scale                       | 0.5-1.5B  | any | 1.5B-20B in its RL guide (LoRA / QLoRA) | agents (LoRA) |
+
+The TRL and Unsloth cells for serving and scale were re-read on 2026-12-24
+against [TRL's vLLM integration](https://huggingface.co/docs/trl/main/en/vllm_integration),
+[Unsloth's API page](https://unsloth.ai/docs/basics/api.md) and
+[Unsloth's RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md).
+Unsloth also supports full fine-tuning outside its RL guide.
 
 **Pick something else for:**
 
@@ -151,6 +161,21 @@ rlsmith has not been measured against vLLM-backed rollouts.
   a subprocess with a timeout, CPU and memory limits, an empty environment
   and a temp directory, but with your user's permissions and network. Use a
   disposable notebook or container.
+- **The code reward is not forgery-proof.** The model's code and the unit
+  tests run in one interpreter and one process, so code written to cheat
+  can pass. Three known ways (examples, not a complete list):
+  - an always-equal object (`__eq__` returns True) passes any
+    `assert f(x) == y`;
+  - code that inspects the test harness's stack frames can print its own
+    result;
+  - code that swaps the process's stdout file descriptor for a pipe can
+    rewrite the harness's result on its way out.
+
+  The harness stops only the cheapest versions: a printed result line, an
+  early exit, a rebound `exec`, `compile` or `sys.stdout`, and edits to its
+  state through `__main__` (`tests/test_code_reward.py` has a test per
+  case). The preflight probes see none of these cheats, so read sampled
+  completions before trusting a gain on a code task.
 - **Statistics:**
   - One run is one seed.
   - The verdict is about the held-out split, not the task in the wild.

@@ -31,6 +31,9 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
 
 ## Gotchas
 
+- **Before a push that touches `.github/workflows/`, run `actionlint`.**
+  The local pre-push hook does (it tests a clean `git archive` export of
+  the pushed commit, not the working tree).
 - **Never edit `src/rlsmith/_vendor/`.** `tests/test_vendor.py` fails on any
   byte change. To change engine code, change nanoserve upstream and
   re-vendor. Ruff and pre-commit exclude the tree.
@@ -41,6 +44,12 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   stock forward.
 - **Rewards run in the trainer process**, so a slow reward slows every
   step. `python_tests` spawns one subprocess per completion.
+- **The code reward is not forgery-proof** (rewards/code.py docstring).
+  tests/test_code_reward.py pins what the harness stops and the known
+  limits (examples, not a complete list); if a limit test fails, the
+  harness got stronger: rewrite the README's limit.
+- **A held-out item is solved when its metric is >= 1.** The verdict is on
+  the share solved; partial metric credit is recorded but doesn't count.
 - **JSON rewards are strict by default.** Fences or prose around the JSON
   score 0.
 - **`--model tiny` is a random 2-layer model** with a byte tokenizer, so its
