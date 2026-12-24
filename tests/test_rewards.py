@@ -173,3 +173,12 @@ def test_gate_pays_the_second_reward_only_when_the_first_is_full():
     assert R.gate(zero, one)("x", {}) == 0.0
     assert R.gate(one, half)("x", {}) == pytest.approx(0.55)
     assert R.gate(one, zero)("x", {}) == pytest.approx(0.1)
+
+
+def test_strict_json_rejects_text_after_the_value():
+    row = {"fields": {"a": 1}}
+    for text in ['{"a": 1} thanks', '{"a": 1}{"a": 1}', '{"a": 1}\n```', '{"a": 1},']:
+        assert R.json_valid()(text, row) == 0.0, text
+        assert R.json_exact()(text, row) == 0.0, text
+        assert R.json_valid(strict=False)(text, row) == 1.0, text
+    assert R.json_exact()('  {"a": 1}\n', row) == 1.0  # whitespace around is fine

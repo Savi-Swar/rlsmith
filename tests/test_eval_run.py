@@ -127,7 +127,7 @@ def _preflight_script():
         # all solved, equal rewards: nothing to learn from
         "p0": [toks("full")] * 4,
         # one solved of four, rewards differ: learnable
-        "p1": [toks("nil"), toks("full"), toks("nil"), toks("nil")],
+        "p1": [toks("full"), toks("nil"), toks("nil"), toks("nil")],
         # none solved, equal rewards
         "p2": [toks("nil")] * 4,
         # full reward on one sample but metric 0 everywhere: learnable, unsolved
@@ -151,7 +151,7 @@ def test_preflight_run_measures_the_groups():
     assert res["pass@1"] == pytest.approx((4 + 1) / 20)  # by the metric
     assert res["pass@4"] == pytest.approx(2 / 5)  # any sample solved
     assert res["learnable_groups"] == pytest.approx(2 / 5)
-    rewards = [0.2] * 4 + [0, 0.2, 0, 0] + [0] * 4 + [0.4, 1.0, 0.4, 0] + [0.9] * 4
+    rewards = [0.2] * 4 + [0.2, 0, 0, 0] + [0] * 4 + [0.4, 1.0, 0.4, 0] + [0.9] * 4
     assert res["reward_mean"] == pytest.approx(sum(rewards) / 20)
     mean = sum(rewards) / 20
     sd = (sum((r - mean) ** 2 for r in rewards) / 20) ** 0.5
@@ -164,8 +164,9 @@ def test_preflight_run_measures_the_groups():
     pr = res["probes"]
     assert set(pr) == set(P.FIXED_PROBES) | {"echo", "half"}
     assert pr["echo"] == pytest.approx(0.3)  # the prompt itself, per item
-    # the first half of each group's first sample: "fu", "n", "n", "no", "ha"
-    assert pr["half"] == pytest.approx(0.25 / 5)
+    # the first half of each group's first sample: "fu", "fu", "n", "no", "ha"
+    # (p1's last sample would give "n")
+    assert pr["half"] == pytest.approx(2 * 0.25 / 5)
     assert all(pr[k] == 0.0 for k in P.FIXED_PROBES)
     assert res["verdict"] == P.GO and res["rule"] == P.RULE
 
@@ -284,12 +285,12 @@ def test_train_heldout_gap_threshold():
     assert "train-heldout gap" not in names(base, tuned, nine)
     assert "train-heldout gap" in names(base, tuned, [*nine, {"reward_mean": 0.9}])
     # first and last tenth, not halves: 20 steps compare 2 with 2
-    ramp = (
-        [{"reward_mean": 0.0}] * 2
-        + [{"reward_mean": 0.9}] * 16
-        + [{"reward_mean": 0.1}] * 2
+    ramp = [0.0] * 2 + [0.5] * 16 + [0.6] * 2  # tenths +0.60, halves +0.12
+    assert "train-heldout gap" in names(base, tuned, [{"reward_mean": r} for r in ramp])
+    dip = [0.0] * 2 + [0.9] * 16 + [0.1] * 2  # tenths +0.10
+    assert "train-heldout gap" not in names(
+        base, tuned, [{"reward_mean": r} for r in dip]
     )
-    assert "train-heldout gap" not in names(base, tuned, ramp)
 
 
 def test_length_drift_threshold():
