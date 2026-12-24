@@ -45,9 +45,9 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
 - **Rewards run in the trainer process**, so a slow reward slows every
   step. `python_tests` spawns one subprocess per completion.
 - **The code reward is not forgery-proof** (rewards/code.py docstring).
-  tests/test_code_reward.py pins what the harness stops and the two known
-  limits; if a limit test fails, the harness got stronger: rewrite the
-  README's limit.
+  tests/test_code_reward.py pins what the harness stops and the known
+  limits (examples, not a complete list); if a limit test fails, the
+  harness got stronger: rewrite the README's limit.
 - **A held-out item is solved when its metric is >= 1.** The verdict is on
   the share solved; partial metric credit is recorded but doesn't count.
 - **JSON rewards are strict by default.** Fences or prose around the JSON

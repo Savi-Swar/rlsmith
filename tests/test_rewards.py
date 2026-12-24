@@ -137,7 +137,10 @@ def test_nan_and_infinity_are_not_json():
     # non-strict still finds a later object that is JSON
     assert R.json_valid(strict=False)('{"a": NaN} then {"a": 1}', row) == 1.0
     assert R.json_exact(strict=False)('{"a": NaN} then {"a": 1}', row) == 1.0
-    assert R.json_valid()("1e999", row) == 1.0  # a number literal, valid JSON
+    # a number literal too large for a float is JSON; it parses as infinity
+    # and equals nothing, itself included
+    assert R.json_valid()("1e999", row) == 1.0
+    assert R.json_exact()('{"a": 1e999}', {"fields": {"a": float("inf")}}) == 0.0
 
 
 def test_missing_is_not_null_and_strings_keep_their_case():

@@ -331,12 +331,12 @@ so with the numbers.
 |                                                 | rlsmith                               | TRL (`GRPOTrainer`, `trl grpo` CLI) | Unsloth                   | OpenPipe ART                     | verl / OpenRLHF          | Hosted RFT (Tinker, OpenAI RFT) |
 | ----------------------------------------------- | ------------------------------------- | ----------------------------------- | ------------------------- | -------------------------------- | ------------------------ | ------------------------------- |
 | Shape                                           | CLI + small library                   | library + CLI                       | library + notebooks       | client/server library            | cluster frameworks (Ray) | paid API                        |
-| Target scale                                    | 0.5-1.5B, one or two free GPUs        | any                                 | 1-20B+ with LoRA, one GPU | agents, LoRA + vLLM              | multi-GPU, multi-node    | any (their GPUs)                |
+| Target scale                                    | 0.5-1.5B, one or two free GPUs        | any                                 | 1.5B-20B in its RL guide, LoRA / QLoRA, one GPU | agents, LoRA + vLLM              | multi-GPU, multi-node    | any (their GPUs)                |
 | Rollout engine                                  | nanoserve (own engine, in-place sync) | HF generate or vLLM                 | vLLM (fast inference)     | vLLM                             | vLLM / SGLang            | n/a                             |
 | "Will RL work on this task?" preflight          | **yes**                               | no                                  | no                        | no                               | no                       | no                              |
 | Held-out eval vs base with interval and verdict | **built in, every run**               | write your own                      | write your own            | write your own                   | scripts                  | partial                         |
 | Reward-hacking flags                            | **yes** (gaps, length, collapse)      | no                                  | guidance in docs          | no                               | no                       | no                              |
-| Serve the result                                | `rlsmith serve` (OpenAI API)          | no                                  | export, then a server     | vLLM                             | no                       | yes (theirs)                    |
+| Serve the result                                | `rlsmith serve` (OpenAI API)          | no (its vLLM server is for training rollouts) | Unsloth Studio serves GGUF models (OpenAI API) | vLLM                             | no                       | yes (theirs)                    |
 | Cost                                            | free                                  | free                                | free                      | free (plus a paid hosted option) | free                     | paid                            |
 
 **Why someone would pick rlsmith:** they have a narrow task and a checker,
@@ -385,9 +385,10 @@ not imply more.
   empty environment and a temp directory, but with network access. That is **not a security sandbox**: run it
   in a disposable notebook or container. The README must say so before the
   quickstart. It is **not forgery-proof** either: the model's code shares
-  an interpreter with the tests, so an always-equal object or code that
-  inspects the harness can pass without solving the problem
-  (`rewards/code.py` lists what the harness stops and what it doesn't).
+  an interpreter and a process with the tests, so an always-equal object,
+  code that inspects the harness, or code that rewrites the process's
+  output can pass without solving the problem. `rewards/code.py` lists the
+  known ways (examples, not a complete list) and what the harness stops.
 - **Statistics:**
   - One run is one seed; RL results vary by seed. Example results in the
     README use 3 seeds.

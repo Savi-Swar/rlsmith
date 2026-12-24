@@ -6,7 +6,9 @@ because a caller parsing the model's output would fail on it too. Pass
 strict=False to accept the first JSON object found anywhere in the text.
 
 `NaN`, `Infinity` and `-Infinity` are not JSON and never parse here, though
-Python's json module accepts them by default.
+Python's json module accepts them by default. A number literal too large for
+a float (`1e400`) is JSON: it parses, as infinity, and equals no reference
+value.
 """
 
 from __future__ import annotations
