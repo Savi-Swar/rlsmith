@@ -491,7 +491,7 @@ the saved model behind `serve`.
 
 **Not run yet:**
 
-- any training step on a real model;
-- any GPU path. The first GPU sessions are planned in
-  [docs/json_t4.md](docs/json_t4.md);
-- the math and code examples on a model.
+- the math and code examples on a model;
+- more than one seed of the json example (one seed ran on Kaggle's 2x T4,
+  [docs/json_t4.md](docs/json_t4.md));
+- the one-GPU path.

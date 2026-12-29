@@ -1,0 +1,46 @@
+{
+ "status": "VALID",
+ "why": [],
+ "items": {
+  "verdict": {
+   "value": "IMPROVED",
+   "hit": true
+  },
+  "diff": {
+   "value": 0.7166666666666667,
+   "hit": false
+  },
+  "constrained_alone": {
+   "value": 0.19333333333333333,
+   "hit": true
+  },
+  "outcome": {
+   "value": "training beats constrained decoding",
+   "hit": true
+  },
+  "m1": {
+   "value": 3.1,
+   "hit": true
+  },
+  "m1b": {
+   "value": 32.95,
+   "hit": true
+  },
+  "eval_strict": {
+   "value": 0,
+   "hit": true
+  },
+  "ran_as_planned": {
+   "value": {
+    "install": 0,
+    "check": 0,
+    "train": 0,
+    "eval": 0,
+    "serve": 0
+   },
+   "hit": true
+  }
+ },
+ "hits": 7,
+ "of": 8
+}

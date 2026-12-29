@@ -54,8 +54,8 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   raises SchemaError: pass `--no-constrained`.
 - **Models are saved in the engine's dtype** (fp16 on CUDA, fp32 on CPU),
   so `rlsmith eval` scores the weights the run evaluated. On CPU it matches
-  the run item by item (tested). On a GPU that is unmeasured; the first
-  Kaggle session checks it.
+  the run item by item (tested). At fp16 on a T4 it matched too, in both
+  Kaggle sessions (docs/json_t4.md); CI does not test that.
 - **`uv pip install git+<this repo>` gives CPU-only torch on Linux**: uv
   applies `[tool.uv.sources]` to a git install. The Kaggle kernel installs
   with pip for that reason (tests/test_kaggle_json.py), and its install part

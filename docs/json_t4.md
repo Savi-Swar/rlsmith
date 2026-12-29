@@ -163,3 +163,61 @@ changes these bands; a correction is a dated addendum below.
   three record kinds, not on other extraction tasks.
 - **The bands come from 100 items of one rehearsal.** The base model's 300
   items may score differently from its first 100.
+
+## Session 2 outcome (2026-12-29): 7 of 8
+
+Kernel `rlsmith-json-scored` v1 at the pinned commit
+736947fe8294db7267a1744ed626aef494434151, `MODE=scored`, seed 1, Kaggle 2x
+T4. Kaggle refused the first push (the account's limit of two GPU sessions
+was in use), so it was pushed at 20:03:47Z, waited in the queue, started
+between two status polls at 20:34Z and 20:39Z, and ran 34 minutes. The
+kernel log ends at 2,043 s (about 0.57 GPU hours; 1.5 h allocated, about
+0.79 h used by both sessions). The record is
+`results/json_t4_scored.json`; the pinned scorer's output is
+`results/json_t4_scored.score.json`.
+
+**The scorer: VALID, 7 of 8 items hit.**
+
+| #   | Item                                  | Predicted                           | Measured                                                                                        | Hit    |
+| --- | ------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------- | ------ |
+| 1   | Verdict                               | IMPROVED                            | IMPROVED                                                                                        | yes    |
+| 2   | Tuned minus base                      | +0.30 to +0.70                      | **+0.717** (95% +0.667 to +0.770)                                                               | **no** |
+| 3   | Constrained base minus base           | +0.10 to +0.32                      | +0.193 (95% +0.147 to +0.240)                                                                   | yes    |
+| 4   | Outcome                               | training beats constrained decoding | training beats constrained decoding: tuned minus constrained base +0.523 (95% +0.470 to +0.587) | yes    |
+| 5   | M1, install to first verdict          | at most 10.0 min                    | 3.1 min                                                                                         | yes    |
+| 6   | M1b, install to the end of training   | at most 40.0 min                    | 32.95 min                                                                                       | yes    |
+| 7   | `rlsmith eval --constrained --strict` | exits 0                             | exits 0; all four rows match item by item                                                       | yes    |
+| 8   | All five parts                        | exit 0                              | all exit 0                                                                                      | yes    |
+
+**Item 2 is a miss.** The gain was above the band's top end, +0.717 against
++0.70. The band was placed from 100 held-out items of one rehearsal that
+trained for 8 minutes (+0.44 there), and this run trained for 30. The
+prediction did not expect the gain to go this high.
+
+**Held-out, all 300 items:** base 0.243, constrained base 0.437, tuned
+0.960, tuned constrained 0.960. No flags. Constrained decoding adds nothing
+to the tuned model: both tuned rows solve the same share.
+
+**The parts:** install 153 s (ended at 2.6 min), check 33 s (GO at 3.1
+min: pass@1 0.16, pass@8 0.55, learnable groups 1.0, no probe above 0.012),
+train 1,791 s (the 30-minute budget ran out at 163 steps), eval 50 s, serve
+8 s; 33.9 min in all. Median step 8.7 s (31 s at the first step). Peak
+memory 10.7 GB on the training card, 3.1 GB on the rollout card.
+
+### Post hoc: when training stopped teaching (not predicted, not scored)
+
+Read from the training steps after the run, for choosing the next run's
+step budget. Each step samples 32 prompts x 8.
+
+| Steps  | Training accuracy, median (range) | Groups with a learning signal, of 32, median (range) |
+| ------ | --------------------------------- | ---------------------------------------------------- |
+| 0-19   | 0.59 (0.18 to 0.80)               | 19 (11 to 32)                                        |
+| 20-39  | 0.85 (0.76 to 0.95)               | 10 (3 to 16)                                         |
+| 40-79  | 0.94 (0.81 to 0.99)               | 3 (0 to 7)                                           |
+| 80-162 | 0.99 (0.90 to 1.00)               | 2 (0 to 7)                                           |
+
+GRPO learns nothing from a group whose eight samples all score the same.
+From step 40 on, a median of 2 or 3 of the 32 groups had anything to teach,
+so most of the last 123 steps (about three fifths of the step time) had
+little to learn from. The held-out score was measured only at the end, so
+this run doesn't show when the held-out gain levelled off.
