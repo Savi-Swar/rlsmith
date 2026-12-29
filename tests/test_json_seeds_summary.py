@@ -368,6 +368,16 @@ def test_the_docs_planning_numbers_derive_from_their_sources():
     assert f"a median of {statistics.median(groups[40:80]):g} of the" in text
     assert f"was {statistics.median(acc[40:80]):.2f} (median)" in text
     assert f"it was {statistics.median(acc[80:]):.2f} after step 80" in text
+    # the bands' reasons
+    t4 = " ".join((ROOT / "docs" / "json_t4.md").read_text().split())
+    assert "21 steps in the 8-minute budget" in t4 and "Tuned minus base +0.44" in t4
+    assert "gained +0.44 on 100 items after 21 steps (8 minutes)" in text
+    s = r["summary"]
+    assert f"gained {s['diff']:+.3f} after {r['steps']['n']} steps" in text
+    half = (s["ci95"][1] - s["ci95"][0]) / 2
+    assert f"about ±{half:.2f} at 300 items" in text
+    assert f"(1 − {s['base']:.3f} = {1 - s['base']:.3f})" in text
+    assert f"and {round(p['eval']['seconds'] / 60)} to re-score" in text
 
 
 def git(repo: Path, *a: str) -> str:

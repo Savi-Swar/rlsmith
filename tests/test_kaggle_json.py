@@ -152,7 +152,7 @@ def fake_shell(k, tmp_path, fail_train=(), fail_eval=()):
             (run / "reeval.jsonl").write_text(
                 json.dumps({"summary": {"n": 300}}) + "\n"
             )
-            seed = int(run.name.removeprefix("run_s"))
+            seed = int(run.name.removeprefix("run_s")) if "_s" in run.name else -1
             return (1 if seed in fail_eval else 0), 1.0
         if log == "check.log":
             (Path(k.OUT) / "check").mkdir(parents=True, exist_ok=True)
@@ -246,3 +246,37 @@ def test_a_failed_seed_does_not_stop_the_next(monkeypatch, tmp_path):
     _, rc, res, _ = run_seeds_mode(monkeypatch, tmp_path / "e", fail_eval=(0,))
     assert rc == 1 and res["parts"]["eval_s0"]["rc"] == 1
     assert res["parts"]["eval_s2"]["rc"] == 0
+
+
+def test_the_scored_mode_record_keeps_its_layout(monkeypatch, tmp_path):
+    """The seeds mode shares train_record with the scored path: the scored
+    record still has the fields bench/json_t4_summary.py reads."""
+    k = _script()
+    monkeypatch.setattr(k, "SHA", SEEDS_PIN)
+    monkeypatch.setattr(k, "MODE", "scored")
+    monkeypatch.setattr(k, "OUT", str(tmp_path / "out"))
+    monkeypatch.setattr(k, "BUNDLE", str(tmp_path / "b.tar.gz"))
+    monkeypatch.setattr(k, "WORK", str(tmp_path / "work"))
+    monkeypatch.setattr(k, "out", lambda cmd: "")
+    sh, calls = fake_shell(k, tmp_path)
+    monkeypatch.setattr(k, "sh", sh)
+    k.main()
+    res = json.loads((tmp_path / "out" / "final.result.json").read_text())
+    assert [c[0] for c in calls] == [
+        "install.log",
+        "check.log",
+        "train.log",
+        "eval.log",
+        "serve.log",
+    ]
+    assert "--steps" not in calls[2][1] and "--minutes 30 " in calls[2][1]
+    assert res["summary"]["verdict"] == "IMPROVED" and res["steps"]["n"] == 200
+    assert set(res["steps"]) >= {"n", "step_s", "accuracy", "groups_learning"}
+    assert "config" in res and "evals" in res and "reeval" in res
+    assert "seeds" not in res and set(res["parts"]) == {
+        "install",
+        "check",
+        "train",
+        "eval",
+        "serve",
+    }
