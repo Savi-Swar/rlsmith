@@ -21,11 +21,9 @@ needs.
    fewer.
    - The kernel installs with pip, not `uv pip`: uv would apply this repo's
      CPU-only torch source to the install.
-   - On a Linux runner with no GPU the same line took 109 s and installed
-     torch 2.16.0+cu132 (CUDA 13.2) in a 5.8 GB venv, and the GPU check
-     exited 1 as it should there. This repo has never run that build on a
-     T4. nanoserve's Kaggle sessions ran torch 2.15.0+cu132 on the same
-     T4s, so the driver is known to take a CUDA 13.2 build.
+   - It installs torch 2.16.0+cu132 (CUDA 13.2). nanoserve's Kaggle
+     sessions ran torch 2.15.0+cu132 on the same T4s, so the driver was
+     known to take a CUDA 13.2 build.
 2. **check:** `rlsmith init` and `rlsmith check` on 64 prompts x 8 samples.
 3. **train:** `rlsmith train --minutes 8 --eval-limit 100`.
    - base and tuned are scored on the first 100 held-out items, each plain
@@ -56,37 +54,104 @@ needs.
 - The held-out numbers it prints are used for one thing: placing the
   prediction's bands.
 
+### What the rehearsal measured (2026-12-29)
+
+Kernel `rlsmith-json-rehearsal` v1 at 6ea8fb9b956ab99fce826ba10ba82b3dfd75168c,
+seed 0, on Kaggle's 2x T4 (driver 580.178.04, Python 3.13.16, 4 CPUs). It
+waited about 90 minutes in Kaggle's queue, then ran 12.9 minutes; the kernel
+log ends at 778 s. Every part exited 0.
+
+| Part    | Seconds | Ended at (min) | Result                                                                |
+| ------- | ------: | -------------: | --------------------------------------------------------------------- |
+| install |     233 |            3.9 | torch 2.16.0+cu132, CUDA 13.2, 2 devices                              |
+| check   |      36 |            4.5 | **GO**: pass@1 0.12, pass@8 0.41, learnable groups 0.98, probes all 0 |
+| train   |     460 |           12.1 | 21 steps in the 8-minute budget; verdict IMPROVED                     |
+| eval    |      34 |           12.7 | matches the training run item by item, all four rows                  |
+| serve   |       8 |           12.9 | one chat completion answered                                          |
+
+- **Held-out, first 100 items:** base 0.24, constrained base 0.45, tuned
+  0.68, tuned constrained 0.68. Tuned minus base +0.44 (95% +0.33 to
+  +0.55). Constrained base minus base +0.21 (+0.13 to +0.29). Tuned minus
+  constrained base +0.23 (+0.13 to +0.34). No flags.
+- **Training:** reward mean 0.73 at step 0, 0.95 to 0.98 from step 10;
+  training accuracy 0.09 at step 0, 0.68 to 0.86 in the last five steps.
+  Groups with a learning signal fell from 32 of 32 to 8. Mean completion
+  length rose from 63 to 70 tokens.
+- **Step time** 32 s at the first step, 13.5 to 18.6 s from step 10 (32
+  prompts x 8). **Peak memory:** 10.3 GB on the training card, 2.9 GB on
+  the rollout card.
+- **fp16 on a GPU repeats:** `rlsmith eval --strict` re-scored all four
+  rows from the saved model and matched every item.
+- **Noise in the logs, not a failure:** every Python start in the fresh
+  venv prints `Error in sitecustomize ... No module named 'wrapt'` (Kaggle's
+  image customizes Python startup; the venv lacks that module).
+- **Nothing changes before the scored session.** No bug turned up, and the
+  training reward rose at the default learning rate, so the batch and the
+  learning rate stay.
+
 ## Session 2: the scored run
 
-Its prediction, with bands and a scorer, is added to this file and frozen
-in its own PR after the rehearsal and before the run. A verifier reads the
-scorer first.
+The prediction below was written after the rehearsal and frozen before the
+run. Its bands were placed from the rehearsal's held-out numbers, as
+session 1 allowed, and from nothing else. The scorer is
+`bench/json_t4_summary.py`. A verifier read it before the pin.
 
-**What it will run** (`MODE=scored`, session cap 55 min): the same five
-parts, with `--minutes 30`, a training seed the rehearsal did not use, and
-all 300 held-out items.
+**What it runs:** `scripts/kaggle_prepare.sh scored <sha> 1`, so
+`MODE=scored`, seed 1 (the rehearsal used 0), session cap 55 min. The same
+five parts, with `--minutes 30` and all 300 held-out items. The commit is
+the one the tag `json-t4-pin` names.
 
-**What the prediction will cover:**
+### The prediction
 
-1. **The verdict:** tuned against base on exact-record accuracy, with the
-   paired 95% interval.
-2. **Constrained decoding against training:** the three paired differences
-   the report prints.
-   - constrained base minus base;
-   - tuned minus constrained base;
-   - tuned constrained minus constrained base.
+| #   | Item                                | Predicted                                                   | Field the scorer reads                       |
+| --- | ----------------------------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| 1   | Verdict                             | **IMPROVED**                                                | `summary.verdict`                            |
+| 2   | Tuned minus base                    | between **+0.30 and +0.70** (share of the 300 items solved) | `summary.diff`                               |
+| 3   | Constrained base minus base         | between **+0.10 and +0.32**                                 | `summary.constrained.constrained_alone.diff` |
+| 4   | Outcome                             | **training beats constrained decoding**                     | `summary.constrained` (rules below)          |
+| 5   | M1, install to first verdict        | at most **10.0 min**                                        | `first_verdict_min`                          |
+| 6   | M1b, install to the end of training | at most **40.0 min**                                        | `parts.train.t_end_min`                      |
+| 7   | Reproducibility                     | `rlsmith eval --constrained --strict` **exits 0**           | `parts.eval.rc`                              |
+| 8   | Ran as planned                      | all five parts **exit 0**                                   | `parts.*.rc`                                 |
 
-   The stated outcomes will include **"constrained decoding alone wins"**:
-   constrained base at or above tuned. That would mean that on this task
-   the free decoder gives what 30 minutes of training gives, and the README
-   will say so.
+Every band includes its ends.
 
-3. **Time:** install to first verdict (M1) and install to the tuned verdict
-   (M1b).
-4. **Reproducibility:** `rlsmith eval --constrained --strict` exits 0, if
-   the rehearsal shows it can on a GPU; otherwise the number of items that
-   differ.
-5. **Ran as planned:** every part exits 0.
+**The three outcomes** (item 4), decided in this order:
+
+1. **Constrained decoding alone wins:** the constrained base solves at
+   least as many held-out items as the tuned model decoding freely. That
+   would mean that on this task the free decoder gives what 30 minutes of
+   training gives, and the README will say so.
+2. **Training beats constrained decoding:** the paired 95% interval of
+   tuned minus constrained base is above 0.
+3. **Training ahead of constrained decoding, not clearly:** anything else.
+
+**Why these bands:**
+
+- The base model decodes greedily, so its 300-item accuracy doesn't depend
+  on the seed. Its first 100 items scored 0.24 (95% 0.16 to 0.32).
+- Thirty minutes allow about five times the rehearsal's 21 steps.
+  Training accuracy was still rising at step 21, and the share of groups
+  with a learning signal was falling (8 of 32), so the gain may level off.
+  The band on item 2 runs from below the rehearsal's +0.44 to well above it.
+- Item 3 involves no training. Its band is the rehearsal's 95% interval
+  (+0.13 to +0.29), widened by 0.03 on each side.
+- Item 5: the rehearsal took 4.5 min, and SPEC.md's M1 target is 10.
+- Item 6: the train part takes about its budget (460 s for 8 minutes), so
+  about 4.5 + 30 + 1 min. SPEC.md's M1b target is 45.
+
+**When the session is void.** The scorer scores nothing and the session
+can't be rerun without a dated addendum here and another verifier pass if:
+
+- the kernel didn't run the pinned commit, `MODE=scored` or seed 1;
+- install, check or train didn't exit 0;
+- the verdict isn't on all 300 held-out items, or the constrained summary
+  is missing.
+
+Eval and serve failures don't void the session; they miss items 7 and 8.
+
+**The result is only a hit or a miss on each item.** No later number
+changes these bands; a correction is a dated addendum below.
 
 ## Limits
 
@@ -96,6 +161,5 @@ all 300 held-out items.
 - **The held-out items share a generator with training** (different
   templates and seeds). A gain is a gain on unseen phrasings of the same
   three record kinds, not on other extraction tasks.
-- **A local look at the base model exists, on CPU.** On 12 held-out items
-  it solved 5 plain and 7 constrained. That is far too few to place a band;
-  the rehearsal's 100 items are for that.
+- **The bands come from 100 items of one rehearsal.** The base model's 300
+  items may score differently from its first 100.

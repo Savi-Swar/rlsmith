@@ -7,6 +7,9 @@ It reads the kernel's out/final.result.json (the train part's record if the
 session stopped before the end), decides whether the session is VALID, and
 scores each predicted item HIT or MISS. A VOID session scores nothing.
 
+The session must have run the commit the tag PIN_TAG names, and that commit
+must hold this scorer byte for byte; otherwise the scorer refuses to run.
+
 The constants below restate the frozen prediction in docs/json_t4.md. They
 are frozen with it: a change after the pin is a dated addendum, never an
 edit.
@@ -15,12 +18,13 @@ edit.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
 
 # --- the session the prediction is about --------------------------------
-PIN_SHA = "__PIN__"  # the scored kernel's commit, filled in the pin PR
+PIN_TAG = "json-t4-pin"  # names the commit the scored kernel runs
 MODE = "scored"
 SEED = 1  # the rehearsal used seed 0
 HELD_OUT = 300  # every held-out item
@@ -28,18 +32,18 @@ PARTS = ("install", "check", "train", "eval", "serve")
 REQUIRED = ("install", "check", "train")  # without these there is no result
 
 # --- the prediction (bands are closed intervals) ------------------------
-VERDICTS = ("IMPROVED",)  # the labels that count as a hit
-DIFF_BAND = (None, None)  # tuned minus base, share of items solved
-CONSTRAINED_ALONE_BAND = (None, None)  # constrained base minus base
-OUTCOME = None  # one of OUTCOMES
-M1_MAX_MIN = None  # install start to check's verdict, minutes
-M1B_MAX_MIN = None  # install start to the end of train, minutes
-EVAL_STRICT_RC0 = None  # True: `rlsmith eval --strict` exits 0
-
 ALONE_WINS = "constrained decoding alone wins"
 TRAINING_WINS = "training beats constrained decoding"
 UNCLEAR = "training ahead of constrained decoding, not clearly"
 OUTCOMES = (ALONE_WINS, TRAINING_WINS, UNCLEAR)
+
+VERDICTS = ("IMPROVED",)  # the labels that count as a hit
+DIFF_BAND = (0.30, 0.70)  # tuned minus base, share of items solved
+CONSTRAINED_ALONE_BAND = (0.10, 0.32)  # constrained base minus base
+OUTCOME = TRAINING_WINS  # one of OUTCOMES
+M1_MAX_MIN = 10.0  # install start to check's verdict, minutes
+M1B_MAX_MIN = 40.0  # install start to the end of train, minutes
+EVAL_STRICT_RC0 = True  # True: `rlsmith eval --strict` exits 0
 
 
 def outcome(constrained: dict) -> str:
@@ -73,12 +77,27 @@ def load(path: Path) -> dict | None:
     return None
 
 
-def void_reasons(res: dict | None) -> list[str]:
+def pin_sha() -> str:
+    """The commit PIN_TAG names, after checking it holds this very scorer."""
+    root = Path(__file__).resolve().parents[1]
+
+    def git(*a: str) -> bytes:
+        return subprocess.run(
+            ["git", "-C", str(root), *a], capture_output=True, check=True
+        ).stdout
+
+    sha = git("rev-parse", f"{PIN_TAG}^{{commit}}").decode().strip()
+    if git("show", f"{sha}:bench/json_t4_summary.py") != Path(__file__).read_bytes():
+        raise SystemExit(f"this scorer is not the one {PIN_TAG} ({sha}) holds")
+    return sha
+
+
+def void_reasons(res: dict | None, pin: str) -> list[str]:
     if res is None:
         return ["no final or train record"]
     why = []
-    if res.get("sha") != PIN_SHA:
-        why.append(f"sha {res.get('sha')} is not the pin {PIN_SHA}")
+    if res.get("sha") != pin:
+        why.append(f"sha {res.get('sha')} is not the pin {pin}")
     if res.get("mode") != MODE:
         why.append(f"mode {res.get('mode')!r}")
     if res.get("seed") != SEED:
@@ -101,7 +120,7 @@ def inside(x: float, band: tuple) -> bool:
     return band[0] <= x <= band[1]
 
 
-def score(res: dict | None) -> dict:
+def score(res: dict | None, pin: str) -> dict:
     for name, v in (
         ("DIFF_BAND", DIFF_BAND[0]),
         ("CONSTRAINED_ALONE_BAND", CONSTRAINED_ALONE_BAND[0]),
@@ -112,7 +131,7 @@ def score(res: dict | None) -> dict:
     ):
         if v is None:
             raise SystemExit(f"{name} is not set: the prediction is not frozen")
-    why = void_reasons(res)
+    why = void_reasons(res, pin)
     if why:
         return {"status": "VOID", "why": why, "items": {}}
     s, parts = res["summary"], res["parts"]
@@ -151,7 +170,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
-    r = score(load(Path(argv[1])))
+    r = score(load(Path(argv[1])), pin_sha())
     print(json.dumps(r, indent=1))
     return 0
 

@@ -7,6 +7,7 @@ import copy
 import importlib.util
 import io
 import json
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -24,17 +25,20 @@ def scorer():
     return mod
 
 
+PIN = "a" * 40
+
+
 @pytest.fixture
 def sc():
+    """The scorer with test bands of its own, so these tests read the rules
+    and not the frozen numbers (test_the_constants_restate_the_doc does)."""
     m = scorer()
-    if m.DIFF_BAND[0] is None:  # before the pin: give it a prediction to test
-        m.PIN_SHA = "a" * 40
-        m.DIFF_BAND = (0.05, 0.30)
-        m.CONSTRAINED_ALONE_BAND = (0.00, 0.25)
-        m.OUTCOME = m.TRAINING_WINS
-        m.M1_MAX_MIN = 10.0
-        m.M1B_MAX_MIN = 45.0
-        m.EVAL_STRICT_RC0 = True
+    m.DIFF_BAND = (0.05, 0.30)
+    m.CONSTRAINED_ALONE_BAND = (0.00, 0.25)
+    m.OUTCOME = m.TRAINING_WINS
+    m.M1_MAX_MIN = 10.0
+    m.M1B_MAX_MIN = 45.0
+    m.EVAL_STRICT_RC0 = True
     return m
 
 
@@ -50,7 +54,7 @@ def record(sc, **over) -> dict:
         "tuned+constrained": 0.65,
     }
     res = {
-        "sha": sc.PIN_SHA,
+        "sha": PIN,
         "mode": "scored",
         "seed": sc.SEED,
         "parts": {
@@ -84,7 +88,7 @@ def record(sc, **over) -> dict:
 
 
 def test_a_session_as_predicted_hits_every_item(sc):
-    r = sc.score(record(sc))
+    r = sc.score(record(sc), PIN)
     assert r["status"] == "VALID" and r["hits"] == r["of"] == 8
 
 
@@ -108,20 +112,20 @@ def test_a_session_as_predicted_hits_every_item(sc):
 def test_void_sessions_score_nothing(sc, change, reason):
     res = record(sc)
     change(res)
-    r = sc.score(res)
+    r = sc.score(res, PIN)
     assert r["status"] == "VOID" and r["items"] == {}
     assert any(reason in w for w in r["why"]), r["why"]
 
 
 def test_no_record_is_void(sc):
-    assert sc.score(None)["status"] == "VOID"
+    assert sc.score(None, PIN)["status"] == "VOID"
 
 
 def test_eval_and_serve_failures_miss_items_without_voiding(sc):
     res = record(sc)
     res["parts"]["eval"]["rc"] = 1
     res["parts"]["serve"]["rc"] = 7
-    r = sc.score(res)
+    r = sc.score(res, PIN)
     assert r["status"] == "VALID"
     assert not r["items"]["eval_strict"]["hit"]
     assert not r["items"]["ran_as_planned"]["hit"]
@@ -131,24 +135,24 @@ def test_eval_and_serve_failures_miss_items_without_voiding(sc):
 def test_bands_are_closed_and_each_item_reads_its_own_field(sc):
     res = record(sc)
     res["summary"]["diff"] = sc.DIFF_BAND[1]
-    assert sc.score(res)["items"]["diff"]["hit"]
+    assert sc.score(res, PIN)["items"]["diff"]["hit"]
     res["summary"]["diff"] = sc.DIFF_BAND[1] + 1e-9
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert not r["diff"]["hit"] and r["verdict"]["hit"]
     res = record(sc, first_verdict_min=sc.M1_MAX_MIN + 0.01)
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert not r["m1"]["hit"] and r["m1b"]["hit"]
     res = record(sc)
     res["parts"]["train"]["t_end_min"] = sc.M1B_MAX_MIN + 0.01
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert not r["m1b"]["hit"] and r["m1"]["hit"]
     res = record(sc)
     res["summary"]["constrained"]["constrained_alone"]["diff"] = -0.01
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert not r["constrained_alone"]["hit"] and r["diff"]["hit"]
     res = record(sc)
     res["summary"]["verdict"] = "NO CLEAR CHANGE"
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert not r["verdict"]["hit"] and r["diff"]["hit"]
 
 
@@ -159,12 +163,12 @@ def test_every_bound_is_inclusive(sc):
         sc.CONSTRAINED_ALONE_BAND[0]
     )
     res["parts"]["train"]["t_end_min"] = sc.M1B_MAX_MIN
-    r = sc.score(res)["items"]
+    r = sc.score(res, PIN)["items"]
     assert all(r[k]["hit"] for k in ("diff", "constrained_alone", "m1", "m1b"))
     res["summary"]["constrained"]["constrained_alone"]["diff"] = (
         sc.CONSTRAINED_ALONE_BAND[1]
     )
-    assert sc.score(res)["items"]["constrained_alone"]["hit"]
+    assert sc.score(res, PIN)["items"]["constrained_alone"]["hit"]
 
 
 def test_the_three_outcomes(sc):
@@ -178,7 +182,7 @@ def test_the_three_outcomes(sc):
     assert sc.outcome(unclear) == sc.UNCLEAR
     res = record(sc)
     res["summary"]["constrained"] = unclear
-    assert not sc.score(res)["items"]["outcome"]["hit"]
+    assert not sc.score(res, PIN)["items"]["outcome"]["hit"]
 
 
 def test_it_reads_the_final_record_else_train_from_a_dir_or_bundle(sc, tmp_path):
@@ -207,4 +211,57 @@ def test_an_unfrozen_prediction_refuses_to_score():
     m.M1_MAX_MIN = m.M1B_MAX_MIN = 1.0
     m.EVAL_STRICT_RC0 = True
     with pytest.raises(SystemExit, match="OUTCOME is not set"):
-        m.score(None)
+        m.score(None, PIN)
+
+
+def test_the_constants_restate_the_doc():
+    """The scorer's frozen numbers are the ones docs/json_t4.md states."""
+    m = scorer()
+    doc = (ROOT / "docs" / "json_t4.md").read_text()
+    assert m.VERDICTS == ("IMPROVED",) and "| Verdict" in doc
+    assert m.DIFF_BAND == (0.30, 0.70) and "**+0.30 and +0.70**" in doc
+    assert m.CONSTRAINED_ALONE_BAND == (0.10, 0.32)
+    assert "**+0.10 and +0.32**" in doc
+    assert m.OUTCOME == m.TRAINING_WINS and f"**{m.TRAINING_WINS}**" in doc
+    assert m.M1_MAX_MIN == 10.0 and "at most **10.0 min**" in doc
+    assert m.M1B_MAX_MIN == 40.0 and "at most **40.0 min**" in doc
+    assert m.EVAL_STRICT_RC0 is True and "**exits 0**" in doc
+    assert (m.MODE, m.SEED, m.HELD_OUT) == ("scored", 1, 300)
+    assert "seed 1 (the rehearsal used 0)" in doc and "all 300 held-out" in doc
+    assert f"`{m.PIN_TAG}`" in doc
+    for name in m.OUTCOMES:
+        assert name[0].upper() + name[1:] in doc, name
+
+
+def git(repo: Path, *a: str) -> str:
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "HOME": str(repo)}
+    env |= {"GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    env |= {"PATH": __import__("os").environ["PATH"]}
+    return subprocess.run(
+        ["git", "-C", str(repo), *a],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env,
+    ).stdout.strip()
+
+
+def test_the_pin_must_hold_this_scorer(tmp_path):
+    repo = tmp_path / "r"
+    (repo / "bench").mkdir(parents=True)
+    src = (ROOT / "bench" / "json_t4_summary.py").read_bytes()
+    f = repo / "bench" / "json_t4_summary.py"
+    f.write_bytes(src)
+    git(repo, "init", "-q")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "pin")
+    spec = importlib.util.spec_from_file_location("pinned", f)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    with pytest.raises(subprocess.CalledProcessError):
+        m.pin_sha()  # no tag
+    git(repo, "tag", m.PIN_TAG)
+    assert m.pin_sha() == git(repo, "rev-parse", "HEAD")
+    f.write_bytes(src + b"# edited after the pin\n")
+    with pytest.raises(SystemExit, match="not the one"):
+        m.pin_sha()
