@@ -1,8 +1,9 @@
 # rlsmith: spec v0.1 (draft, 2026-12-24)
 
-**Status:** Phase 1, the spec. Every product call in it is a default marked
-_proposed_ until Savi signs it in [DECISIONS.md](DECISIONS.md) (after
-2027-01-09). The name itself is one of those calls (D-P-1).
+**Status:** Phase 1, the spec. Every product call in it is in
+[DECISIONS.md](DECISIONS.md); Savi signed them as their defaults on
+2026-12-29, except the PyPI release (D-R-1). The name itself is one of
+those calls (D-P-1).
 
 **One line:** `pip install rlsmith`, hand it a dataset and a reward function,
 and it tells you whether reinforcement learning can improve a small open model
@@ -177,7 +178,7 @@ rlsmith export <run> <dir>                      HF safetensors + tokenizer, fp16
 rlsmith examples                                list the bundled tasks and their measured results
 ```
 
-**Defaults (proposed, D-T-1):**
+**Defaults (D-T-1):**
 
 - **Model:** Qwen2.5-0.5B-Instruct for chat-style tasks; Qwen2.5-0.5B base
   for the math example, matching nanoserve's measured runs.
@@ -209,7 +210,7 @@ runs/<name>/
   report.md        verdict, interval, flags, curves (text tables; no plotting dependency)
 ```
 
-**The verdict rule (proposed, D-V-1), fixed in code and printed in every
+**The verdict rule (D-V-1), fixed in code and printed in every
 report:**
 
 - An item is **solved** when its metric is 1 or more. Partial credit is
@@ -311,7 +312,7 @@ itself, on free hardware, with the command that reproduces it.
 
 Each metric is measured by a script in `bench/`. Each scored run gets a
 prediction written and frozen before it, in the style of Savi's other
-projects. Targets are _proposed_ (D-M-1).
+projects. Targets are in D-M-1.
 
 | #   | Metric                                                                                                                                              | Target                                                                                                                                                     | How measured                                                                                                |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
