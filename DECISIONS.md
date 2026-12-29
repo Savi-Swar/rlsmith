@@ -1,8 +1,13 @@
 # rlsmith decisions
 
-Product calls for Savi to sign after 2027-01-09. Until then each entry is a
-default marked **proposed**, and the build follows it. Every entry has a
-"Savi:" line. A signed entry changes only by a new dated entry below it.
+Product calls Savi signs. Every entry has a "Savi:" line. A signed entry
+changes only by a new dated entry below it.
+
+**2026-12-29:** Savi signed every proposed entry as its default:
+"are you waiting on things for me. i okay everything!" (relayed by
+Control, 16:48Z). That OK does not cover three things, which still need
+Savi's specific OK: the PyPI account and any public release (D-R-1),
+money, and the F-1 rule (D-F-1, binding either way).
 
 ## F-1 visa (binding from the start, not a proposal)
 
@@ -36,11 +41,11 @@ rlsmith is a free, MIT-licensed open-source project. It is never a business.
 - **Unpaid** issues, PRs, reviews and answers to users are ordinary
   open-source participation and allowed.
 
-Savi: ______
+Savi: ______ (not covered by the 2026-12-29 OK; binding without a signature)
 
 ## Product
 
-### D-P-1 Name: `rlsmith` (proposed)
+### D-P-1 Name: `rlsmith` (signed 2026-12-29)
 
 - **Free on PyPI** (checked 2026-12-24: 404 on pypi.org/pypi/rlsmith/json).
 - **No meaningful GitHub collision:** 4 repos match, all unrelated, 0
@@ -51,9 +56,9 @@ Savi: ______
   - `smolrl`: could read as Hugging Face's "smol" brand.
 - The command reads as a verb: `rlsmith check`, `rlsmith train`.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-P-2 Direction: a CLI for RL fine-tuning of small models, with the honest loop as the wedge (proposed)
+### D-P-2 Direction: a CLI for RL fine-tuning of small models, with the honest loop as the wedge (signed 2026-12-29)
 
 - **Validated, as Control recommended, with a sharpened wedge.**
 - The training loop alone is a crowded space: TRL's `trl grpo` CLI already
@@ -69,9 +74,9 @@ Savi: ______
     Ollama and vLLM, and doesn't cover the "product" gap.
   - **An eval-only tool:** less cutting edge, and doesn't use the RL work.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-P-3 Users are a bonus; the bar is a finished product (proposed)
+### D-P-3 Users are a bonus; the bar is a finished product (signed 2026-12-29)
 
 Done for v0.1 means:
 
@@ -83,11 +88,11 @@ Done for v0.1 means:
 
 Downloads, stars and issues are tracked, not targeted.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
 ## Scope and source
 
-### D-S-1 Vendor nanoserve's `rl/` and the `server/` modules it needs, unchanged (proposed)
+### D-S-1 Vendor nanoserve's `rl/` and the `server/` modules it needs, unchanged (signed 2026-12-29)
 
 - **Why not a dependency:** nanoserve isn't a package (`[tool.uv] package =
 false`), and its top-level packages are named `server` and `rl`, which
@@ -99,19 +104,19 @@ false`), and its top-level packages are named `server` and `rl`, which
   each file against `git show <sha>:<path>`.
 - **Re-vendoring** is one script run plus a new pin.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-S-2 The repo: public `Savi-Swar/rlsmith`, MIT (proposed)
+### D-S-2 The repo: public `Savi-Swar/rlsmith`, MIT (signed 2026-12-29)
 
 - Python via uv, ruff and pytest; CI on every push from the first commit.
 - **The repo's own CI runs CPU only.** GPU runs go through Kaggle under the
   shared ledger.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
 ## Defaults
 
-### D-T-1 Training defaults (proposed)
+### D-T-1 Training defaults (signed 2026-12-29)
 
 | Setting       | Default                                                      | Source                                                                       |
 | ------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
@@ -122,22 +127,22 @@ Savi: ______
 | Algorithm     | Dr. GRPO normalization, no KL, clip 0.2                      | nanoserve D-A-2, D-A-3                                                       |
 | Evaluation    | held-out at step 0 and at the end, greedy                    |                                                                              |
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-T-2 Code example model: Qwen2.5-0.5B-Instruct unless the preflight says TOO HARD, then Qwen2.5-Coder-0.5B-Instruct (proposed)
+### D-T-2 Code example model: Qwen2.5-0.5B-Instruct unless the preflight says TOO HARD, then Qwen2.5-Coder-0.5B-Instruct (signed 2026-12-29)
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-T-3 Full fine-tuning in v0.1; LoRA with a merged-delta weight sync in v0.2 (proposed)
+### D-T-3 Full fine-tuning in v0.1; LoRA with a merged-delta weight sync in v0.2 (signed 2026-12-29)
 
 - Full fine-tuning is the path nanoserve measured.
 - LoRA is the route to 1.5-3B on one T4. It needs a sync that writes
   W0 + scale x BA into the engine's tensors, since nanoserve's sync refuses
   LoRA engines.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-V-1 Verdict rule (proposed)
+### D-V-1 Verdict rule (signed 2026-12-29)
 
 - **Solved:** a held-out item is solved when its metric is 1 or more.
   Partial credit doesn't count toward the verdict.
@@ -152,9 +157,9 @@ Savi: ______
   truncation, collapse; thresholds in SPEC.md section 4) are printed next
   to the verdict and never change it.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-V-2 Preflight thresholds (proposed, heuristic; recalibrated after the three examples)
+### D-V-2 Preflight thresholds (signed 2026-12-29; heuristic, recalibrated after the three examples)
 
 The verdicts are tested in order:
 
@@ -164,11 +169,11 @@ The verdicts are tested in order:
 3. **TOO EASY:** pass@1 is above 0.90.
 4. **GO:** otherwise.
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
-### D-M-1 Success-metric targets (proposed): see SPEC.md section 6
+### D-M-1 Success-metric targets (signed 2026-12-29): see SPEC.md section 6
 
-Savi: ______
+Savi: signed as the default, 2026-12-29 ("are you waiting on things for me. i okay everything!", relayed by Control, 16:48Z).
 
 ## Release
 
@@ -179,4 +184,4 @@ Savi: ______
   stored.
 - Until then, installs use `pip install git+https://github.com/Savi-Swar/rlsmith`.
 
-Savi: ______
+Savi: ______ (not covered by the 2026-12-29 OK; needs Savi's specific OK)

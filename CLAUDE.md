@@ -2,8 +2,8 @@
 
 A CLI and library for RL (GRPO) fine-tuning of small open models on a user's
 own task: preflight, train, held-out verdict, serve. The spec is in SPEC.md,
-and the product calls in DECISIONS.md (Savi signs them; until then they are
-"proposed").
+and the product calls in DECISIONS.md (signed by Savi 2026-12-29, except the
+PyPI release, D-R-1, and the F-1 rule, which binds without a signature).
 
 ## Commands
 
