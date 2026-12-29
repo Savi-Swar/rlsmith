@@ -218,10 +218,13 @@ def test_seeds_mode_trains_and_rescores_each_seed_in_turn(monkeypatch, tmp_path)
     ]
     for log, cmd, cap_s in calls:
         if log.startswith("train_s"):
-            assert "--steps 80 " in cmd and cap_s <= 1800
+            assert "--steps 80 " in cmd
+            # the train cap, not the eval cap (the session is young here)
+            assert cap_s == k.SETTINGS["seeds"]["caps"]["train"] == 1800
             assert f"--seed {log[7]} " in cmd and f"run_s{log[7]}" in cmd
         if log.startswith("eval_s"):
-            assert "--constrained --strict" in cmd and cap_s <= 300
+            assert "--constrained --strict" in cmd
+            assert cap_s == k.SETTINGS["seeds"]["caps"]["eval"] == 300
     assert res["mode"] == "seeds" and res["sha"] == SEEDS_PIN
     assert res["seeds_planned"] == [0, 1, 2]
     assert sorted(res["seeds"]) == ["0", "1", "2"]
