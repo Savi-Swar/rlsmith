@@ -1,7 +1,7 @@
 """Kaggle GPU kernel (two T4s, internet on): the json example through the
 product path, from `pip install` to a verdict (docs/json_t4.md).
 
-One script, two modes (MODE below, set at push time):
+One script, three modes (MODE below, set at push time):
 
     rehearsal   UNSCORED, exploratory. Proves the GPU path runs and measures
                 what the scored session's prediction needs: install and
@@ -10,6 +10,10 @@ One script, two modes (MODE below, set at push time):
                 first EVAL_LIMIT held-out items.
     scored      the session docs/json_t4.md's frozen prediction is about:
                 the full held-out split and the full training budget.
+    seeds       docs/json_seeds_t4.md's frozen prediction: one install and
+                one check, then train + eval for each of SEEDS in turn, a
+                fixed step budget each, every held-out item, each seed under
+                its own caps. No serve part.
 
 Parts, each under its own cap (the session stops itself at SESSION_S):
 
@@ -31,6 +35,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import tarfile
 import threading
@@ -72,6 +77,21 @@ SETTINGS = {
             "serve": 180,
         },
         "session_s": 3300,  # 55 min
+    },
+    "seeds": {
+        "gpus": 2,
+        "seeds": (0, 1, 2),
+        "steps": 80,  # each seed stops at 80 steps or 25 minutes, first
+        "minutes": 25,
+        "eval_limit": 0,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 1800,  # per seed: the process is killed past this
+            "eval": 300,  # per seed
+            "serve": 180,  # unused in this mode
+        },
+        "session_s": 6900,  # 115 min; a slow seed at its 25-minute budget fits
     },
 }
 SEED = int(os.environ.get("RLSMITH_SEED", "0"))
@@ -177,6 +197,8 @@ def check_args(seed: int) -> list[str]:
 
 def train_args(cfg: dict, seed: int, run: str) -> list[str]:
     a = ["train", "task/task.py", "--minutes", str(cfg["minutes"])]
+    if cfg.get("steps"):
+        a += ["--steps", str(cfg["steps"])]
     a += ["--seed", str(seed), "--out", run]
     if cfg["eval_limit"]:
         a += ["--eval-limit", str(cfg["eval_limit"])]
@@ -189,6 +211,61 @@ def eval_args(run: str) -> list[str]:
 
 def serve_args(run: str) -> list[str]:
     return ["serve", run, "--port", str(PORT)]
+
+
+def train_record(run: str) -> dict:
+    """What a training run left in its directory, compactly."""
+    steps = jsonl(f"{run}/steps.jsonl")
+    return {
+        "summary": load(f"{run}/summary.json"),
+        "config": load(f"{run}/config.json"),
+        "evals": [e.get("summary") for e in jsonl(f"{run}/evals.jsonl")],
+        "steps": {
+            "n": len(steps),
+            "step_s": [round(s["step_s"], 2) for s in steps],
+            "reward_mean": [round(s["reward_mean"], 4) for s in steps],
+            "accuracy": [round(s["accuracy"], 4) for s in steps],
+            "len": [round(s["completion_len_mean"], 1) for s in steps],
+            "groups_learning": [s["groups_learning"] for s in steps],
+            "mem_gb": steps[-1].get("mem_gb") if steps else None,
+        },
+    }
+
+
+def run_seeds(cfg: dict, rl: str, res: dict, part) -> int:
+    """seeds mode, after install and check: train and re-score each seed in
+    turn. A failed seed doesn't stop the next; the exit code says if any
+    part failed."""
+    res["seeds"] = {}
+    failed = 0
+    for seed in cfg["seeds"]:
+        run = f"{OUT}/run_s{seed}"
+        rc = part(
+            f"train_s{seed}",
+            f"{rl} {' '.join(train_args(cfg, seed, run))}",
+            f"train_s{seed}.log",
+            "train",
+        )
+        rec = res["seeds"][str(seed)] = train_record(run)
+        emit(f"train_s{seed}", res)
+        if rc:
+            failed += 1
+            continue
+        rc = part(
+            f"eval_s{seed}",
+            f"{rl} {' '.join(eval_args(run))}",
+            f"eval_s{seed}.log",
+            "eval",
+        )
+        rec["reeval"] = [e.get("summary") for e in jsonl(f"{run}/reeval.jsonl")]
+        failed += bool(rc)
+        # the 1 GB model has been re-scored; it isn't bundled or needed
+        shutil.rmtree(f"{run}/model", ignore_errors=True)
+        emit(f"eval_s{seed}", res)
+    res["total_min"] = minutes()
+    emit("final", res)
+    print(f"\nALL DONE in {minutes()} min", flush=True)
+    return 1 if failed else 0
 
 
 def main() -> int:
@@ -215,8 +292,8 @@ def main() -> int:
         "python": out("python3 --version"),
     }
 
-    def part(name: str, cmd: str, log: str) -> int:
-        rc, secs = sh(cmd, cap(name, cfg), log)
+    def part(name: str, cmd: str, log: str, key: str = "") -> int:
+        rc, secs = sh(cmd, cap(key or name, cfg), log)
         res["parts"][name] = {"rc": rc, "seconds": round(secs, 1)}
         res["parts"][name]["t_end_min"] = minutes()
         return rc
@@ -244,22 +321,13 @@ def main() -> int:
     emit("check", res)
     if rc:
         return 1
+    if MODE == "seeds":
+        res["seeds_planned"] = list(cfg["seeds"])
+        return run_seeds(cfg, rl, res, part)
 
     # train: base evals, GRPO inside the budget, tuned evals, verdict, model
     rc = part("train", f"{rl} {' '.join(train_args(cfg, SEED, run))}", "train.log")
-    steps = jsonl(f"{run}/steps.jsonl")
-    res["summary"] = load(f"{run}/summary.json")
-    res["config"] = load(f"{run}/config.json")
-    res["evals"] = [e.get("summary") for e in jsonl(f"{run}/evals.jsonl")]
-    res["steps"] = {
-        "n": len(steps),
-        "step_s": [round(s["step_s"], 2) for s in steps],
-        "reward_mean": [round(s["reward_mean"], 4) for s in steps],
-        "accuracy": [round(s["accuracy"], 4) for s in steps],
-        "len": [round(s["completion_len_mean"], 1) for s in steps],
-        "groups_learning": [s["groups_learning"] for s in steps],
-        "mem_gb": steps[-1].get("mem_gb") if steps else None,
-    }
+    res.update(train_record(run))
     emit("train", res)
     if rc:
         return 1

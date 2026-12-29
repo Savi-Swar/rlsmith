@@ -3,10 +3,12 @@
 # commit. It does NOT push: log the ledger row in
 # ~/Projects/notes/kaggle-gpu-ledger.md first, then run the printed command.
 #
-#   scripts/kaggle_prepare.sh <rehearsal|scored> <full-sha> [seed]
+#   scripts/kaggle_prepare.sh <rehearsal|scored|seeds> <full-sha> [seed]
+#   (seeds mode runs the seeds in SETTINGS["seeds"]; the seed argument is
+#   only the check part's)
 set -eu
 mode="$1"; sha="$2"; seed="${3:-0}"
-case "$mode" in rehearsal|scored) ;; *) echo "mode: rehearsal or scored"; exit 2 ;; esac
+case "$mode" in rehearsal|scored|seeds) ;; *) echo "mode: rehearsal, scored or seeds"; exit 2 ;; esac
 [ "${#sha}" -eq 40 ] || { echo "give the full 40-character SHA"; exit 2; }
 top="$(git rev-parse --show-toplevel)"
 git -C "$top" cat-file -e "$sha^{commit}" || { echo "unknown commit $sha"; exit 2; }
