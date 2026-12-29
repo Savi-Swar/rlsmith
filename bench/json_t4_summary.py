@@ -3,9 +3,10 @@
 
     python bench/json_t4_summary.py <kernel output dir or rlsmith_json.tar.gz>
 
-It reads the kernel's out/final.result.json (the train part's record if the
-session stopped before the end), decides whether the session is VALID, and
-scores each predicted item HIT or MISS. A VOID session scores nothing.
+It reads the kernel's out/final.result.json (else the eval part's record,
+else the train part's, if the session stopped before the end), decides
+whether the session is VALID, and scores each predicted item HIT or MISS.
+A VOID session scores nothing.
 
 The session must have run the commit the tag PIN_TAG names, and that commit
 must hold this scorer byte for byte; otherwise the scorer refuses to run.
@@ -60,8 +61,8 @@ def outcome(constrained: dict) -> str:
 
 
 def load(path: Path) -> dict | None:
-    """The kernel's last record: final, else train."""
-    names = ("out/final.result.json", "out/train.result.json")
+    """The kernel's last record: final, else eval, else train."""
+    names = ("out/final.result.json", "out/eval.result.json", "out/train.result.json")
     if path.is_file() and path.name.endswith(".tar.gz"):
         with tarfile.open(path) as t:
             have = set(t.getnames())

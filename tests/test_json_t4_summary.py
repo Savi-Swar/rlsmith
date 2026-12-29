@@ -185,12 +185,16 @@ def test_the_three_outcomes(sc):
     assert not sc.score(res, PIN)["items"]["outcome"]["hit"]
 
 
-def test_it_reads_the_final_record_else_train_from_a_dir_or_bundle(sc, tmp_path):
-    final, train = record(sc), record(sc, seed=99)
+def test_it_reads_the_final_record_else_eval_else_train_from_a_dir_or_bundle(
+    sc, tmp_path
+):
+    final, ev, train = record(sc), record(sc, seed=98), record(sc, seed=99)
     d = tmp_path / "k" / "out"
     d.mkdir(parents=True)
     (d / "train.result.json").write_text(json.dumps(train))
     assert sc.load(tmp_path / "k")["seed"] == 99
+    (d / "eval.result.json").write_text(json.dumps(ev))
+    assert sc.load(tmp_path / "k")["seed"] == 98
     (d / "final.result.json").write_text(json.dumps(final))
     assert sc.load(tmp_path / "k")["seed"] == sc.SEED
     tgz = tmp_path / "rlsmith_json.tar.gz"
@@ -265,3 +269,20 @@ def test_the_pin_must_hold_this_scorer(tmp_path):
     f.write_bytes(src + b"# edited after the pin\n")
     with pytest.raises(SystemExit, match="not the one"):
         m.pin_sha()
+
+
+def test_an_eval_that_passed_counts_when_the_session_stopped_in_serve(sc, tmp_path):
+    """The hard stop or a stuck serve leaves no final record: the eval
+    part's record still carries eval's exit code, so item 7 can hit and only
+    item 8 misses."""
+    ev = record(sc)
+    del ev["parts"]["serve"]
+    d = tmp_path / "k" / "out"
+    d.mkdir(parents=True)
+    (d / "train.result.json").write_text(json.dumps(record(sc, parts={})))
+    (d / "eval.result.json").write_text(json.dumps(ev))
+    r = sc.score(sc.load(tmp_path / "k"), PIN)
+    assert r["status"] == "VALID"
+    assert r["items"]["eval_strict"]["hit"]
+    assert not r["items"]["ran_as_planned"]["hit"]
+    assert r["items"]["ran_as_planned"]["value"]["serve"] is None
