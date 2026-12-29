@@ -152,6 +152,21 @@ def test_bands_are_closed_and_each_item_reads_its_own_field(sc):
     assert not r["verdict"]["hit"] and r["diff"]["hit"]
 
 
+def test_every_bound_is_inclusive(sc):
+    res = record(sc, first_verdict_min=sc.M1_MAX_MIN)
+    res["summary"]["diff"] = sc.DIFF_BAND[0]
+    res["summary"]["constrained"]["constrained_alone"]["diff"] = (
+        sc.CONSTRAINED_ALONE_BAND[0]
+    )
+    res["parts"]["train"]["t_end_min"] = sc.M1B_MAX_MIN
+    r = sc.score(res)["items"]
+    assert all(r[k]["hit"] for k in ("diff", "constrained_alone", "m1", "m1b"))
+    res["summary"]["constrained"]["constrained_alone"]["diff"] = (
+        sc.CONSTRAINED_ALONE_BAND[1]
+    )
+    assert sc.score(res)["items"]["constrained_alone"]["hit"]
+
+
 def test_the_three_outcomes(sc):
     c = record(sc)["summary"]["constrained"]
     assert sc.outcome(c) == sc.TRAINING_WINS
