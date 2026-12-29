@@ -172,8 +172,9 @@ T4. Kaggle refused the first push (the account's limit of two GPU sessions
 was in use), so it was pushed at 20:03:47Z, waited in the queue, started
 between two status polls at 20:34Z and 20:39Z, and ran 34 minutes. The
 kernel log ends at 2,043 s (about 0.57 GPU hours; 1.5 h allocated, about
-0.79 h used by both sessions). The record is
-`results/json_t4_scored.json`; the pinned scorer's output is
+0.78 h used by both sessions). The record is
+`results/json_t4_scored.json`, the kernel log
+`results/json_t4_scored.log`, and the pinned scorer's output
 `results/json_t4_scored.score.json`.
 
 **The scorer: VALID, 7 of 8 items hit.**
@@ -199,7 +200,7 @@ prediction did not expect the gain to go this high.
 to the tuned model: both tuned rows solve the same share.
 
 **The parts:** install 153 s (ended at 2.6 min), check 33 s (GO at 3.1
-min: pass@1 0.16, pass@8 0.55, learnable groups 1.0, no probe above 0.012),
+min: pass@1 0.16, pass@8 0.55, learnable groups 1.0, highest probe 0.012),
 train 1,791 s (the 30-minute budget ran out at 163 steps), eval 50 s, serve
 8 s; 33.9 min in all. Median step 8.7 s (31 s at the first step). Peak
 memory 10.7 GB on the training card, 3.1 GB on the rollout card.
@@ -207,14 +208,15 @@ memory 10.7 GB on the training card, 3.1 GB on the rollout card.
 ### Post hoc: when training stopped teaching (not predicted, not scored)
 
 Read from the training steps after the run, for choosing the next run's
-step budget. Each step samples 32 prompts x 8.
+step budget. Each step samples 32 prompts x 8. Ranges are rounded
+outward, so each contains every step's value.
 
 | Steps  | Training accuracy, median (range) | Groups with a learning signal, of 32, median (range) |
 | ------ | --------------------------------- | ---------------------------------------------------- |
-| 0-19   | 0.59 (0.18 to 0.80)               | 19 (11 to 32)                                        |
+| 0-19   | 0.59 (0.17 to 0.81)               | 19 (11 to 32)                                        |
 | 20-39  | 0.85 (0.76 to 0.95)               | 10 (3 to 16)                                         |
-| 40-79  | 0.94 (0.81 to 0.99)               | 3 (0 to 7)                                           |
-| 80-162 | 0.99 (0.90 to 1.00)               | 2 (0 to 7)                                           |
+| 40-79  | 0.94 (0.80 to 0.99)               | 3 (0 to 7)                                           |
+| 80-162 | 0.99 (0.89 to 1.00)               | 2 (0 to 7)                                           |
 
 GRPO learns nothing from a group whose eight samples all score the same.
 From step 40 on, a median of 2 or 3 of the 32 groups had anything to teach,
