@@ -11,7 +11,8 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
-        exclude: ^src/rlsmith/_vendor/
+        # results/ holds kernel records byte for byte as Kaggle wrote them
+        exclude: ^(src/rlsmith/_vendor/|results/)
       - id: trailing-whitespace
-        exclude: ^src/rlsmith/_vendor/
+        exclude: ^(src/rlsmith/_vendor/|results/)
       - id: detect-private-key
