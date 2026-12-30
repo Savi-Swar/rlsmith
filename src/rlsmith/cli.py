@@ -100,7 +100,7 @@ def cmd_eval(args) -> int:
     tuned model from the run's model/ directory, on the recorded held-out
     items. A row matches when every item is solved or not as the training
     run recorded it."""
-    from rlsmith import engine, evaluate
+    from rlsmith import engine, evaluate, runconfig
     from rlsmith.task import load_task, renderer
 
     run = Path(args.run)
@@ -115,7 +115,7 @@ def cmd_eval(args) -> int:
     out.unlink(missing_ok=True)
     recs = {}
     for name, model in (("base", cfg["model"]), ("tuned", str(run / "model"))):
-        m = engine.load(model, plan, int(cfg["args"]["seed"]), policy=False)
+        m = engine.load(model, plan, runconfig.train_args(cfg)["seed"], policy=False)
         wanted = set(want)
         held = [
             i for i in task.items("heldout", renderer(m.tokenizer)) if i.key in wanted

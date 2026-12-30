@@ -97,6 +97,8 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
         steps=a.steps,
         grad_checkpointing=a.model != engine.TINY,
     )
+    from rlsmith import runconfig  # imports this module
+
     (out / "config.json").write_text(
         json.dumps(
             {
@@ -106,7 +108,7 @@ def train(task: Task, a: TrainArgs, log=print) -> dict:
                 "model": a.model,
                 "model_revision": m.revision,
                 "devices": {"train": plan.train, "roll": plan.roll, "kind": plan.kind},
-                "args": {k: str(v) for k, v in asdict(a).items()},
+                "args": runconfig.config_args(a),
                 "cfg": asdict(cfg),
                 "train_items": len(train_items),
                 "heldout_items": len(held),

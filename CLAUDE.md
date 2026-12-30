@@ -71,6 +71,13 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
   tests/test_code_reward.py pins what the harness stops and the known
   limits (examples, not a complete list); if a limit test fails, the
   harness got stronger: rewrite the README's limit.
+- **Read a run's arguments with `runconfig.train_args(cfg)`**, never
+  `cfg["args"][...]` directly. Records before 0.1 (every committed Kaggle
+  record so far) wrote them as text (`"seed": "0"`). A scorer that compared
+  that with a number voided the three-seed session (docs/json_seeds_t4.md).
+- **A new scorer in `bench/` goes into tests/test_scorers_on_real_records.py
+  before its pin**, with a real committed record. Its synthetic test record
+  must match that record's paths and JSON types.
 - **A held-out item is solved when its metric is >= 1.** The verdict is on
   the share solved; partial metric credit is recorded but doesn't count.
 - **JSON rewards are strict by default.** Fences or prose around the JSON
