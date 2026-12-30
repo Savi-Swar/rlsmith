@@ -118,3 +118,7 @@ The bands, items and scorer are unchanged.
 - Expected time: the rehearsal's base evaluation took 24 s, not 23 s
   (23.44 s, a cost, up). 4.4 times 24 s is about 106 s, inside "about
   100 s" at the precision this doc plans to; the step band is unchanged.
+- Item 2's "at most 120 minutes" is SPEC M2's "2 GPU-h" counted as Kaggle
+  quota hours: one hour of a two-T4 session uses one hour of quota, so it
+  is 120 session minutes, not 2 GPUs times 60 minutes. With the session's
+  61-minute stop, item 2's time limit can't be what misses.

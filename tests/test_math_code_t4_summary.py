@@ -599,3 +599,24 @@ def test_the_addenda_round_the_rehearsal_figures_against_rlsmith():
     assert f"fastest rehearsal step took {fast} s" in ac
     for a in (am, ac):
         assert "The bands, items and scorer are unchanged." in a
+
+
+def test_math_item_6_misses_on_any_flag():
+    """Verifier 1: not only length drift."""
+    sc = scorer("math")
+    for flag in ("truncation", "reward-metric gap", "train-heldout gap", "collapse"):
+        assert hits(sc, record("math", flags=[flag]))["no_flags"] is False, flag
+
+
+def test_code_item_5_hits_with_length_drift_among_other_flags():
+    """Verifier 1: the drift flag beside another still hits."""
+    sc = scorer("code")
+    for flags in (["length drift", "truncation"], ["collapse", "length drift"]):
+        assert hits(sc, record("code", flags=flags))["length_drift"] is True, flags
+
+
+def test_math_addendum_says_item_2_counts_quota_hours():
+    a = doc("math").split("## Addendum (2026-12-30)")[1]
+    assert "120 session minutes, not 2 GPUs times 60 minutes" in a
+    k = load_module("kaggle_json_hours", ROOT / "scripts" / "kaggle_json.py")
+    assert (k.SETTINGS["math"]["session_s"] + 60) / 60 == 61
