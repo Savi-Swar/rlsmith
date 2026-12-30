@@ -67,12 +67,15 @@ def test_an_unknown_direction_is_refused(m):
         # flatters, is caught
         ("gains +0.716, +0.696 and", "gains +0.717, +0.696 and"),
         ("went from 0.244 to", "went from 0.243 to"),  # the baseline rounded down
-        ("| 30 min training, 34 min in all |", "| 30 min training, 33 min in all |"),
+        ("| 30 min training, 35 min in all |", "| 30 min training, 34 min in all |"),
         ("each lower end +0.643 or above", "each lower end +0.644 or above"),
         ("decoding solved 0.437, +0.194 over", "decoding solved 0.437, +0.193 over"),
         ("  was 0.93 and a median", "  was 0.94 and a median"),
         ("| +0.716 (+0.666 to +0.770)", "| +0.716 (+0.667 to +0.770)"),
         ("| +0.696 to +0.717, each", "| +0.696 to +0.716, each"),  # range top down
+        ("1.73x faster, which made", "1.74x faster, which made"),  # a speed-up
+        ("**1.86x Hugging", "**1.87x Hugging"),
+        ("80 steps each, 60 min in all", "80 steps each, 59 min in all"),
     ],
 )
 def test_a_flattering_or_changed_number_is_caught(m, old, new):
@@ -136,4 +139,15 @@ def test_every_result_entry_recomputes_from_committed_files(m):
     for e in m.manifest()["n"]:
         if e.get("kind") == "definition":
             continue
-        assert "J(" in e["expr"] or "SC(" in e["expr"], e
+        assert any(f in e["expr"] for f in ("J(", "SC(", "L(")), e
+
+
+def test_blockquotes_and_speedups_are_read(m):
+    text = "> line one ends\n> with 1.73x and 0.244 here\n"
+    assert [t for _, t in m.tokens(m.prose(text))] == ["1.73x", "0.244"]
+    assert "ends with 1.73x" in m.prose(text)
+
+
+def test_log_times_come_from_the_kernel_log(m):
+    assert abs(m.L("json_t4_scored") - 2042.6) < 0.1  # docs/json_t4.md
+    assert m.directed(m.L("json_t4_scored") / 60, "d", "up") == "35"

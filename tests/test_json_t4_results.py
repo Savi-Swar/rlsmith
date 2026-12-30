@@ -204,7 +204,7 @@ def readme_derived() -> dict:
         "vs_ci": iv(vs["ci95"]),
         "m1": rd(r["first_verdict_min"], ".1f", "up"),
         "m1b_whole": rd(r["parts"]["train"]["t_end_min"], "d", "up"),
-        "total_whole": rd(r["total_min"], "d", "up"),
+        "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
         "acc40": rd(statistics.median(r["steps"]["accuracy"][40:80]), ".2f", "down"),
     }
 
@@ -221,7 +221,7 @@ def outcome_section() -> str:
 def readme_block() -> str:
     t = README.read_text()
     return t[
-        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve**")
+        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve")
     ]
 
 

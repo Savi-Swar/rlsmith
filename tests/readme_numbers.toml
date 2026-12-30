@@ -11,7 +11,7 @@
 # -- Status line ---------------------------------------------------------------
 
 [[n]]
-near = "held-out accuracy went from 0.244 to"
+near = "Held-out accuracy went from 0.244 to"
 text = "0.244"
 # the base model, a baseline: rounds in its own favour (up); the same in both sessions
 expr = "J('json_seeds')['seeds']['0']['summary']['base']"
@@ -152,8 +152,8 @@ exact = true
 [[n]]
 near = "| 80 steps each, 60 min in all |"
 text = "60"
-# a cost: up
-expr = "J('json_seeds')['total_min']"
+# a cost, up: the kernel log's end, the session's GPU time
+expr = "L('json_seeds') / 60"
 fmt = "d"
 round = "up"
 
@@ -198,16 +198,17 @@ fmt = "+.3f"
 round = "up"
 
 [[n]]
-near = "| 30 min training, 34 min in all |"
+near = "| 30 min training, 35 min in all |"
 text = "30"
 # the training budget the run was given
 expr = "float(J('json_t4_scored')['config']['args']['minutes'])"
 exact = true
 
 [[n]]
-near = "| 30 min training, 34 min in all |"
-text = "34"
-expr = "J('json_t4_scored')['total_min']"
+near = "| 30 min training, 35 min in all |"
+text = "35"
+# a cost, up: the kernel log's end (2,042.6 s), the session's GPU time
+expr = "L('json_t4_scored') / 60"
 fmt = "d"
 round = "up"
 
@@ -451,11 +452,6 @@ exact = true
 # -- Comparison and pointers ---------------------------------------------------
 
 [[n]]
-near = "| Model scale | 0.5-1.5B |"
-kind = "definition"
-reason = "model sizes in a comparison table"
-
-[[n]]
 near = "re-read on 2026-12-24"
 kind = "definition"
 reason = "a date"
@@ -464,3 +460,60 @@ reason = "a date"
 near = "section 7 has the long version"
 kind = "definition"
 reason = "a section number"
+
+# -- Scope words, hardware and inherited figures -------------------------------
+
+[[n]]
+near = "On Kaggle's free 2x T4 the json example ran in two sessions"
+kind = "definition"
+reason = "hardware name (two T4 GPUs)"
+
+[[n]]
+near = "run of itself on Kaggle's free 2x T4 (Qwen2.5-0.5B-Instruct)"
+kind = "definition"
+reason = "hardware name"
+
+[[n]]
+near = "at commit 4db1d7e** (Kaggle 2x T4,"
+kind = "definition"
+reason = "hardware name"
+
+[[n]]
+near = "Two GPUs (Kaggle 2x T4) is the path"
+kind = "definition"
+reason = "hardware name"
+
+[[n]]
+near = "request in the 1-seed Kaggle session"
+kind = "definition"
+reason = "the session's name"
+
+[[n]]
+near = "wrote as text before PR 8,"
+kind = "definition"
+reason = "a pull request number"
+
+[[n]]
+near = "ran at **1.86x Hugging Face"
+text = "1.86x"
+# a speed-up of ours: down. nanoserve results/rl_s1_t4/summary.json at 1eed8817, copied byte for byte
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['bench']['ratio_median']"
+fmt = ".2f"
+suffix = "x"
+round = "down"
+
+[[n]]
+near = "the rollout ran 1.73x faster"
+text = "1.73x"
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['inloop']['rollout_ratio']"
+fmt = ".2f"
+suffix = "x"
+round = "down"
+
+[[n]]
+near = "**GRPO steps 1.34x faster**"
+text = "1.34x"
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['inloop']['step_ratio']"
+fmt = ".2f"
+suffix = "x"
+round = "down"

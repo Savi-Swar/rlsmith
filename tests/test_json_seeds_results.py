@@ -159,7 +159,7 @@ def readme_derived() -> dict:
         "gains": [rd(x, "+.3f", "down") for x in diffs],
         "mean": rd(statistics.fmean(diffs), "+.3f", "down"),
         "base_up": rd(r["seeds"]["0"]["summary"]["base"], ".3f", "up"),
-        "total_whole": rd(r["total_min"], "d", "up"),
+        "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
     }
 
 
@@ -372,14 +372,17 @@ def test_the_readme_lead_in_marks_the_three_seed_prediction_void():
 def test_the_readme_status_line_quotes_the_record():
     d = readme_derived()
     t = flat(README.read_text())
-    status = t[t.index("> Status:") : t.index("## ")]
+    status = t[t.index("> Status:") : t.index("## ")].replace(" > ", " ")
     base = d["base_up"]
     s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
     assert record()["seeds"]["0"]["summary"]["base"] == s2["base"]  # one base
     assert (
-        f"held-out accuracy went from {base} to between {d['tuned_lo']} and "
+        f"Held-out accuracy went from {base} to between {d['tuned_lo']} and "
         f"{d['tuned_hi']}." in status
     ), status
-    assert "one seed and then three" in status
+    assert (
+        "one seed through the whole path (train, eval, serve), then three seeds "
+        "through train and eval" in status
+    )
     # the 1-seed run's tuned share falls inside the quoted range too
     assert float(d["tuned_lo"]) <= s2["tuned"] <= float(d["tuned_hi"])

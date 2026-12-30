@@ -2,8 +2,9 @@
 
 **Can reinforcement learning make a small open model better at _your_
 task?** rlsmith answers that before you spend GPU hours on it. Then it runs
-the training on a free GPU, proves the gain on held-out data against the
-base model, and serves the result behind an OpenAI-compatible endpoint.
+the training on a free GPU, tests the gain against the base model on
+held-out data (a paired bootstrap interval on one held-out split), and
+serves the result behind an OpenAI-compatible endpoint.
 
 ```bash
 pip install git+https://github.com/Savi-Swar/rlsmith   # PyPI release pending
@@ -15,9 +16,11 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 ```
 
 > Status: **pre-release (v0.1 in progress).** The product path runs end to
-> end on CPU with a tiny model and is tested in CI. On Kaggle's free 2x T4
-> the json example ran end to end in two sessions, one seed and then three:
-> held-out accuracy went from 0.244 to between 0.940 and 0.960. The math
+> end on CPU with a tiny model and is tested in CI, except `rlsmith serve`,
+> which has no test. On Kaggle's free 2x T4 the json example ran in two
+> sessions: one seed through the whole path (train, eval, serve), then
+> three seeds through train and eval. Held-out accuracy went from 0.244 to
+> between 0.940 and 0.960. The math
 > and code examples have not run on a model yet.
 
 ## The problem
@@ -73,7 +76,10 @@ loop well. They leave you to find out three things on your own:
    fp16 on a T4.
 5. **`rlsmith serve` / `rlsmith export`:**
    - `serve` puts the tuned model behind `/v1/completions` and
-     `/v1/chat/completions` on the same engine the rollouts used.
+     `/v1/chat/completions` on the same engine the rollouts used. It is
+     untested in CI: its only check is one `/v1/chat/completions` request
+     in the 1-seed Kaggle session, and nothing has called
+     `/v1/completions`.
    - `export` writes Hugging Face safetensors in the rollout engine's
      precision (fp16 on a GPU).
 
@@ -125,7 +131,7 @@ nearest, can differ in the last digit.
 | Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict                              | GPU time                       |
 | ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
 | json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
-| json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 34 min in all |
+| json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 35 min in all |
 | math          | not run yet     |                |                                                  |                                      |                                |
 | code          | not run yet     |                |                                                  |                                      |                                |
 
@@ -138,7 +144,7 @@ nearest, can differ in the last digit.
   is met on every seed as a measurement; the frozen prediction that said so
   is void.
 - **The frozen prediction is void.** Its scorer compared each run's seed,
-  which `rlsmith train` writes as text, with a number, so it voids every
+  which `rlsmith train` wrote as text before PR 8, with a number, so it voids every
   real record. Rescored post hoc with only that read fixed, all 8 items
   hit; that rescore is not a prediction result.
 - The base model repeated exactly: 73 of 300 plain and 131 of 300 under
@@ -171,11 +177,14 @@ nearest, can differ in the last digit.
 - Reproduce with `scripts/kaggle_prepare.sh scored
   736947fe8294db7267a1744ed626aef494434151 1` (docs/json_t4.md).
 
-**Inherited, measured in nanoserve** (Kaggle 2x T4, Qwen2.5-0.5B): the
-rollout engine ran at **1.86x Hugging Face `generate`'s throughput in the
-rollout bench** (round median). Inside a GRPO loop the rollout ran 1.74x
-faster, which made **GRPO steps 1.34x faster**. The weight sync is in
-place. See
+**Inherited, measured in nanoserve at commit 4db1d7e** (Kaggle 2x T4,
+Qwen2.5-0.5B base on GSM8K; record copied to
+[results/inherited/](results/inherited/nanoserve_rl_s1_t4_summary.json)):
+the rollout engine ran at **1.86x Hugging Face `generate`'s throughput in
+the rollout bench** (round median). Inside a GRPO loop the rollout ran
+1.73x faster, which made **GRPO steps 1.34x faster**. The weight sync is in
+place. None of this was re-measured on the nanoserve code rlsmith vendors
+(f6e6c13), whose rollout, trainer and engine files have changed since. See
 [nanoserve docs/rl_s1_t4.md](https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md).
 rlsmith has not been measured against vLLM-backed rollouts.
 
@@ -187,7 +196,7 @@ rlsmith has not been measured against vLLM-backed rollouts.
 | Held-out verdict vs base, with CI | every run | DIY | DIY           | DIY           |
 | Reward-hacking flags              | yes       | no  | docs          | no            |
 | Serve the result (OpenAI API)     | yes       | no (its vLLM server is for training rollouts) | Unsloth Studio (GGUF models) | vLLM          |
-| Model scale                       | 0.5-1.5B  | any | 1.5B-20B in its RL guide (LoRA / QLoRA) | agents (LoRA) |
+| Model scale                       | 0.5B      | any | 1.5B-20B in its RL guide (LoRA / QLoRA) | agents (LoRA) |
 
 The TRL and Unsloth cells for serving and scale were re-read on 2026-12-24
 against [TRL's vLLM integration](https://huggingface.co/docs/trl/main/en/vllm_integration),
@@ -223,7 +232,8 @@ Unsloth also supports full fine-tuning outside its RL guide.
   development setting and installs CPU-only torch on Linux.
 - **Single-turn tasks only.**
 - **The code reward is not a security sandbox.** Model-written code runs in
-  a subprocess with a timeout, CPU and memory limits, an empty environment
+  a subprocess with a timeout, a CPU limit, a memory limit (Linux only),
+  an empty environment
   and a temp directory, but with your user's permissions and network. Use a
   disposable notebook or container.
 - **The code reward is not forgery-proof.** The model's code and the unit

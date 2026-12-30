@@ -52,13 +52,15 @@ portfolio is already known for: systems that check their own work.
      **IMPROVED**, **NO CLEAR CHANGE** or **WORSE** by a rule fixed before
      training.
    - **Reward-hacking flags** are attached: the training reward rose but
-     the held-out score didn't; completion length drifted; the reward and
-     the held-out metric disagree; completions collapse to one answer.
+     the held-out score didn't; completion length drifted; completions hit
+     the token limit (truncation); the reward and the held-out metric
+     disagree; completions collapse to one answer.
 3. **One command, free hardware.** `rlsmith train task.py` runs on Kaggle's
    free 2x T4 or one consumer CUDA card. It uses nanoserve's paged engine for
    rollouts. nanoserve measured it at 1.86x Hugging Face `generate` in its
-   rollout bench, and at 1.74x on rollouts and 1.34x on whole steps inside
-   a GRPO loop (nanoserve `docs/rl_s1_t4.md`), with a 0.29 s in-place weight
+   rollout bench, and at 1.73x on rollouts and 1.34x on whole steps inside
+   a GRPO loop (nanoserve `docs/rl_s1_t4.md`, at nanoserve 4db1d7e, not
+   re-measured on the vendored f6e6c13), with a 0.29 s in-place weight
    sync.
 4. **The model you get is the model you serve.** `rlsmith serve` puts the
    tuned weights behind `/v1/completions` and `/v1/chat/completions` on the
@@ -320,7 +322,7 @@ projects. Targets are in D-M-1.
 | M1b | **Time to first tuned model:** same notebook, through `train --minutes 30` and `report`                                                             | <= 45 min, verdict IMPROVED                                                                                                                                | same kernel                                                                                                 |
 | M2  | **Held-out gain over the base model**, paired 95% interval, per example                                                                             | json: lower end > 0 and point gain >= +15 points exact-record; math: lower end > 0 within 2 GPU-h; code: point gain >= +3 points (reported whatever it is) | `rlsmith eval` on the frozen held-out split; 3 seeds for the README row                                     |
 | M3  | **Install-to-result success rate in clean environments**                                                                                            | 100% of the matrix: ubuntu CPU smoke (CI, every push), macOS CPU smoke (CI), Kaggle 2x T4 (per release), one-GPU path (per release, once built)            | `rlsmith init --example json && rlsmith train --smoke` in a fresh venv / kernel; pass = exit 0 and a report |
-| M4  | **Rollout and step speed vs TRL's default** (`trl grpo`, HF generate) on the same task, model and batch                                             | rollout >= 1.5x, step >= 1.2x (nanoserve measured 1.74x and 1.34x in the loop)                                                                                         | A B B A interleaved, same session                                                                           |
+| M4  | **Rollout and step speed vs TRL's default** (`trl grpo`, HF generate) on the same task, model and batch                                             | rollout >= 1.5x, step >= 1.2x (nanoserve measured 1.73x and 1.34x in the loop)                                                                                         | A B B A interleaved, same session                                                                           |
 | M5  | **Gain per GPU-hour vs TRL** at an equal budget on the json task                                                                                    | report; no target                                                                                                                                          | same seeds, same eval                                                                                       |
 | M6  | **Users (a bonus, not a goal):** PyPI downloads (pypistats), GitHub stars, issues and PRs from people other than Savi                               | tracked monthly in `docs/usage.md`, no target                                                                                                              | public counters                                                                                             |
 
@@ -332,7 +334,7 @@ so with the numbers.
 |                                                 | rlsmith                               | TRL (`GRPOTrainer`, `trl grpo` CLI) | Unsloth                   | OpenPipe ART                     | verl / OpenRLHF          | Hosted RFT (Tinker, OpenAI RFT) |
 | ----------------------------------------------- | ------------------------------------- | ----------------------------------- | ------------------------- | -------------------------------- | ------------------------ | ------------------------------- |
 | Shape                                           | CLI + small library                   | library + CLI                       | library + notebooks       | client/server library            | cluster frameworks (Ray) | paid API                        |
-| Target scale                                    | 0.5-1.5B, one or two free GPUs        | any                                 | 1.5B-20B in its RL guide, LoRA / QLoRA, one GPU | agents, LoRA + vLLM              | multi-GPU, multi-node    | any (their GPUs)                |
+| Target scale                                    | 0.5B run (1.5B unmeasured), 1-2 GPUs  | any                                 | 1.5B-20B in its RL guide, LoRA / QLoRA, one GPU | agents, LoRA + vLLM              | multi-GPU, multi-node    | any (their GPUs)                |
 | Rollout engine                                  | nanoserve (own engine, in-place sync) | HF generate or vLLM                 | vLLM (fast inference)     | vLLM                             | vLLM / SGLang            | n/a                             |
 | "Will RL work on this task?" preflight          | **yes**                               | no                                  | no                        | no                               | no                       | no                              |
 | Held-out eval vs base with interval and verdict | **built in, every run**               | write your own                      | write your own            | write your own                   | scripts                  | partial                         |
@@ -368,8 +370,10 @@ not imply more.
 - **Models:**
   - v0.1 supports what nanoserve's engine and weight sync support:
     Qwen2/Qwen2.5-architecture causal LMs.
-  - Tested end to end on Qwen2.5-0.5B and 0.5B-Instruct. 1.5B is expected
-    to fit two T4s in full fine-tuning, but that is unmeasured.
+  - Run end to end on Qwen2.5-0.5B-Instruct (the json example, Kaggle
+    2x T4). The base Qwen2.5-0.5B (the math example) has not run in
+    rlsmith yet. 1.5B is expected to fit two T4s in full fine-tuning, but
+    that is unmeasured.
   - Llama-architecture support is a v0.2 item.
 - **Full fine-tuning only:**
   - nanoserve's weight sync refuses LoRA engines today. LoRA with a
@@ -462,7 +466,7 @@ tests/            unit tests (CPU), vendor-integrity test, CPU smoke on a tiny m
 9. The one-GPU path.
 10. v0.1 on PyPI, only after Savi's OK.
 
-## 11. Build status (updated 2026-12-24)
+## 11. Build status (updated 2026-12-30)
 
 This spec is the target. What exists today:
 
@@ -479,6 +483,11 @@ This spec is the target. What exists today:
 **Checked once on CPU with the real Qwen2.5-0.5B-Instruct:** `check` on the
 json example, base against constrained decoding on 12 held-out items, and
 the saved model behind `serve`.
+
+**Run on Kaggle's 2x T4 (json example, Qwen2.5-0.5B-Instruct):** an
+unscored rehearsal and a 1-seed scored session through the whole path,
+serve included (docs/json_t4.md), and a 3-seed session through train and
+eval (docs/json_seeds_t4.md).
 
 **Not built yet:**
 

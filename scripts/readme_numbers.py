@@ -8,7 +8,9 @@ entry covers the numbers inside that phrase, one of two ways:
 - A **result** entry gives `text` (the number as printed), `expr` (Python
   over the committed results: J("name") loads results/name.json, and SC("name")
   imports bench/name.py) and `fmt`. It also gives either `round = "down"` or
-  `"up"`, or `exact = true` for a count the text states as is.
+  `"up"`, or `exact = true` for a count the text states as is. `suffix`
+  ("x") follows the formatted value. L("name") is the end time, in
+  seconds, of the kernel log results/name.log.
 - A **definition** entry (`kind = "definition"`) covers every number in
   `near` and gives a `reason`. These are settings, targets, labels, list
   numbers, dates and names, not results.
@@ -44,14 +46,21 @@ MANIFEST = ROOT / "tests" / "readme_numbers.toml"
 RESULTS = ROOT / "results"
 
 # a number: optional sign, thousands groups, decimals, an optional percent
+# or "x" (a speed-up: 1.86x)
 NUM = re.compile(
-    r"(?<![\w.@:/+-])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![\w.]?\w)"
+    r"(?<![\w.@:/+-])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|x)?(?![\w.]?\w)"
 )
 
 
 @cache
 def J(name: str):  # noqa: N802 (the manifest's name for it)
     return json.loads((RESULTS / f"{name}.json").read_text())
+
+
+@cache
+def L(name: str) -> float:  # noqa: N802
+    """Seconds at the end of results/name.log, a Kaggle kernel log."""
+    return json.loads((RESULTS / f"{name}.log").read_text())[-1]["time"]
 
 
 @cache
@@ -94,6 +103,7 @@ def prose(text: str) -> str:
     text = re.sub(r"```.*?```", blank, text, flags=re.S)
     text = re.sub(r"`[^`]*`", blank, text)  # a span may wrap a line
     text = re.sub(r"\]\([^)]*\)", blank, text)
+    text = re.sub(r"(?m)^>", " ", text)  # blockquote markers
     return flat(text)
 
 
@@ -106,14 +116,15 @@ def manifest() -> dict:
 
 
 def evaluate(entry: dict) -> str:
-    names = {"J": J, "SC": SC, "median": statistics.median}
+    names = {"J": J, "L": L, "SC": SC, "median": statistics.median}
     names |= {f.__name__: f for f in (len, max, min, sum, round, float, int)}
     value = eval(entry["expr"], names)  # noqa: S307
     if entry.get("exact"):
         if float(value) != int(value):
             raise ValueError(f"{entry['text']!r}: exact entry gives {value!r}")
         return format(int(value), entry.get("fmt", "d"))
-    return directed(value, entry["fmt"], entry.get("round", "?"))
+    shown = directed(value, entry["fmt"], entry.get("round", "?"))
+    return shown + entry.get("suffix", "")
 
 
 def check_numbers(readme: str, m: dict) -> list[str]:
