@@ -1,0 +1,9 @@
+{
+  "file": "nanoserve_rl_s1_t4_summary.json",
+  "repo": "https://github.com/Savi-Swar/nanoserve",
+  "path": "results/rl_s1_t4/summary.json",
+  "copied_from_commit": "1eed88179c5599b892e086900191a4f898ceb17a",
+  "measured_at_commit": "4db1d7e04078aa800449ba68d19cfaaacd082ad9",
+  "sha256": "7e12bcfe79ad3414491131a2b2b57221af061c2da939f68b11e7ea1bb9102201",
+  "note": "a byte copy; the session ran nanoserve at measured_at_commit, and its summary was committed later"
+}

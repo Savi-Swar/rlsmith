@@ -121,3 +121,14 @@ The bands, items and scorer are unchanged.
   (0.4466, ours, down).
 - Item 6's reason: the fastest rehearsal step took 55.7 s, not 55.6 s
   (55.62 s, a cost, up).
+
+## Addendum (2026-12-30): where the reward's rise starts, rounded against rlsmith
+
+The addendum above rounded the training reward's starting point down. Under
+the rule, where a rise starts rounds up: a lower start makes the rise look
+larger.
+
+- Item 1's reason: training reward rose from 0.323, not 0.322 (0.3221,
+  where the rise starts, up).
+
+The bands, items and scorer are unchanged.

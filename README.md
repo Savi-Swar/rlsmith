@@ -124,17 +124,18 @@ Each row comes from a run of `rlsmith` itself on Kaggle's free 2x T4
 (Qwen2.5-0.5B-Instruct), with a prediction frozen before the run (the
 3-seed prediction is void: its scorer had a bug, below). The numbers are the
 share of held-out items solved (every field right), greedy decoding. Every
-number here is rounded against rlsmith: gains and our accuracies down,
-times and the top of a range up, and a baseline (the base model,
-constrained decoding) in its own favour, so the docs' figures, rounded to
-nearest, can differ in the last digit.
+number here is rounded against rlsmith: gains and our accuracies down
+(both ends of a span of them), times up, an interval's ends outward, and a
+baseline (the base model, constrained decoding) in its own favour. The
+docs' older sections rounded to nearest; their addenda restate each figure
+that differs.
 
-| Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict                              | GPU time                       |
+| Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict                              | Session time (2 GPUs)          |
 | ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
-| json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
+| json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.716, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
 | json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 35 min in all |
-| math          | rehearsal only  |                |                                                  |                                      |                                |
-| code          | rehearsal only  |                |                                                  |                                      |                                |
+| math          | unscored rehearsal only (below) |                |                                                  |                                      |                                |
+| code          | unscored rehearsal only (below) |                |                                                  |                                      |                                |
 
 **Three seeds** ([docs/json_seeds_t4.md](docs/json_seeds_t4.md), record in
 [results/json_seeds.json](results/json_seeds.json)):
@@ -168,19 +169,38 @@ nearest, can differ in the last digit.
 - **The prediction scored 7 of 8.** The miss: the gain, +0.716, was above
   the frozen band of +0.30 to +0.70. That band was placed from a 100-item
   rehearsal that trained for 8 minutes.
-- **Time:** from `pip install` to the preflight's GO, 3.1 minutes (SPEC.md
-  target: 10). To the end of training, 33 minutes.
+- **Time:** from `pip install` to the preflight's GO, 3.1 minutes here and
+  3.0 in the three-seed session (its doc gives 3.1, counted from the
+  kernel's start). SPEC.md's target is 10 minutes as a median
+  of three clean kernels; these are two runs. To the end of training, 33
+  minutes.
 - **Repeatable:** `rlsmith eval --strict` re-scored the saved fp16 model and
   matched the run on every item, plain and constrained.
 - **Post hoc (not predicted):** in steps 40 to 79, median training accuracy
   was 0.93 and a median of 3 of the 32 prompt groups still had a learning
-  signal. A shorter budget may do as well; that is untested.
+  signal. The three-seed session then trained 80 steps per seed and
+  reached 0.940 to 0.960, against 0.960 at 163 steps here. That is another
+  session at another commit, so it suggests a shorter budget does about as
+  well; it is not a controlled comparison.
 - Reproduce with `scripts/kaggle_prepare.sh scored
   736947fe8294db7267a1744ed626aef494434151 1` (docs/json_t4.md).
 
+**Math and code: one unscored rehearsal**
+([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md), record in
+[results/mathcode_rehearsal.json](results/mathcode_rehearsal.json)). No
+prediction was frozen for it, so it is not a scored result.
+
+- Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300
+  held-out problems.
+- Code showed no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps,
+  on 257 problems. Its length-drift flag fired: the tuned model's answers
+  got much shorter.
+
 **Inherited, measured in nanoserve at commit 4db1d7e** (Kaggle 2x T4,
 Qwen2.5-0.5B base on GSM8K; record copied to
-[results/inherited/](results/inherited/nanoserve_rl_s1_t4_summary.json)):
+[results/inherited/](results/inherited/nanoserve_rl_s1_t4_summary.json),
+with the nanoserve commit and path it was copied from, and its hash, in
+[SOURCE.json](results/inherited/SOURCE.json)):
 the rollout engine ran at **1.86x Hugging Face `generate`'s throughput in
 the rollout bench** (round median). Inside a GRPO loop the rollout ran
 1.73x faster, which made **GRPO steps 1.34x faster**. The weight sync is in
@@ -193,9 +213,9 @@ rlsmith has not been measured against vLLM-backed rollouts.
 
 |                                   | rlsmith   | TRL | Unsloth       | OpenPipe ART  |
 | --------------------------------- | --------- | --- | ------------- | ------------- |
-| Preflight: will RL work here?     | yes       | no  | no            | no            |
-| Held-out verdict vs base, with CI | every run | DIY | DIY           | DIY           |
-| Reward-hacking flags              | yes       | no  | docs          | no            |
+| Preflight: will RL work here?     | yes       | not built in | not built in | not built in |
+| Held-out verdict vs base, with CI | every run | left to the user | left to the user | left to the user |
+| Reward-hacking flags              | yes       | logged metrics, no flags | a truncation warning, and docs | none found |
 | Serve the result (OpenAI API)     | yes       | no (its vLLM server is for training rollouts) | Unsloth Studio (GGUF models) | vLLM          |
 | Model scale                       | 0.5B      | any | 1.5B-20B in its RL guide (LoRA / QLoRA) | agents (LoRA) |
 
@@ -204,6 +224,29 @@ against [TRL's vLLM integration](https://huggingface.co/docs/trl/main/en/vllm_in
 [Unsloth's API page](https://unsloth.ai/docs/basics/api.md) and
 [Unsloth's RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md).
 Unsloth also supports full fine-tuning outside its RL guide.
+
+The first three rows say what each tool ships built in, as read in its docs
+on 2026-12-30. "Not built in" and "none found" mean nothing was found in
+the pages linked here; their source code was not searched, and each can be
+done by hand. What they do ship:
+
+- **TRL:** its [GRPO trainer page](https://huggingface.co/docs/trl/main/en/grpo_trainer)
+  lists logged metrics for completion length, the clipped ratio and the
+  share of samples with no reward spread. Its [callbacks page](https://huggingface.co/docs/trl/main/en/callbacks)
+  has one callback that scores outputs, and its [rewards page](https://huggingface.co/docs/trl/main/en/rewards)
+  has a repetition penalty, which it describes as aimed at a reward-hacking
+  strategy.
+- **Unsloth:** its [first-model tutorial](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/train-your-first-model-with-grpo.md)
+  asks its 12 held-out questions before and after training, in tutorial
+  code and as plain counts. Its [log guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/train-your-first-model-with-grpo/how-to-read-grpo-training-logs.md)
+  says it warns when more than 10% of answers are cut off. Its
+  [reward-hacking page](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/advanced-rl-documentation/rl-reward-hacking.md)
+  is advice with one code pattern. The [RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md) is the entry page.
+- **ART:** its [FAQ](https://art.openpipe.ai/getting-started/faq) says to
+  start from a task the base model completes at least 30% of the time, and
+  its [metrics page](https://art.openpipe.ai/features/tracking-metrics)
+  lists a validation reward. Its [README](https://github.com/OpenPipe/ART)
+  names none of the three rows.
 
 **Pick something else for:**
 
