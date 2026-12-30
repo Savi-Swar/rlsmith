@@ -1,0 +1,113 @@
+{
+ "task": "snips-slots",
+ "source": {
+  "repo": "sonos/nlu-benchmark",
+  "commit": "b86ac7f1577868c42158d0dec77db50956046696",
+  "licence": "CC0-1.0",
+  "sha256": {
+   "AddToPlaylist": "fee1b4645352e70ed8a40f1f87c3b53fc3bf75f8ebc82252a22b82c107e75b01",
+   "BookRestaurant": "7677e82cd6e9a8191f0a4502568c786278c984900b4796d3628e46f1abf73ef4",
+   "GetWeather": "86f414b2ad8a993134d85d16e25e5d337beae47cef993c0af2a5f440405c60f6",
+   "PlayMusic": "901ddbe9781d1fdb8196e789c543f80df3d29ca6e237da64947905adcc0312e4",
+   "RateBook": "bb43e4b74134300d5766f6b420d0357a63402987a225f6dc92c806c9c040ce04",
+   "SearchCreativeWork": "87b3432de48c71c205aa5238b41d9e3f2d70bdfcd0bea2427544fb9e4bd5e5bb",
+   "SearchScreeningEvent": "5447e9440c02e2fb08c3ae16b9f58a4d1332b4bc77fd34691402b02aa4399765"
+  }
+ },
+ "rows": {
+  "train": 13020,
+  "heldout": 700
+ },
+ "rows_sha256": {
+  "train": "156cc99c51bdb804b0479e55d412ebce3c14dd512afd9165f47a1f903c2c04f5",
+  "heldout": "aaf6a2c4edf6a967ae0941fd3a28b74566503da77f71f8581d897018be007a6c"
+ },
+ "source_rows": 13784,
+ "source_rows_by_intent": {
+  "AddToPlaylist": 1942,
+  "BookRestaurant": 1973,
+  "GetWeather": 2000,
+  "PlayMusic": 2000,
+  "RateBook": 1956,
+  "SearchCreativeWork": 1954,
+  "SearchScreeningEvent": 1959
+ },
+ "heldout_by_intent": {
+  "GetWeather": 104,
+  "SearchScreeningEvent": 107,
+  "BookRestaurant": 92,
+  "SearchCreativeWork": 107,
+  "AddToPlaylist": 124,
+  "RateBook": 80,
+  "PlayMusic": 86
+ },
+ "heldout_first_300_by_intent": {
+  "GetWeather": 44,
+  "SearchScreeningEvent": 46,
+  "BookRestaurant": 36,
+  "SearchCreativeWork": 43,
+  "AddToPlaylist": 59,
+  "RateBook": 33,
+  "PlayMusic": 39
+ },
+ "standard": {
+  "train": 13084,
+  "valid": 700,
+  "test": 700
+ },
+ "train_rows_dropped_for_heldout_text": 64,
+ "heldout_rows_whose_text_was_in_standard_train": 26,
+ "heldout_distinct_texts": 699,
+ "tag_labels_in_source": 72,
+ "tag_labels_in_standard_train": 72,
+ "slot_names": 39,
+ "intent_slot_pairs": 53,
+ "rows_repeating_a_slot": {
+  "source": 61,
+  "heldout": 0
+ },
+ "slots_per_row": {
+  "min": 1,
+  "max": 8
+ },
+ "words_per_row": {
+  "mean": 8.999854904236797,
+  "max": 35
+ },
+ "value_chars_max": 99,
+ "references_valid_and_scoring_one": 13784,
+ "references_the_constrained_decoder_cannot_produce": {
+  "source": 1,
+  "heldout": 0,
+  "ids": [
+   "PlayMusic-461"
+  ]
+ },
+ "rows_with_non_ascii_text": {
+  "source": 273,
+  "heldout": 13
+ },
+ "references_whose_projection_is_their_tags": {
+  "source": 13777,
+  "heldout": 699
+ },
+ "standard_metrics_of_the_references": {
+  "intent_accuracy": 1.0,
+  "slot_f1": 0.9994413407821229,
+  "frame_accuracy": 0.9985714285714286,
+  "exact_record": 1.0
+ },
+ "heldout_reference_chunks": 1790,
+ "heldout_rows_with_a_value_occurring_twice": 1,
+ "glossary_examples": 123,
+ "glossary_examples_that_are_training_values": 123,
+ "prompt_chars": 3520,
+ "tokens": {
+  "tokenizer": "Qwen/Qwen2.5-0.5B-Instruct",
+  "heldout_prompt_max": 940,
+  "heldout_prompt_mean": 917.8871428571429,
+  "reference_max": 126,
+  "reference_mean": 48.97446314567615,
+  "max_tokens": 200
+ }
+}
