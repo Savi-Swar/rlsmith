@@ -569,7 +569,7 @@ def check_eval(c: Checks, scratch: Path, log: dict, run: dict) -> None:
     out = log["stdout"]
     for r in again:
         was = recorded[r["name"]]
-        for f in ITEM_FIELDS:
+        for f in ITEM_FIELDS[1:]:  # the keys were checked against the split above
             off = [
                 i for i, (a, b) in enumerate(zip(was[f], r[f], strict=True)) if a != b
             ]
