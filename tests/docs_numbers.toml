@@ -349,7 +349,7 @@ n = [
   {near = "Mean gain +0.707;", text = "+0.707", expr = "fmean(DIFFS)", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.706"},
   {near = "largest minus smallest 0.020.", text = "0.020", expr = "max(DIFFS) - min(DIFFS)", fmt = ".3f", round = "nearest", against = "up"},
   {near = "exited 0 in 52.7 to 53.6 s", kind = "definition", covers = ["0"], reason = "an exit code"},
-  {near = "exited 0 in 52.7 to 53.6 s", text = "52.7", expr = "min(EVALS)", fmt = ".1f", round = "nearest", against = "down"},
+  {near = "exited 0 in 52.7 to 53.6 s", text = "52.7", expr = "min(EVALS)", fmt = ".1f", round = "nearest", against = "up"},
   {near = "exited 0 in 52.7 to 53.6 s", text = "53.6", expr = "max(EVALS)", fmt = ".1f", round = "nearest", against = "up"},
   {near = "Install 144 s,", text = "144", expr = "P['install']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "145"},
   {near = "the check's GO at 3.0 min", text = "3.0", expr = "S['first_verdict_min']", fmt = ".1f", round = "nearest", against = "up", restated = "3.1"},

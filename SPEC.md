@@ -342,6 +342,13 @@ so with the numbers.
 | Serve the result                                | `rlsmith serve` (OpenAI API)          | no (its vLLM server is for training rollouts) | Unsloth Studio serves GGUF models (OpenAI API) | vLLM                             | no                       | yes (theirs)                    |
 | Cost                                            | free                                  | free                                | free                      | free (plus a paid hosted option) | free                     | paid                            |
 
+In the preflight, eval and flag rows, "no" and "write your own" mean
+nothing built in was found in the tool's docs. TRL, Unsloth and ART were
+re-read on 2026-12-30 (README.md, "How it compares", lists the pages and
+what each does ship: TRL logs completion length and the clipped ratio,
+Unsloth warns on truncated completions). Their source code was not
+searched, and the verl / OpenRLHF and hosted columns were not re-read.
+
 **Why someone would pick rlsmith:** they have a narrow task and a checker,
 and they want to know quickly and honestly whether RL helps:
 

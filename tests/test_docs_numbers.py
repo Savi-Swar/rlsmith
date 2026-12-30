@@ -463,3 +463,41 @@ def test_the_section_option_lists_a_section_s_numbers(rn, capsys):
         "2026",
         "8",
     ]
+
+
+def test_the_inherited_record_names_its_source():
+    """results/inherited/ is a byte copy from nanoserve: SOURCE.json says
+    which commit and path, and pins the copy's hash."""
+    import hashlib
+    import os
+    import subprocess
+
+    src = json.loads((ROOT / "results/inherited/SOURCE.json").read_text())
+    rec = (ROOT / "results/inherited" / src["file"]).read_bytes()
+    assert hashlib.sha256(rec).hexdigest() == src["sha256"]
+    assert len(src["copied_from_commit"]) == len(src["measured_at_commit"]) == 40
+    readme = (ROOT / "README.md").read_text()
+    assert f"at commit {src['measured_at_commit'][:7]}**" in readme
+    assert "(results/inherited/SOURCE.json)" in readme
+    repo = os.environ.get("NANOSERVE_REPO")
+    if not repo:
+        return  # the byte check against upstream needs a nanoserve checkout
+    show = subprocess.run(
+        ["git", "-C", repo, "show", f"{src['copied_from_commit']}:{src['path']}"],
+        capture_output=True,
+    )
+    if show.returncode != 0:
+        pytest.skip("that nanoserve checkout doesn't have the commit")
+    assert show.stdout == rec
+    anc = subprocess.run(
+        [
+            "git",
+            "-C",
+            repo,
+            "merge-base",
+            "--is-ancestor",
+            src["measured_at_commit"],
+            src["copied_from_commit"],
+        ]
+    )
+    assert anc.returncode == 0

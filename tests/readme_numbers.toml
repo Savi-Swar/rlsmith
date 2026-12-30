@@ -29,10 +29,10 @@ round = "down"
 [[n]]
 near = "to between 0.940 and 0.960."
 text = "0.960"
-# its top rounds up, to cover the largest
+# the top of a span of our accuracies is still ours: down
 expr = "max(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
 fmt = ".3f"
-round = "up"
+round = "down"
 
 # -- What rlsmith does ---------------------------------------------------------
 
@@ -131,21 +131,22 @@ near = "| 0.940 to 0.960 | +0.696"
 text = "0.960"
 expr = "max(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
 fmt = ".3f"
-round = "up"
+round = "down"
 
 [[n]]
-near = "| +0.696 to +0.717, each lower end"
+near = "| +0.696 to +0.716, each lower end"
 text = "+0.696"
 expr = "min(J('json_seeds')['seeds'][s]['summary']['diff'] for s in '012')"
 fmt = "+.3f"
 round = "down"
 
 [[n]]
-near = "| +0.696 to +0.717, each lower end"
-text = "+0.717"
+near = "| +0.696 to +0.716, each lower end"
+text = "+0.716"
+# the largest of our three gains is still a gain: down (Verifier 1, 2026-12-30)
 expr = "max(J('json_seeds')['seeds'][s]['summary']['diff'] for s in '012')"
 fmt = "+.3f"
-round = "up"
+round = "down"
 
 [[n]]
 near = "each lower end +0.643 or above |"
@@ -435,7 +436,15 @@ fmt = ".1f"
 round = "up"
 
 [[n]]
-near = "(SPEC.md target: 10)"
+near = "preflight's GO, 3.1 minutes here and 3.0 in the three-seed session"
+text = "3.0"
+# the same reading of the three-seed session's kernel log; a cost, up
+expr = "(LT('json_seeds', 'VERDICT: GO') - LT('json_seeds', '$ python3 -m pip install')) / 60"
+fmt = ".1f"
+round = "up"
+
+[[n]]
+near = "SPEC.md's target is 10 minutes as a median"
 kind = "definition"
 covers = ["10"]
 reason = "SPEC.md's M1 target"
@@ -548,3 +557,131 @@ expr = "J('inherited/nanoserve_rl_s1_t4_summary')['inloop']['step_ratio']"
 fmt = ".2f"
 suffix = "x"
 round = "down"
+
+# -- Verifier 1's README audit, 2026-12-30 -------------------------------------
+
+[[n]]
+near = "| Session time (2 GPUs) |"
+kind = "definition"
+covers = ["2"]
+reason = "the GPU count of Kaggle's 2x T4 session"
+
+[[n]]
+near = "trained 80 steps per seed and reached 0.940 to 0.960, against 0.960 at 163 steps here"
+text = "80"
+expr = "J('json_seeds')['seeds']['0']['steps']['n']"
+exact = true
+
+[[n]]
+near = "per seed and reached 0.940 to"
+text = "0.940"
+expr = "min(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "reached 0.940 to 0.960, against"
+text = "0.960"
+# the top of a span of our accuracies is still ours: down
+expr = "max(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "against 0.960 at 163 steps here"
+text = "0.960"
+expr = "J('json_t4_scored')['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "against 0.960 at 163 steps here"
+text = "163"
+expr = "J('json_t4_scored')['steps']['n']"
+exact = true
+
+# the unscored math and code rehearsal: the same figures as its doc
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+text = "+0.103"
+expr = "J('mathcode_rehearsal')['examples']['math']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+kind = "definition"
+covers = ["95%"]
+reason = "the interval's level"
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+text = "+0.050"
+expr = "J('mathcode_rehearsal')['examples']['math']['summary']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+text = "+0.157"
+expr = "J('mathcode_rehearsal')['examples']['math']['summary']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+text = "17"
+expr = "J('mathcode_rehearsal')['examples']['math']['steps']['n']"
+exact = true
+
+[[n]]
+near = "Math gained +0.103 (95% +0.050 to +0.157) after 17 training steps, on 300"
+text = "300"
+expr = "J('mathcode_rehearsal')['examples']['math']['summary']['n']"
+exact = true
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+text = "+0.031"
+expr = "J('mathcode_rehearsal')['examples']['code']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+kind = "definition"
+covers = ["95%"]
+reason = "the interval's level"
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+text = "-0.028"
+expr = "J('mathcode_rehearsal')['examples']['code']['summary']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+text = "+0.086"
+expr = "J('mathcode_rehearsal')['examples']['code']['summary']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+text = "6"
+expr = "J('mathcode_rehearsal')['examples']['code']['steps']['n']"
+exact = true
+
+[[n]]
+near = "no clear change: +0.031 (95% -0.028 to +0.086) after 6 steps, on 257 problems"
+text = "257"
+expr = "J('mathcode_rehearsal')['examples']['code']['summary']['n']"
+exact = true
+
+[[n]]
+near = "as read in its docs on 2026-12-30:"
+kind = "definition"
+covers = ["2026"]
+reason = "a date"

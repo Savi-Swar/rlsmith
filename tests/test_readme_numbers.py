@@ -38,7 +38,7 @@ def test_the_readme_matches_its_results(m):
     ("value", "fmt", "way", "shown"),
     [
         (0.7166666666666667, "+.3f", "down", "+0.716"),  # a gain never rounds up
-        (0.7166666666666667, "+.3f", "up", "+0.717"),  # the top of a range does
+        (0.7166666666666667, "+.3f", "up", "+0.717"),  # an interval's top does
         (0.24333333333333335, ".3f", "up", "0.244"),  # a baseline, its favour
         (0.24333333333333335, ".3f", "down", "0.243"),
         (0.93555, ".2f", "down", "0.93"),
@@ -72,7 +72,7 @@ def test_an_unknown_direction_is_refused(m):
         ("decoding solved 0.437, +0.194 over", "decoding solved 0.437, +0.193 over"),
         ("  was 0.93 and a median", "  was 0.94 and a median"),
         ("| +0.716 (+0.666 to +0.770)", "| +0.716 (+0.667 to +0.770)"),
-        ("| +0.696 to +0.717, each", "| +0.696 to +0.716, each"),  # range top down
+        ("| +0.696 to +0.716, each", "| +0.696 to +0.717, each"),  # a span's top up
         ("1.73x faster, which made", "1.74x faster, which made"),  # a speed-up
         ("**1.86x Hugging", "**1.87x Hugging"),
         ("80 steps each, 60 min in all", "80 steps each, 59 min in all"),

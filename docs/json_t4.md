@@ -229,15 +229,15 @@ this run doesn't show when the held-out gain levelled off.
 The rehearsal's figures, the scored session's outcome and its post hoc note
 above were pushed before the rule of PR 10: every printed figure rounds
 against rlsmith. Gains and accuracies round down; costs (times, memory, GPU
-hours) and the baselines round up; interval ends and ranges round outward;
-where a rise starts rounds up. Those sections rounded to nearest. Pushed
-text stays as it is, so the figures the rule changes are restated here.
-Every other figure in those sections reads the same under the rule. One
-figure was wrong, not only rounded: the lowest reward mean the rehearsal
-reached after its first ten steps. It is marked below. The check part's
-figures (pass@k, learnable groups, probes), completion lengths and the
-count of groups with a learning signal describe the task, and stay rounded
-to nearest.
+hours) and the baselines round up; interval ends, and the ranges given for
+per-step figures, round outward; where a rise starts rounds up. Those
+sections rounded to nearest. Pushed text stays as it is, so the figures the
+rule changes are restated here. Every other figure in those sections reads
+the same under the rule. One figure was wrong, not only rounded: the lowest
+reward mean the rehearsal reached after its first ten steps. It is marked
+below. The check part's figures (pass@k, learnable groups, probes),
+completion lengths and the count of groups with a learning signal describe
+the task, and stay rounded to nearest.
 
 No verdict, band, item or hit changes. The gain still misses its band from
 above: +0.716 against +0.70.

@@ -22,12 +22,14 @@ entry covers numbers inside that phrase, one of two ways:
 The rounding rule: every result is rounded in the direction unfavourable to
 rlsmith.
 - Our gains, accuracies and lower bounds round **down**.
-- Costs (minutes, hours) and upper bounds ("at most", the top of a range or
-  an interval) round **up**, so the bound still covers its value.
+- Costs (minutes, hours) and upper bounds ("at most", the top of an
+  interval) round **up**, so the bound still covers its value.
 - A baseline printed beside ours (the base model, constrained decoding)
   rounds in its own favour: up.
-A range of values ("+0.696 to +0.717") is a lower bound and an upper bound,
-so it rounds outward.
+A confidence interval is a lower bound and an upper bound, so it rounds
+outward. A span of our own results (the three seeds' gains, "+0.696 to
++0.716") is ours at both ends, so both round down. A range a doc gives to
+contain every value of a per-step series rounds outward, and says so.
 
     uv run python scripts/readme_numbers.py --check
 

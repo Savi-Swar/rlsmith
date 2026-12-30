@@ -176,9 +176,9 @@ unchanged.
 The step-budget note and the outcome above were pushed before the rule of
 PR 10: every printed figure rounds against rlsmith. Gains and accuracies
 round down; costs (times, GPU hours) and the baselines round up; interval
-ends and ranges round outward. Those sections rounded to nearest. Pushed
-text stays as it is, so the figures the rule changes are restated here.
-Every other figure in those sections reads the same under the rule.
+ends round outward. Those sections rounded to nearest. Pushed text stays
+as it is, so the figures the rule changes are restated here. Every other
+figure in those sections reads the same under the rule.
 
 Nothing else changes. Every verdict is still IMPROVED, and SPEC.md's target
 for json is still met on every seed as a measurement: the smallest gain is

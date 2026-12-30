@@ -158,6 +158,8 @@ def readme_derived() -> dict:
         **derived(),
         "gains": [rd(x, "+.3f", "down") for x in diffs],
         "mean": rd(statistics.fmean(diffs), "+.3f", "down"),
+        # the top of the span of our gains is still a gain: down
+        "diff_hi": rd(max(diffs), "+.3f", "down"),
         "base_up": rd(r["seeds"]["0"]["summary"]["base"], ".3f", "up"),
         "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
     }

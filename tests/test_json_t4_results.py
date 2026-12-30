@@ -206,7 +206,19 @@ def readme_derived() -> dict:
         "m1b_whole": rd(r["parts"]["train"]["t_end_min"], "d", "up"),
         "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
         "acc40": rd(statistics.median(r["steps"]["accuracy"][40:80]), ".2f", "down"),
+        # the block also quotes the three-seed session (tests/readme_numbers.toml
+        # recomputes both): its time to GO and its lowest tuned share
+        "seeds_go": "3.0",
+        "seeds_tuned_lo": rd(
+            min(x["summary"]["tuned"] for x in seeds_record()["seeds"].values()),
+            ".3f",
+            "down",
+        ),
     }
+
+
+def seeds_record() -> dict:
+    return json.loads((ROOT / "results" / "json_seeds.json").read_text())
 
 
 def flat(text: str) -> str:
@@ -226,7 +238,9 @@ def outcome_section() -> str:
 def readme_block() -> str:
     t = README.read_text()
     return t[
-        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve")
+        t.index("**The 1-seed run**") : t.index(
+            "**Math and code: one unscored rehearsal**"
+        )
     ]
 
 
@@ -354,8 +368,9 @@ def test_the_readme_puts_each_figure_where_it_belongs():
         f"{d['diff']}, was above the frozen band of {d['band_lo']} to {d['band_hi']}.",
         f"from a {REHEARSAL_ITEMS}-item rehearsal that trained for {REHEARSAL_MIN} "
         f"minutes",
-        f"{d['m1']} minutes (SPEC.md target: {d['m1_target']}). To the end of "
-        f"training, {d['m1b_whole']} minutes.",
+        f"{d['m1']} minutes here and 3.0 in the three-seed session. SPEC.md's "
+        f"target is {d['m1_target']} minutes as a median of three clean kernels; "
+        f"these are two runs. To the end of training, {d['m1b_whole']} minutes.",
         f"in steps 40 to 79, median training accuracy was {d['acc40']} and a "
         f"median of {d['g40']} of the {d['prompts']} prompt groups",
         f"scripts/kaggle_prepare.sh scored {PIN} {d['seed']}",
