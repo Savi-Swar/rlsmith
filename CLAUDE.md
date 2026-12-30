@@ -9,11 +9,12 @@ PyPI release, D-R-1, and the F-1 rule, which binds without a signature).
 
 ```bash
 uv sync                                   # dev env; CPU torch on Linux via [tool.uv.sources]
-~/Projects/bin/guarded uv run pytest -q   # all tests (CPU, ~20 s)
+~/Projects/bin/guarded uv run pytest -q --basetemp "$(mktemp -d)"   # all tests (CPU, ~20 s); own temp folder: other sessions' pytest runs prune the shared one
 uv run ruff check . && uv run ruff format --check .
 NANOSERVE_REPO=~/Projects/nanoserve uv run pytest tests/test_vendor.py   # byte check vs upstream
 uv run rlsmith init /tmp/t --example json && uv run rlsmith check /tmp/t/task.py --model tiny --prompts 4 --group 4
 uv run rlsmith train /tmp/t/task.py --model tiny --steps 2 --prompts 4 --group 4 --out /tmp/r && uv run rlsmith report /tmp/r
+~/Projects/bin/guarded uv run python scripts/smoke.py .venv/bin/rlsmith "$(mktemp -d)"   # CLI end to end on tiny, every output checked (~1 min); CI runs it in `tests` and on the wheel
 uv run python scripts/vendor.py --repo ~/Projects/nanoserve --sha <sha>   # re-vendor
 ```
 
