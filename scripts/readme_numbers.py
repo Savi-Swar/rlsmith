@@ -2,18 +2,22 @@
 against rlsmith.
 
 The manifest is tests/readme_numbers.toml. Each entry names a `near` phrase,
-which must occur exactly once in the README with whitespace collapsed. The
-entry covers the numbers inside that phrase, one of two ways:
+which must occur exactly once in the README with whitespace collapsed. An
+entry covers numbers inside that phrase, one of two ways:
 
 - A **result** entry gives `text` (the number as printed), `expr` (Python
   over the committed results: J("name") loads results/name.json, and SC("name")
   imports bench/name.py) and `fmt`. It also gives either `round = "down"` or
   `"up"`, or `exact = true` for a count the text states as is. `suffix`
   ("x") follows the formatted value. L("name") is the end time, in
-  seconds, of the kernel log results/name.log.
-- A **definition** entry (`kind = "definition"`) covers every number in
-  `near` and gives a `reason`. These are settings, targets, labels, list
-  numbers, dates and names, not results.
+  seconds, of the kernel log results/name.log; LT("name", "text") the time
+  of its first line starting with text.
+- A **definition** entry (`kind = "definition"`) gives a `reason` and
+  `covers`, the numbers in `near` it names, each listed as many times as
+  it occurs there. These are settings, targets, labels, list numbers, dates and
+  names, not results. It covers only those, so a result number in the same
+  phrase still needs its own result entry, and a number a result entry
+  recomputes can't also be a definition's.
 
 The rounding rule: every result is rounded in the direction unfavourable to
 rlsmith.
@@ -61,6 +65,15 @@ def J(name: str):  # noqa: N802 (the manifest's name for it)
 def L(name: str) -> float:  # noqa: N802
     """Seconds at the end of results/name.log, a Kaggle kernel log."""
     return json.loads((RESULTS / f"{name}.log").read_text())[-1]["time"]
+
+
+@cache
+def LT(name: str, start: str) -> float:  # noqa: N802
+    """Seconds at the first line of results/name.log that starts with start."""
+    for e in json.loads((RESULTS / f"{name}.log").read_text()):
+        if e["data"].startswith(start):
+            return e["time"]
+    raise KeyError(f"no line starting {start!r} in {name}.log")
 
 
 @cache
@@ -116,7 +129,7 @@ def manifest() -> dict:
 
 
 def evaluate(entry: dict) -> str:
-    names = {"J": J, "L": L, "SC": SC, "median": statistics.median}
+    names = {"J": J, "L": L, "LT": LT, "SC": SC, "median": statistics.median}
     names |= {f.__name__: f for f in (len, max, min, sum, round, float, int)}
     value = eval(entry["expr"], names)  # noqa: S307
     if entry.get("exact"):
@@ -132,7 +145,8 @@ def check_numbers(readme: str, m: dict) -> list[str]:
     in the prose is covered and every result entry recomputes."""
     text = prose(readme)
     problems: list[str] = []
-    covered: set[int] = set()
+    covered: set[int] = set()  # positions a result entry recomputes
+    by_def: set[int] = set()  # positions a definition names
     for e in m.get("n", []):
         near = flat(e["near"])
         at = [i.start() for i in re.finditer(re.escape(near), text)]
@@ -144,7 +158,20 @@ def check_numbers(readme: str, m: dict) -> list[str]:
         if e.get("kind") == "definition":
             if not e.get("reason"):
                 problems.append(f"definition {e['near']!r} has no reason")
-            covered |= {i for i, _ in inside}
+            if "covers" not in e:
+                problems.append(f"definition {e['near']!r} has no covers list")
+                continue
+            # a definition covers only the numbers it names, so it can't hide
+            # a result number that sits in the same phrase
+            for t in sorted(set(e["covers"])):
+                pos = [i for i, u in inside if u == t]
+                if len(pos) != e["covers"].count(t):
+                    problems.append(
+                        f"definition {e['near']!r} covers {t!r} "
+                        f"{e['covers'].count(t)} times; it occurs {len(pos)}"
+                    )
+                    continue
+                by_def |= set(pos)
             continue
         hits = [(i, t) for i, t in inside if t == e["text"]]
         if len(hits) != 1:
@@ -163,7 +190,10 @@ def check_numbers(readme: str, m: dict) -> list[str]:
             continue
         covered.add(hits[0][0])
     for i, t in tokens(text):
-        if i not in covered:
+        if i in covered and i in by_def:
+            ctx = text[max(0, i - 30) : i + 30]
+            problems.append(f"{t!r} near {ctx!r} is both a result and a definition")
+        if i not in covered | by_def:
             ctx = text[max(0, i - 30) : i + 30]
             problems.append(f"unmapped number {t!r} near {ctx!r}")
     return problems

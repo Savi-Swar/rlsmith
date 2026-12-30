@@ -139,7 +139,7 @@ def test_every_result_entry_recomputes_from_committed_files(m):
     for e in m.manifest()["n"]:
         if e.get("kind") == "definition":
             continue
-        assert any(f in e["expr"] for f in ("J(", "SC(", "L(")), e
+        assert any(f in e["expr"] for f in ("J(", "SC(", "L(", "LT(")), e
 
 
 def test_blockquotes_and_speedups_are_read(m):
@@ -151,3 +151,80 @@ def test_blockquotes_and_speedups_are_read(m):
 def test_log_times_come_from_the_kernel_log(m):
     assert abs(m.L("json_t4_scored") - 2042.6) < 0.1  # docs/json_t4.md
     assert m.directed(m.L("json_t4_scored") / 60, "d", "up") == "35"
+
+
+def _without(man, text):
+    """The manifest minus the result entry for text."""
+    before = len(man["n"])
+    man["n"] = [e for e in man["n"] if e.get("text") != text]
+    assert len(man["n"]) == before - 1
+    return man
+
+
+def test_a_definition_cannot_hide_a_result_number(m):
+    """Verifier 2, PR 10: "(95% +0.470" is a definition for 95% only."""
+    man = _without(m.manifest(), "+0.470")
+    probs = m.check_numbers(readme(m), man)
+    assert any("unmapped number '+0.470'" in p for p in probs), probs
+    text = readme(m).replace("(95% +0.470", "(95% +0.480")
+    assert m.check_numbers(text, man) != []
+
+
+def test_a_definition_must_name_what_it_covers(m):
+    man = m.manifest()
+    d = next(e for e in man["n"] if e.get("near") == "(95% +0.470")
+    d["covers"] = ["95%", "+0.470"]  # also claims the result's number
+    probs = m.check_numbers(readme(m), man)
+    assert any("is both a result and a definition" in p for p in probs), probs
+    del d["covers"]
+    probs = m.check_numbers(readme(m), man)
+    assert any("has no covers list" in p for p in probs), probs
+    d["covers"] = ["95%", "95%"]
+    probs = m.check_numbers(readme(m), man)
+    assert any("covers '95%' 2 times; it occurs 1" in p for p in probs), probs
+
+
+def test_a_result_entry_covers_only_its_own_number(m):
+    """Verifier 2's N11: a second number in a result's phrase is unmapped."""
+    text = "The gain was +0.716 over 9 items.\n"
+    man = {
+        "n": [
+            {
+                "near": "gain was +0.716 over 9 items",
+                "text": "+0.716",
+                "expr": "J('json_t4_scored')['summary']['diff']",
+                "fmt": "+.3f",
+                "round": "down",
+            }
+        ]
+    }
+    assert m.check_numbers(text, man) == [
+        "unmapped number '9' near 'The gain was +0.716 over 9 items. '"
+    ]
+
+
+def test_the_go_time_is_read_from_the_kernel_log(m):
+    go = m.LT("json_t4_scored", "VERDICT: GO")
+    pip = m.LT("json_t4_scored", "$ python3 -m pip install")
+    assert 3.0 < (go - pip) / 60 <= 3.1  # docs/json_t4.md: GO at 3.1 min
+    with pytest.raises(KeyError):
+        m.LT("json_t4_scored", "no such line")
+
+
+def test_a_log_time_is_the_first_line_that_starts_with_the_text(tmp_path):
+    """An echo of the text inside an earlier line doesn't count."""
+    import json
+
+    mod = rn()  # fresh module: LT is cached
+    mod.RESULTS = tmp_path
+    lines = [
+        {
+            "stream_name": "stdout",
+            "time": 5.0,
+            "data": "$ rlsmith check  # until VERDICT: GO\n",
+        },
+        {"stream_name": "stdout", "time": 9.5, "data": "VERDICT: GO\n"},
+        {"stream_name": "stdout", "time": 12.0, "data": "VERDICT: GO\n"},
+    ]
+    (tmp_path / "x.log").write_text(json.dumps(lines))
+    assert mod.LT("x", "VERDICT: GO") == 9.5

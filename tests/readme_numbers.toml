@@ -39,36 +39,43 @@ round = "up"
 [[n]]
 near = "1. ** (preflight):**"
 kind = "definition"
+covers = ["1"]
 reason = "list numbering"
 
 [[n]]
 near = "2. ** :**"
 kind = "definition"
+covers = ["2"]
 reason = "list numbering"
 
 [[n]]
 near = "3. **Constrained decoding, as an honest baseline.**"
 kind = "definition"
+covers = ["3"]
 reason = "list numbering"
 
 [[n]]
 near = "4. ** :** re-scores"
 kind = "definition"
+covers = ["4"]
 reason = "list numbering"
 
 [[n]]
 near = "5. ** / :**"
 kind = "definition"
+covers = ["5"]
 reason = "list numbering"
 
 [[n]]
 near = "paired bootstrap 95% interval"
 kind = "definition"
+covers = ["95%"]
 reason = "the verdict rule's interval level (D-V-1)"
 
 [[n]]
 near = "(metric of 1 or more;"
 kind = "definition"
+covers = ["1"]
 reason = "the solved threshold, a rule"
 
 # -- Examples table ------------------------------------------------------------
@@ -76,11 +83,13 @@ reason = "the solved threshold, a rule"
 [[n]]
 near = "| 0.1 valid + 0.9 x fields right / all fields right |"
 kind = "definition"
+covers = ["0.1", "0.9"]
 reason = "the json reward's weights, a setting"
 
 [[n]]
 near = "MBPP sanitized (CC BY 4.0)"
 kind = "definition"
+covers = ["4.0"]
 reason = "a licence name"
 
 # -- Results table -------------------------------------------------------------
@@ -88,16 +97,19 @@ reason = "a licence name"
 [[n]]
 near = "(the 3-seed prediction is void"
 kind = "definition"
+covers = ["3"]
 reason = "a session's name"
 
 [[n]]
 near = "| Gain, 95% CI |"
 kind = "definition"
+covers = ["95%"]
 reason = "the interval level"
 
 [[n]]
 near = "| json, 3 seeds |"
 kind = "definition"
+covers = ["3"]
 reason = "a row label, the session's seed count"
 
 [[n]]
@@ -160,6 +172,7 @@ round = "up"
 [[n]]
 near = "| json, 1 seed |"
 kind = "definition"
+covers = ["1"]
 reason = "a row label, the session's seed count"
 
 [[n]]
@@ -217,6 +230,7 @@ round = "up"
 [[n]]
 near = "- Seeds 0, 1 and 2,"
 kind = "definition"
+covers = ["0", "1", "2"]
 reason = "seed labels (the record's seeds_planned)"
 
 [[n]]
@@ -262,6 +276,7 @@ round = "down"
 [[n]]
 near = "(the 95% interval's lower end above 0 and a gain of at least +0.15)"
 kind = "definition"
+covers = ["95%", "0", "+0.15"]
 reason = "SPEC.md's M2 target for json"
 
 [[n]]
@@ -304,6 +319,7 @@ round = "down"
 [[n]]
 near = "seed 1 matched the 1-seed run's seed 1 for"
 kind = "definition"
+covers = ["1", "1", "1"]
 reason = "seed labels and the session's name"
 
 # -- The 1-seed run ------------------------------------------------------------
@@ -311,6 +327,7 @@ reason = "seed labels and the session's name"
 [[n]]
 near = "**The 1-seed run**"
 kind = "definition"
+covers = ["1"]
 reason = "the session's name"
 
 [[n]]
@@ -344,6 +361,7 @@ round = "down"
 [[n]]
 near = "(95% +0.470"
 kind = "definition"
+covers = ["95%"]
 reason = "the interval level; the bounds have their own entries"
 # the 95 only; +0.470 has its own entry below and sits inside this phrase too
 
@@ -404,18 +422,22 @@ round = "up"
 [[n]]
 near = "from a 100-item rehearsal that trained for 8 minutes."
 kind = "definition"
+covers = ["100", "8"]
 reason = "the rehearsal's settings (docs/json_t4.md, scripts/kaggle_json.py)"
 
 [[n]]
 near = "preflight's GO, 3.1 minutes"
 text = "3.1"
-expr = "J('json_t4_scored')['first_verdict_min']"
+# a cost, up: from the install command to the "VERDICT: GO" line in the
+# kernel log (first_verdict_min is the check part's end, 0.01-min steps)
+expr = "(LT('json_t4_scored', 'VERDICT: GO') - LT('json_t4_scored', '$ python3 -m pip install')) / 60"
 fmt = ".1f"
 round = "up"
 
 [[n]]
 near = "(SPEC.md target: 10)"
 kind = "definition"
+covers = ["10"]
 reason = "SPEC.md's M1 target"
 
 [[n]]
@@ -428,6 +450,7 @@ round = "up"
 [[n]]
 near = "in steps 40 to 79,"
 kind = "definition"
+covers = ["40", "79"]
 reason = "the post hoc window, chosen in docs/json_t4.md"
 
 [[n]]
@@ -454,11 +477,13 @@ exact = true
 [[n]]
 near = "re-read on 2026-12-24"
 kind = "definition"
+covers = ["2026"]
 reason = "a date"
 
 [[n]]
 near = "section 7 has the long version"
 kind = "definition"
+covers = ["7"]
 reason = "a section number"
 
 # -- Scope words, hardware and inherited figures -------------------------------
@@ -466,31 +491,37 @@ reason = "a section number"
 [[n]]
 near = "On Kaggle's free 2x T4 the json example ran in two sessions"
 kind = "definition"
+covers = ["2x"]
 reason = "hardware name (two T4 GPUs)"
 
 [[n]]
 near = "run of itself on Kaggle's free 2x T4 (Qwen2.5-0.5B-Instruct)"
 kind = "definition"
+covers = ["2x"]
 reason = "hardware name"
 
 [[n]]
 near = "at commit 4db1d7e** (Kaggle 2x T4,"
 kind = "definition"
+covers = ["2x"]
 reason = "hardware name"
 
 [[n]]
 near = "Two GPUs (Kaggle 2x T4) is the path"
 kind = "definition"
+covers = ["2x"]
 reason = "hardware name"
 
 [[n]]
 near = "request in the 1-seed Kaggle session"
 kind = "definition"
+covers = ["1"]
 reason = "the session's name"
 
 [[n]]
 near = "wrote as text before PR 8,"
 kind = "definition"
+covers = ["8"]
 reason = "a pull request number"
 
 [[n]]
