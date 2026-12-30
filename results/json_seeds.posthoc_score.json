@@ -1,0 +1,91 @@
+{
+ "status": "VALID",
+ "why": [],
+ "items": {
+  "verdicts": {
+   "value": {
+    "0": "IMPROVED",
+    "1": "IMPROVED",
+    "2": "IMPROVED"
+   },
+   "hit": true
+  },
+  "m2": {
+   "value": {
+    "0": {
+     "diff": 0.7166666666666667,
+     "ci95_low": 0.6666666666666666
+    },
+    "1": {
+     "diff": 0.6966666666666667,
+     "ci95_low": 0.6433333333333333
+    },
+    "2": {
+     "diff": 0.7066666666666667,
+     "ci95_low": 0.6533333333333333
+    }
+   },
+   "hit": true
+  },
+  "gain_per_seed": {
+   "value": {
+    "0": 0.7166666666666667,
+    "1": 0.6966666666666667,
+    "2": 0.7066666666666667
+   },
+   "hit": true
+  },
+  "gain_mean": {
+   "value": 0.7066666666666667,
+   "hit": true
+  },
+  "spread": {
+   "value": 0.020000000000000018,
+   "hit": true
+  },
+  "base_repeats": {
+   "value": {
+    "0": {
+     "base": 73,
+     "base+constrained": 131
+    },
+    "1": {
+     "base": 73,
+     "base+constrained": 131
+    },
+    "2": {
+     "base": 73,
+     "base+constrained": 131
+    }
+   },
+   "hit": true
+  },
+  "outcome": {
+   "value": {
+    "0": "training beats constrained decoding",
+    "1": "training beats constrained decoding",
+    "2": "training beats constrained decoding"
+   },
+   "hit": true
+  },
+  "ran_as_planned": {
+   "value": {
+    "0": {
+     "steps": 80,
+     "eval_rc": 0
+    },
+    "1": {
+     "steps": 80,
+     "eval_rc": 0
+    },
+    "2": {
+     "steps": 80,
+     "eval_rc": 0
+    }
+   },
+   "hit": true
+  }
+ },
+ "hits": 8,
+ "of": 8
+}

@@ -181,7 +181,9 @@ def outcome_section() -> str:
 
 def readme_block() -> str:
     t = README.read_text()
-    return t[t.index("## Results") : t.index("**Inherited, measured in nanoserve**")]
+    return t[
+        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve**")
+    ]
 
 
 NUM = re.compile(r"(?<![\w.@:+-])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\w.]?\w)")
@@ -289,11 +291,14 @@ def test_the_doc_puts_each_figure_where_it_belongs():
 def test_the_readme_puts_each_figure_where_it_belongs():
     d = derived()
     t = flat(readme_block())
-    phrases = [
-        f"| json | {d['base']} | {d['tuned']} | {d['diff']} "
+    row = (
+        f"| json, 1 seed | {d['base']} | {d['tuned']} | {d['diff']} "
         f"({d['diff_ci'][5:-1]}) | IMPROVED | {d['minutes']} min training, "
-        f"{d['total_whole']} min in all |",
-        "one seed",
+        f"{d['total_whole']} min in all |"
+    )
+    assert row in re.sub(r" +", " ", flat(README.read_text()))
+    phrases = [
+        "**The 1-seed run**",
         f"**{d['n']} held-out items**",
         f"solved {d['base_c']}, {d['alone']} over plain decoding",
         f"beat that by {d['vs']} {d['vs_ci']}",

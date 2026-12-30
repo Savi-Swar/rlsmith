@@ -105,3 +105,60 @@ changes these bands; a correction is a dated addendum below.
   trains 80 steps.
 - **The step budget was picked post hoc** from session 2's training steps
   (above).
+
+## Outcome (2026-12-30): VOID under the frozen scorer
+
+Kernel `rlsmith-json-seeds` v1 at the pinned commit
+6856b5435738602a72bf14955d6bbf5102a31604, `MODE=seeds`, Kaggle 2x T4.
+Kaggle accepted the push at 23:32:31Z on the first try, and it was running
+at 23:33:18Z. The kernel log ends at 3,597 s (about 1.00 GPU hours; about
+1.78 h of the 3.0 h used by all three sessions). Every part exited 0, and
+all three seeds trained their 80 steps. The record is
+`results/json_seeds.json`, the kernel log `results/json_seeds.log`, the
+pinned scorer's output `results/json_seeds.score.json`.
+
+**The pinned scorer: VOID.** Its reasons are "seed 0: its run is not seed
+0", and the same for seeds 1 and 2. The session didn't cause this; the
+scorer did. `rlsmith train` writes every command-line argument into
+`config.json` as text (`"seed": "0"`), and the scorer compared that with
+the number 0, so it voids every real record. The first scored session's
+committed record already showed `"seed": "1"`. The scorer's tests and the
+verifier's mutants built records with numeric seeds, so none of them saw
+it. Under this doc's rules the session can't be rerun without an addendum
+and another verifier pass; a rerun at the pinned commit would hit the same
+check, so there is none.
+
+**What the session measured** (300 held-out items each; gain is tuned minus
+base):
+
+| Seed | Base   | Constrained base | Tuned | Gain (95%)                | Tuned minus constrained base (95%) | Steps | Train part |
+| ---- | ------ | ---------------- | ----- | ------------------------- | ---------------------------------- | ----- | ---------- |
+| 0    | 73/300 | 131/300          | 0.960 | +0.717 (+0.667 to +0.770) | +0.523 (+0.467 to +0.587)          | 80    | 1,121 s    |
+| 1    | 73/300 | 131/300          | 0.940 | +0.697 (+0.643 to +0.750) | +0.503 (+0.447 to +0.567)          | 80    | 1,031 s    |
+| 2    | 73/300 | 131/300          | 0.950 | +0.707 (+0.653 to +0.757) | +0.513 (+0.460 to +0.577)          | 80    | 1,097 s    |
+
+- Every verdict is IMPROVED. SPEC.md's M2 target for json (the interval's
+  lower end above 0 and a gain of at least +0.15) is met on every seed, as
+  a measurement; the prediction that said so is void.
+- Base and constrained base are the same in every seed (73 and 131 of 300) and the same as in session 2. That is expected, not a copy error:
+  both are the untrained model, scored before the first training step with
+  greedy decoding (temperature 0), so the training seed can't change them.
+- Mean gain +0.707; largest minus smallest 0.020. Each eval re-score
+  (`--strict`) exited 0 in 52.7 to 53.6 s.
+- Install 144 s, the check's GO at 3.0 min, 59.8 min in all (62 expected).
+
+### Post hoc: rescored with only the seed read fixed (not a prediction result)
+
+`results/json_seeds.posthoc_score.json` is the pinned scorer run on the
+record with each seed's text turned into a number and nothing else changed:
+VALID, 8 of 8 items hit. It shows what the frozen bands would have said; it
+is not a hit, because the frozen scorer is the one that counts.
+
+### Post hoc: seed 1 didn't repeat session 2's seed 1
+
+Seed 1 here and seed 1 in session 2 started from the same model and seed.
+Their training accuracy matched for the first 2 steps and first differed
+at the third. GRPO training on these GPUs is not repeatable step for step,
+even with the same seed; the held-out evaluation is (item 6's base and
+constrained base repeated exactly in all three seeds, and session 2's
+`eval --strict` matched).
