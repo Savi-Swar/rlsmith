@@ -184,9 +184,19 @@ def _model_dir(target: str) -> str:
 
 
 def cmd_serve(args) -> int:
+    from rlsmith import engine
     from rlsmith._vendor.nanoserve import serve
 
-    argv = ["--model", _model_dir(args.target), "--port", str(args.port)]
+    model = _model_dir(args.target)
+    if model == engine.TINY or (Path(model) / engine._TINY_MARK).exists():
+        # The tiny smoke model has a byte tokenizer that transformers cannot
+        # load, so the vendored server gets rlsmith's own tiny runner (the
+        # one `train` and `eval` use) in place of its loader.
+        plan = engine.plan_devices(args.device or "cpu")
+        serve.ModelRunner = lambda *_, **__: (
+            engine.load(model, plan, policy=False).runner
+        )
+    argv = ["--model", model, "--port", str(args.port)]
     argv += ["--host", args.host]
     if args.device:
         argv += ["--device", args.device]
