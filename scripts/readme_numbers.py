@@ -36,6 +36,9 @@ A confidence interval is a lower bound and an upper bound, so it rounds
 outward. A span of our own results (the three seeds' gains, "+0.696 to
 +0.716") is ours at both ends, so both round down. A range a doc gives to
 contain every value of a per-step series rounds outward, and says so.
+A single highest value of ours, reported as a figure of its own, is not
+rounded up at the text's precision: it is printed one digit finer, rounded
+up, with its raw value ("0.981 (raw 0.9801)"; `against_fmt` below).
 
     uv run python scripts/readme_numbers.py --check
 
@@ -58,6 +61,8 @@ Every section of every doc is listed there with a `kind`:
   round it (`against`). Where that gives a different figure, the entry
   carries it as `restated`, and a `results` section of the same doc (a
   dated addendum) must print exactly that figure from the same `expr`.
+  `against_fmt` gives the restated figure a finer format than the printed
+  one (the highest of our own values: see the rounding rule).
   LEGACY below lists the only sections that may be legacy.
   A legacy section may also hold an `error` entry (`kind = "error"`, with a
   `reason`): a printed figure the results don't give under any rounding.
@@ -250,6 +255,8 @@ def direction_problem(e: dict, legacy: bool) -> str | None:
         return None
     way = e.get("round")
     where = f"{e['text']!r} in {e['near']!r}"
+    if "against_fmt" in e and "against" not in e:
+        return f"{where}: against_fmt needs against"
     if way in ("down", "up"):
         if "against" in e or "restated" in e:
             return f"{where}: against/restated belong to a nearest entry"
@@ -351,7 +358,9 @@ def check_numbers(
             continue
         try:
             want = evaluate(e, alias=alias)
-            ruled = evaluate(e, e["against"], alias) if "against" in e else want
+            # the rule's figure, in a finer format where the entry asks
+            finer = dict(e, fmt=e.get("against_fmt", e.get("fmt")))
+            ruled = evaluate(finer, e["against"], alias) if "against" in e else want
         except Exception as ex:  # noqa: BLE001
             problems.append(f"{e['text']!r} in {e['near']!r}: {ex!r}")
             continue

@@ -185,6 +185,10 @@ def test_a_repeated_heading_is_a_problem(rn, man):
         (SEEDS, "| 0    | 73/300 |", "| 0    | 73/301 |"),
         (SEEDS, "| 131/300          | 0.940", "| 131/299          | 0.940"),
         (T4, "status polls at 20:34Z", "status polls at 20:35Z"),
+        # the highest of our own values: one digit finer with its raw value
+        (T4, "step 10: 0.981 (raw 0.9801)", "step 10: 0.99 (raw 0.9801)"),
+        (T4, "step 10: 0.981 (raw 0.9801)", "step 10: 0.980 (raw 0.9801)"),
+        (T4, "(raw 0.9801), not 0.98.", "(raw 0.9802), not 0.98."),
         (SEEDS, "(merged 2026-12-30)", "(merged 2026-12-31)"),
     ],
 )
@@ -241,6 +245,35 @@ def test_a_time_or_a_date_is_mapped_whole(rn, text, token):
     part = dict(whole, covers=[token[:2] if ":" in token else token[:4]])
     assert rn.check_numbers(text, {"n": [part]}) != []
     assert f"unmapped number {token!r}" in rn.check_numbers(text, {"n": []})[0]
+
+
+def test_the_highest_of_our_values_is_restated_one_digit_finer(rn, man):
+    """Control's ruling, 2026-12-30: a highest reward mean printed as a
+    figure of its own is 0.981 (raw 0.9801), never rounded up to 0.99."""
+    sec = sec_of(man, T4, "### What the rehearsal measured")
+    e = next(e for e in sec["n"] if e.get("against_fmt"))
+    assert (e["text"], e["fmt"], e["against"], e["against_fmt"], e["restated"]) == (
+        "0.98",
+        ".2f",
+        "up",
+        ".3f",
+        "0.981",
+    )
+    assert [x for s in doc_of(man, T4)["section"] for x in s.get("n", [])].count(e) == 1
+    assert check(rn, man, T4) == []
+    del e["against_fmt"]  # at the text's own precision the rule would print 0.99
+    probs = check(rn, man, T4)
+    assert any("rounded up it is '0.99'; restated says '0.981'" in p for p in probs)
+    e["restated"] = "0.99"  # and nothing in the addendum prints that
+    probs = check(rn, man, T4)
+    assert any("no results section restates '0.99'" in p for p in probs), probs
+
+
+def test_a_finer_format_needs_a_direction(rn, man):
+    sec = sec_of(man, T4, "## Addendum (2026-12-30): figures rounded")
+    e = next(e for e in sec["n"] if e.get("text") == "0.981")
+    e["against_fmt"] = ".4f"
+    assert any("against_fmt needs against" in p for p in check(rn, man, T4))
 
 
 def test_nearest_needs_a_neutral_reason_in_a_results_section(rn, man):
