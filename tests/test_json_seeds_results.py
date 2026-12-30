@@ -268,6 +268,18 @@ def test_the_doc_puts_each_figure_where_it_belongs():
     missing = [p for p in phrases if p not in text]
     assert not missing, missing
     assert d["common"] == "2"  # "the third" is the step after
+    v = per_seed()
+    assert len({x["base"] for x in v.values()}) == 1
+    b, bc = v["0"]["base"].split("/")[0], v["0"]["base_c"].split("/")[0]
+    assert (
+        f"same in every seed ({b} and {bc} of 300) and the same as in session 2" in text
+    )
+    s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
+    assert round(s2["base"] * 300) == int(b)
+    assert round(s2["constrained"]["accuracy"]["base+constrained"] * 300) == int(bc)
+    # "greedy decoding (temperature 0)": what the held-out evaluation uses
+    src = (ROOT / "src" / "rlsmith" / "evaluate.py").read_text()
+    assert "temperature=0.0" in src and "greedy decoding (temperature 0)" in text
 
 
 def test_the_readme_puts_each_figure_where_it_belongs():

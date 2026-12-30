@@ -140,6 +140,9 @@ base):
 - Every verdict is IMPROVED. SPEC.md's M2 target for json (the interval's
   lower end above 0 and a gain of at least +0.15) is met on every seed, as
   a measurement; the prediction that said so is void.
+- Base and constrained base are the same in every seed (73 and 131 of 300) and the same as in session 2. That is expected, not a copy error:
+  both are the untrained model, scored before the first training step with
+  greedy decoding (temperature 0), so the training seed can't change them.
 - Mean gain +0.707; largest minus smallest 0.020. Each eval re-score
   (`--strict`) exited 0 in 53 to 54 s.
 - Install 144 s, the check's GO at 3.0 min, 59.8 min in all (62 expected).

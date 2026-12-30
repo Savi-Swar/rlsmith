@@ -133,8 +133,10 @@ decoding.
   json (the 95% interval's lower end above 0 and a gain of at least +0.15)
   is met on every seed.
 - The base model repeated exactly: 73 of 300 plain and 131 of 300 under
-  constrained decoding, in every seed. Training beat constrained decoding
-  in every seed (tuned minus constrained base +0.503 or more).
+  constrained decoding, in every seed. That is expected: it is the
+  untrained model decoded greedily, which the training seed doesn't touch.
+  Training beat constrained decoding in every seed (tuned minus
+  constrained base +0.503 or more).
 - **The frozen prediction is void.** Its scorer compared each run's seed,
   which `rlsmith train` writes as text, with a number, so it voids every
   real record. Rescored post hoc with only that read fixed, all 8 items
