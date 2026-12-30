@@ -16,8 +16,10 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 ```
 
 > Status: **pre-release (v0.1 in progress).** The product path runs end to
-> end on CPU with a tiny model and is tested in CI, except `rlsmith serve`,
-> which has no test. On Kaggle's free 2x T4 the json example ran in two
+> end on CPU with a tiny model and is tested in CI. That includes
+> `rlsmith serve`, as a real server process on the tiny model; no test
+> serves a real model, uses a GPU or applies load.
+> On Kaggle's free 2x T4 the json example ran in two
 > sessions: one seed through the whole path (train, eval, serve), then
 > three seeds through train and eval. Held-out accuracy went from 0.244 to
 > between 0.940 and 0.960. The math and code examples have run once, in an
@@ -77,10 +79,16 @@ loop well. They leave you to find out three things on your own:
    fp16 on a T4.
 5. **`rlsmith serve` / `rlsmith export`:**
    - `serve` puts the tuned model behind `/v1/completions` and
-     `/v1/chat/completions` on the same engine the rollouts used. It is
-     untested in CI: its only check is one `/v1/chat/completions` request
-     in the 1-seed Kaggle session, and nothing has called
-     `/v1/completions`.
+     `/v1/chat/completions` on the same engine the rollouts used. CI
+     starts it as a real server process on a tiny CPU run and calls
+     both routes over HTTP (`tests/test_serve.py`): the answers have
+     the OpenAI shape and the saved model's greedy text, `max_tokens`
+     holds, and a malformed request gets a 400. Not tested: a real
+     model, beyond one `/v1/chat/completions` request
+     in the 1-seed Kaggle session (`/v1/completions` has never run on
+     one); a GPU in CI; streaming; load. Known bug: a JSON body that
+     is not an object gets no response, though the server keeps
+     running.
    - `export` writes Hugging Face safetensors in the rollout engine's
      precision (fp16 on a GPU).
 

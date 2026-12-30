@@ -522,6 +522,12 @@ covers = ["2x"]
 reason = "hardware name"
 
 [[n]]
+near = "and a malformed request gets a 400."
+kind = "definition"
+covers = ["400"]
+reason = "an HTTP status code, which tests/test_serve.py asserts"
+
+[[n]]
 near = "request in the 1-seed Kaggle session"
 kind = "definition"
 covers = ["1"]
