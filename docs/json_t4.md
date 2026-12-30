@@ -230,8 +230,10 @@ The rehearsal's figures, the scored session's outcome and its post hoc note
 above were pushed before the rule of PR 10: every printed figure rounds
 against rlsmith. Gains and accuracies round down; costs (times, memory, GPU
 hours) and the baselines round up; interval ends, and the ranges given for
-per-step figures, round outward; where a rise starts rounds up. Those
-sections rounded to nearest. Pushed text stays as it is, so the figures the
+per-step figures, round outward; where a rise starts rounds up. A single
+highest value of ours is given one digit finer with its raw value, so it
+is not rounded up to a better-looking figure. Those sections rounded to
+nearest. Pushed text stays as it is, so the figures the
 rule changes are restated here. Every other figure in those sections reads
 the same under the rule. One figure was wrong, not only rounded: the lowest
 reward mean the rehearsal reached after its first ten steps. It is marked
@@ -253,7 +255,7 @@ byte for byte) with its kernel log `results/json_t4_rehearsal.log`.
 - Rehearsal, eval part ended at, minutes: 12.8, not 12.7.
 - Rehearsal, serve part, seconds: 9, not 8.
 - Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 (a wrong figure, not a rounding).
-- Rehearsal, highest reward mean from step 10: 0.99, not 0.98.
+- Rehearsal, highest reward mean from step 10: 0.981 (raw 0.9801), not 0.98.
 - Rehearsal, training accuracy at step 0: 0.10, not 0.09.
 - Rehearsal, lowest training accuracy in the last five steps: 0.67, not 0.68.
 - Rehearsal, first step, seconds: 33, not 32.

@@ -178,6 +178,18 @@ def test_a_repeated_heading_is_a_problem(rn, man):
         (SEEDS, "the smallest gain is\n+0.696", "the smallest gain is\n+0.697"),
         (CODE, "rose from 0.323, not 0.322", "rose from 0.322, not 0.322"),
         ("docs/math_t4.md", "interval is 0.316 to 0.427", "interval is 0.317 to 0.427"),
+        # the top of a hyphenated range, a denominator, a clock time, a date
+        (REH, "over steps 8-16.", "over steps 8-15."),
+        (T4, "| 80-162 |", "| 80-161 |"),
+        (T4, "| 0-19   |", "| 0-18   |"),
+        (SEEDS, "| 0    | 73/300 |", "| 0    | 73/301 |"),
+        (SEEDS, "| 131/300          | 0.940", "| 131/299          | 0.940"),
+        (T4, "status polls at 20:34Z", "status polls at 20:35Z"),
+        # the highest of our own values: one digit finer with its raw value
+        (T4, "step 10: 0.981 (raw 0.9801)", "step 10: 0.99 (raw 0.9801)"),
+        (T4, "step 10: 0.981 (raw 0.9801)", "step 10: 0.980 (raw 0.9801)"),
+        (T4, "(raw 0.9801), not 0.98.", "(raw 0.9802), not 0.98."),
+        (SEEDS, "(merged 2026-12-30)", "(merged 2026-12-31)"),
     ],
 )
 def test_a_flattering_or_changed_number_is_caught(rn, man, path, old, new):
@@ -185,6 +197,83 @@ def test_a_flattering_or_changed_number_is_caught(rn, man, path, old, new):
     assert text.count(old) == 1, old
     assert check(rn, man, path, text) == []
     assert check(rn, man, path, text.replace(old, new)) != []
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("tuned 0.94-0.96 on all", ["0.94", "0.96"]),  # both ends of a range
+        ("73/999 items", ["73", "999"]),  # a denominator
+        ("at 20:34Z and 04:28:40Z", ["20:34Z", "04:28:40Z"]),  # a time is one token
+        ("on 2026-12-30 and 2026-12-30T15:03Z", ["2026-12-30", "2026-12-30T15:03Z"]),
+        ("a ratio of 2:1", ["2", "1"]),
+        ("(95% -0.028 to +0.086)", ["95%", "-0.028", "+0.086"]),  # signs stay signs
+        ("5%-10% of steps", ["5%", "10%"]),  # after a percent, a separator
+        ("steps 16-19 and 40 to 79", ["16", "19", "40", "79"]),
+        ("1+2 and (3)-4 and [5]-6", ["1", "2", "3", "4", "5", "6"]),
+        ("1,319 problems, 1.86x, v1.2.3, Qwen2.5-0.5B, pass@8", ["1,319", "1.86x"]),
+    ],
+)
+def test_what_counts_as_a_number(rn, text, want):
+    assert [t for _, t in rn.tokens(text)] == want
+
+
+@pytest.mark.parametrize(
+    ("text", "near", "covered", "missed"),
+    [
+        ("tuned 0.94-0.96 on all seeds", "tuned 0.94", "0.94", "0.96"),
+        ("solved 73/999 of them", "solved 73", "73", "999"),
+        ("a ratio of 2:1 here", "ratio of 2", "2", "1"),
+        ("steps 16-19 ran", "steps 16", "16", "19"),
+    ],
+)
+def test_an_unmapped_range_top_or_denominator_is_a_problem(
+    rn, text, near, covered, missed
+):
+    one = {"near": near, "kind": "definition", "covers": [covered], "reason": "x"}
+    probs = rn.check_numbers(text, {"n": [one]})
+    assert len(probs) == 1 and f"unmapped number {missed!r}" in probs[0], probs
+
+
+@pytest.mark.parametrize(
+    ("text", "token"),
+    [("polled at 20:34Z", "20:34Z"), ("merged 2026-12-30", "2026-12-30")],
+)
+def test_a_time_or_a_date_is_mapped_whole(rn, text, token):
+    whole = {"near": text, "kind": "definition", "covers": [token], "reason": "x"}
+    assert rn.check_numbers(text, {"n": [whole]}) == []
+    part = dict(whole, covers=[token[:2] if ":" in token else token[:4]])
+    assert rn.check_numbers(text, {"n": [part]}) != []
+    assert f"unmapped number {token!r}" in rn.check_numbers(text, {"n": []})[0]
+
+
+def test_the_highest_of_our_values_is_restated_one_digit_finer(rn, man):
+    """Control's ruling, 2026-12-30: a highest reward mean printed as a
+    figure of its own is 0.981 (raw 0.9801), never rounded up to 0.99."""
+    sec = sec_of(man, T4, "### What the rehearsal measured")
+    e = next(e for e in sec["n"] if e.get("against_fmt"))
+    assert (e["text"], e["fmt"], e["against"], e["against_fmt"], e["restated"]) == (
+        "0.98",
+        ".2f",
+        "up",
+        ".3f",
+        "0.981",
+    )
+    assert [x for s in doc_of(man, T4)["section"] for x in s.get("n", [])].count(e) == 1
+    assert check(rn, man, T4) == []
+    del e["against_fmt"]  # at the text's own precision the rule would print 0.99
+    probs = check(rn, man, T4)
+    assert any("rounded up it is '0.99'; restated says '0.981'" in p for p in probs)
+    e["restated"] = "0.99"  # and nothing in the addendum prints that
+    probs = check(rn, man, T4)
+    assert any("no results section restates '0.99'" in p for p in probs), probs
+
+
+def test_a_finer_format_needs_a_direction(rn, man):
+    sec = sec_of(man, T4, "## Addendum (2026-12-30): figures rounded")
+    e = next(e for e in sec["n"] if e.get("text") == "0.981")
+    e["against_fmt"] = ".4f"
+    assert any("against_fmt needs against" in p for p in check(rn, man, T4))
 
 
 def test_nearest_needs_a_neutral_reason_in_a_results_section(rn, man):
@@ -460,7 +549,7 @@ def test_the_section_option_lists_a_section_s_numbers(rn, capsys):
     assert rn.main(["--section", SEEDS, head]) == 0
     assert [ln.split()[0] for ln in capsys.readouterr().out.splitlines()] == [
         "8",
-        "2026",
+        "2026-12-30",
         "8",
     ]
 

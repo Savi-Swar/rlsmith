@@ -486,7 +486,7 @@ exact = true
 [[n]]
 near = "re-read on 2026-12-24"
 kind = "definition"
-covers = ["2026"]
+covers = ["2026-12-24"]
 reason = "a date"
 
 [[n]]
@@ -681,7 +681,33 @@ expr = "J('mathcode_rehearsal')['examples']['code']['summary']['n']"
 exact = true
 
 [[n]]
-near = "as read in its docs on 2026-12-30:"
+near = "as read in its docs on 2026-12-30."
 kind = "definition"
-covers = ["2026"]
+covers = ["2026-12-30"]
 reason = "a date"
+
+[[n]]
+near = "(its doc gives 3.1, counted from the kernel's start)"
+text = "3.1"
+# docs/json_seeds_t4.md's figure: the record's first_verdict_min, a cost, up
+expr = "J('json_seeds')['first_verdict_min']"
+fmt = ".1f"
+round = "up"
+
+[[n]]
+near = "asks its 12 held-out questions before and after training"
+kind = "definition"
+covers = ["12"]
+reason = "a figure quoted from Unsloth's tutorial page, read 2026-12-30"
+
+[[n]]
+near = "warns when more than 10% of answers are cut off"
+kind = "definition"
+covers = ["10%"]
+reason = "a figure quoted from Unsloth's log guide, read 2026-12-30"
+
+[[n]]
+near = "completes at least 30% of the time"
+kind = "definition"
+covers = ["30%"]
+reason = "a figure quoted from ART's FAQ, read 2026-12-30"
