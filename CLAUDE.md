@@ -78,6 +78,12 @@ ledger row in ~/Projects/notes/kaggle-gpu-ledger.md logged before the push.
 - **A new scorer in `bench/` goes into tests/test_scorers_on_real_records.py
   before its pin**, with a real committed record. Its synthetic test record
   must match that record's paths and JSON types.
+- **Every number in README.md's prose is mapped in tests/readme_numbers.toml**
+  and rounded against rlsmith: our gains and accuracies down; costs and
+  the top of a range or interval up; a baseline (base model, constrained
+  decoding) in its own favour. `uv run python scripts/readme_numbers.py
+  --check` lists any number without an entry or rounded the flattering way.
+  A new README number needs an entry with `round` (or `exact` for counts).
 - **A held-out item is solved when its metric is >= 1.** The verdict is on
   the share solved; partial metric credit is recorded but doesn't count.
 - **JSON rewards are strict by default.** Fences or prose around the JSON

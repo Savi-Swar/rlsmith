@@ -17,7 +17,7 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 > Status: **pre-release (v0.1 in progress).** The product path runs end to
 > end on CPU with a tiny model and is tested in CI. On Kaggle's free 2x T4
 > the json example ran end to end in two sessions, one seed and then three:
-> held-out accuracy went from 0.243 to between 0.940 and 0.960. The math
+> held-out accuracy went from 0.244 to between 0.940 and 0.960. The math
 > and code examples have not run on a model yet.
 
 ## The problem
@@ -116,12 +116,16 @@ task = rs.Task(
 Each row comes from a run of `rlsmith` itself on Kaggle's free 2x T4
 (Qwen2.5-0.5B-Instruct), with a prediction frozen before the run (the
 3-seed prediction is void: its scorer had a bug, below). The numbers are the
-share of held-out items solved (every field right), greedy decoding.
+share of held-out items solved (every field right), greedy decoding. Every
+number here is rounded against rlsmith: gains and our accuracies down,
+times and the top of a range up, and a baseline (the base model,
+constrained decoding) in its own favour, so the docs' figures, rounded to
+nearest, can differ in the last digit.
 
 | Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict                              | GPU time                       |
 | ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
-| json, 3 seeds | 0.243           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
-| json, 1 seed  | 0.243           | 0.960          | +0.717 (+0.667 to +0.770)                        | IMPROVED                             | 30 min training, 34 min in all |
+| json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
+| json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 34 min in all |
 | math          | not run yet     |                |                                                  |                                      |                                |
 | code          | not run yet     |                |                                                  |                                      |                                |
 
@@ -129,7 +133,7 @@ share of held-out items solved (every field right), greedy decoding.
 [results/json_seeds.json](results/json_seeds.json)):
 
 - Seeds 0, 1 and 2, 80 training steps each, on all 300 held-out items:
-  gains +0.717, +0.697 and +0.707, mean +0.707. SPEC.md's M2 target for
+  gains +0.716, +0.696 and +0.706, mean +0.706. SPEC.md's M2 target for
   json (the 95% interval's lower end above 0 and a gain of at least +0.15)
   is met on every seed as a measurement; the frozen prediction that said so
   is void.
@@ -151,10 +155,10 @@ share of held-out items solved (every field right), greedy decoding.
 
 - **300 held-out items** from templates training never saw.
 - **Constrained decoding, the free baseline:** the base model under
-  schema-constrained decoding solved 0.437, +0.193 over plain decoding. The
+  schema-constrained decoding solved 0.437, +0.194 over plain decoding. The
   tuned model beat that by +0.523 (95% +0.470 to +0.587). Constraining the
   tuned model added nothing: 0.960 both ways.
-- **The prediction scored 7 of 8.** The miss: the gain, +0.717, was above
+- **The prediction scored 7 of 8.** The miss: the gain, +0.716, was above
   the frozen band of +0.30 to +0.70. That band was placed from a 100-item
   rehearsal that trained for 8 minutes.
 - **Time:** from `pip install` to the preflight's GO, 3.1 minutes (SPEC.md
@@ -162,7 +166,7 @@ share of held-out items solved (every field right), greedy decoding.
 - **Repeatable:** `rlsmith eval --strict` re-scored the saved fp16 model and
   matched the run on every item, plain and constrained.
 - **Post hoc (not predicted):** in steps 40 to 79, median training accuracy
-  was 0.94 and a median of 3 of the 32 prompt groups still had a learning
+  was 0.93 and a median of 3 of the 32 prompt groups still had a learning
   signal. A shorter budget may do as well; that is untested.
 - Reproduce with `scripts/kaggle_prepare.sh scored
   736947fe8294db7267a1744ed626aef494434151 1` (docs/json_t4.md).

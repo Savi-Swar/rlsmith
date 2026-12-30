@@ -1,0 +1,139 @@
+"""Every number in README.md's prose has a source and is rounded against
+rlsmith (scripts/readme_numbers.py, tests/readme_numbers.toml)."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def rn():
+    spec = importlib.util.spec_from_file_location(
+        "readme_numbers", ROOT / "scripts" / "readme_numbers.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def m():
+    return rn()
+
+
+def readme(m) -> str:
+    return m.README.read_text()
+
+
+def test_the_readme_matches_its_results(m):
+    assert m.check() == []
+
+
+@pytest.mark.parametrize(
+    ("value", "fmt", "way", "shown"),
+    [
+        (0.7166666666666667, "+.3f", "down", "+0.716"),  # a gain never rounds up
+        (0.7166666666666667, "+.3f", "up", "+0.717"),  # the top of a range does
+        (0.24333333333333335, ".3f", "up", "0.244"),  # a baseline, its favour
+        (0.24333333333333335, ".3f", "down", "0.243"),
+        (0.93555, ".2f", "down", "0.93"),
+        (33.93, "d", "up", "34"),  # a cost
+        (59.83, "d", "up", "60"),
+        (3.1, ".1f", "up", "3.1"),  # exact stays exact
+        (0.1 + 0.2, ".1f", "up", "0.3"),  # float noise is not a display unit
+        (0.47, "+.3f", "down", "+0.470"),
+        (0.96, ".3f", "down", "0.960"),
+        (-0.0308, "+.3f", "down", "-0.031"),  # a loss grows
+    ],
+)
+def test_directed_rounding(m, value, fmt, way, shown):
+    assert m.directed(value, fmt, way) == shown
+
+
+def test_an_unknown_direction_is_refused(m):
+    with pytest.raises(ValueError):
+        m.directed(1.0, ".1f", "nearest")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        # each number rounded the flattering way, or nearest where that
+        # flatters, is caught
+        ("gains +0.716, +0.696 and", "gains +0.717, +0.696 and"),
+        ("went from 0.244 to", "went from 0.243 to"),  # the baseline rounded down
+        ("| 30 min training, 34 min in all |", "| 30 min training, 33 min in all |"),
+        ("each lower end +0.643 or above", "each lower end +0.644 or above"),
+        ("decoding solved 0.437, +0.194 over", "decoding solved 0.437, +0.193 over"),
+        ("  was 0.93 and a median", "  was 0.94 and a median"),
+        ("| +0.716 (+0.666 to +0.770)", "| +0.716 (+0.667 to +0.770)"),
+        ("| +0.696 to +0.717, each", "| +0.696 to +0.716, each"),  # range top down
+    ],
+)
+def test_a_flattering_or_changed_number_is_caught(m, old, new):
+    text = readme(m)
+    assert text.count(old) == 1, old
+    assert m.check_numbers(text.replace(old, new), m.manifest()) != []
+
+
+def test_a_new_number_needs_an_entry(m):
+    text = readme(m).replace("## Limits\n", "## Limits\n\nNew claim: 42% faster.\n")
+    probs = m.check_numbers(text, m.manifest())
+    assert any("unmapped number '42%'" in p for p in probs), probs
+
+
+def test_a_round_field_changes_what_the_checker_accepts(m):
+    man = m.manifest()
+    e = next(e for e in man["n"] if e.get("near") == "the gain, +0.716, was above")
+    e["round"] = "up"
+    probs = m.check_numbers(readme(m), man)
+    assert any("results give '+0.717'" in p for p in probs), probs
+
+
+def test_a_result_entry_needs_a_direction_or_exact(m):
+    man = m.manifest()
+    e = next(e for e in man["n"] if e.get("near") == "the gain, +0.716, was above")
+    del e["round"]
+    assert any("no round direction" in p for p in m.check_numbers(readme(m), man))
+
+
+def test_an_exact_entry_must_be_a_whole_count(m):
+    man = m.manifest()
+    e = next(e for e in man["n"] if e.get("near") == "**300 held-out items**")
+    e["expr"] = "300.5"
+    assert any("exact entry" in p for p in m.check_numbers(readme(m), man))
+
+
+def test_a_definition_needs_a_reason_and_a_unique_phrase(m):
+    man = copy.deepcopy(m.manifest())
+    d = next(e for e in man["n"] if e.get("near") == "re-read on 2026-12-24")
+    del d["reason"]
+    assert any("has no reason" in p for p in m.check_numbers(readme(m), man))
+    man = m.manifest()
+    man["n"].append({"near": "held-out", "kind": "definition", "reason": "x"})
+    assert any("occurs" in p for p in m.check_numbers(readme(m), man))
+
+
+def test_code_and_link_targets_are_not_claims(m):
+    text = "Run `rlsmith train --steps 80` per [docs](docs/x_2.md).\n"
+    assert m.tokens(m.prose(text)) == []
+    wrapped = "Reproduce with `kaggle_prepare.sh scored\n  abc 1` (docs).\n"
+    assert m.tokens(m.prose(wrapped)) == []
+    assert [t for _, t in m.tokens("a gap of -0.58 and 95% and 1,319")] == [
+        "-0.58",
+        "95%",
+        "1,319",
+    ]
+
+
+def test_every_result_entry_recomputes_from_committed_files(m):
+    """No entry hard-codes its value: each expr reads results/ or bench/."""
+    for e in m.manifest()["n"]:
+        if e.get("kind") == "definition":
+            continue
+        assert "J(" in e["expr"] or "SC(" in e["expr"], e

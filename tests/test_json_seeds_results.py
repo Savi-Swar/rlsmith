@@ -142,6 +142,27 @@ def derived() -> dict:
     }
 
 
+def readme_derived() -> dict:
+    """The README's figures, rounded against rlsmith (scripts/readme_numbers.py):
+    our gains down, the base model (a baseline) and costs up. The doc rounds
+    to nearest; the README may differ in the last digit."""
+    spec = importlib.util.spec_from_file_location(
+        "readme_numbers", ROOT / "scripts" / "readme_numbers.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rd = mod.directed
+    r = record()
+    diffs = [r["seeds"][s]["summary"]["diff"] for s in SEEDS]
+    return {
+        **derived(),
+        "gains": [rd(x, "+.3f", "down") for x in diffs],
+        "mean": rd(statistics.fmean(diffs), "+.3f", "down"),
+        "base_up": rd(r["seeds"]["0"]["summary"]["base"], ".3f", "up"),
+        "total_whole": rd(r["total_min"], "d", "up"),
+    }
+
+
 def flat(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
@@ -294,21 +315,21 @@ def test_the_doc_puts_each_figure_where_it_belongs():
 
 
 def test_the_readme_puts_each_figure_where_it_belongs():
-    d = derived()
+    d = readme_derived()
     v = per_seed()
     row = re.sub(r" +", " ", readme_row())
     assert row == (
-        f"| json, 3 seeds | 0.243 | {d['tuned_lo']} to {d['tuned_hi']} | "
+        f"| json, 3 seeds | {d['base_up']} | {d['tuned_lo']} to {d['tuned_hi']} | "
         f"{d['diff_lo']} to {d['diff_hi']}, each lower end {d['low_min']} or above "
         f"| IMPROVED, all three; prediction void | {d['steps']} steps each, {d['total_whole']} min "
         "in all |"
     )
     s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
-    assert f3(record()["seeds"]["0"]["summary"]["base"]) == f3(s2["base"]) == "0.243"
+    assert record()["seeds"]["0"]["summary"]["base"] == s2["base"]  # one base
     text = flat(readme_block())
     phrases = [
         f"{d['steps']} training steps each, on all {d['n']} held-out items: "
-        f"gains {v['0']['diff']}, {v['1']['diff']} and {v['2']['diff']}, mean "
+        f"gains {d['gains'][0]}, {d['gains'][1]} and {d['gains'][2]}, mean "
         f"{d['mean']}",
         f"a gain of at least {d['m2']}) is met on every seed as a measurement; "
         "the frozen prediction that said so is void. "
@@ -327,7 +348,9 @@ def test_the_readme_puts_each_figure_where_it_belongs():
 
 
 def test_every_quoted_number_has_a_source():
-    ok = allowed() | {"0.243"}  # base share, checked equal to session 2's above
+    ok = allowed()
+    for v in readme_derived().values():
+        ok |= {v} if isinstance(v, str) else set(v)
     for name, text in (
         ("doc", outcome_section()),
         ("readme", readme_block()),
@@ -347,12 +370,12 @@ def test_the_readme_lead_in_marks_the_three_seed_prediction_void():
 
 
 def test_the_readme_status_line_quotes_the_record():
-    d = derived()
+    d = readme_derived()
     t = flat(README.read_text())
     status = t[t.index("> Status:") : t.index("## ")]
-    base = f3(record()["seeds"]["0"]["summary"]["base"])
+    base = d["base_up"]
     s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
-    assert base == f3(s2["base"])  # both sessions' base
+    assert record()["seeds"]["0"]["summary"]["base"] == s2["base"]  # one base
     assert (
         f"held-out accuracy went from {base} to between {d['tuned_lo']} and "
         f"{d['tuned_hi']}." in status
