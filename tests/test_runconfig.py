@@ -63,6 +63,8 @@ def test_committed_text_records_read_with_their_types(name, cfg):
     assert all(kind_ok(k, v) for k, v in got.items()), got
     assert got["seed"] == cfg["cfg"]["seed"]  # the trainer's own typed copy
     assert got["steps"] == cfg["cfg"]["steps"]
+    # every committed run saved its model and scored constrained rows
+    assert got["save"] is True and got["constrained"] is True
     # the same arguments written today read back the same
     a = trainer.TrainArgs(
         **{
@@ -105,3 +107,5 @@ def test_text_forms_of_none_and_booleans():
         {"args": {"num_blocks": "None", "save": "False", "seed": "-1", "lr": "3e-06"}}
     )
     assert got == {"num_blocks": None, "save": False, "seed": -1, "lr": 3e-06}
+    both = runconfig.train_args({"args": {"save": "True", "constrained": "False"}})
+    assert both == {"save": True, "constrained": False}

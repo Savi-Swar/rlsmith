@@ -73,14 +73,15 @@ SCORERS = {
 
 
 def leaves(o, path=()):
+    """Every node, containers included (empty ones too), so a list where the
+    real record has a dict, or a container where it has a value, differs."""
+    yield ".".join(path), o
     if isinstance(o, dict):
         for k, v in o.items():
             yield from leaves(v, (*path, str(k)))
     elif isinstance(o, list):
         for i, v in enumerate(o):
             yield from leaves(v, (*path, str(i)))
-    else:
-        yield ".".join(path), o
 
 
 def kind(v) -> str:
@@ -137,6 +138,16 @@ def test_the_check_finds_a_type_difference_and_a_missing_path():
     diff, missing = type_differences(syn, rec)
     assert diff == {"a.seed": ("number", "str"), "a.ok": ("bool", "number")}
     assert missing == ["gone"]
+    # a list where the real record has a dict, and empty containers
+    assert type_differences({"seeds": [{"a": 1}]}, {"seeds": {"0": {"a": 1}}}) == (
+        {"seeds": ("list", "dict")},
+        [],
+    )
+    assert type_differences({"x": [], "y": {}}, {"x": "text", "y": 5}) == (
+        {"x": ("list", "str"), "y": ("dict", "number")},
+        [],
+    )
+    assert type_differences({"x": []}, {}) == ({}, ["x"])
     known = {"a.seed": ("number", "str", "why"), "a.x": ("number", "str", "why")}
     assert problems(syn, rec, known) == [
         ("missing", "gone"),
