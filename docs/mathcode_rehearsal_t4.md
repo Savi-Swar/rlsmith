@@ -50,7 +50,9 @@ record is `results/mathcode_rehearsal.json` (the kernel's
 `out/final.result.json`, byte for byte) and the log
 `results/mathcode_rehearsal.log`. Figures here are rounded against rlsmith:
 gains and accuracies down, costs (times, memory) up, interval ends outward,
-and the base model in its own favour (up).
+and the base model in its own favour (up). The check part's descriptive
+figures (pass@k, learnable groups, the probe, completion lengths) round to
+nearest.
 
 | Part       | seconds | ended at (min) |
 | ---------- | ------- | -------------- |

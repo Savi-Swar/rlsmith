@@ -185,3 +185,12 @@ def test_the_rescore_matched_every_item():
         ]
         assert strip == again, name
         assert f"({n} of {n}" in t
+
+
+def test_the_outcome_states_its_rounding_rule():
+    d = flat((ROOT / "docs" / "mathcode_rehearsal_t4.md").read_text())
+    assert "costs (times, memory) up, interval ends outward" in d
+    assert (
+        "descriptive figures (pass@k, learnable groups, the probe, completion lengths) round to nearest"
+        in d
+    )
