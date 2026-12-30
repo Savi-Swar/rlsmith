@@ -19,6 +19,12 @@ entry covers numbers inside that phrase, one of two ways:
   phrase still needs its own result entry, and a number a result entry
   recomputes can't also be a definition's.
 
+**What counts as a number.** A date (2026-12-30) or a clock time (20:34Z)
+is one token, so a changed day or minute is a changed number. Both ends of
+a hyphenated range ("steps 16-19"), a denominator ("73/300") and both
+sides of a ratio ("2:1") are numbers of their own. Code blocks, code spans
+and link targets are not read.
+
 The rounding rule: every result is rounded in the direction unfavourable to
 rlsmith.
 - Our gains, accuracies and lower bounds round **down**.
@@ -41,9 +47,11 @@ Every section of every doc is listed there with a `kind`:
 - `results`: text written after a run. Every number in it is mapped, the
   same way as in the README.
 - `plan`: text written before the run it describes (what will run, the
-  prediction and its bands). It needs a `reason`. Its numbers are settings
-  and predictions, which the scorers' tests read. A heading that says
-  outcome, addendum, post hoc, result or measured can't be a plan.
+  prediction and its bands). It needs a `reason`. Its numbers are
+  settings and predictions, which the scorers' tests read, and earlier
+  measurements a prediction cites as its reason, which this check does NOT
+  read: a plan's numbers are not mapped. A heading that says outcome,
+  addendum, post hoc, result or measured can't be a plan.
 - `legacy`: a results section pushed before the rounding rule, which
   rounded to nearest. Pushed text is frozen, so it is checked as printed
   (`round = "nearest"`), and each figure says which way the rule would
@@ -110,10 +118,19 @@ LEGACY = {
     ),
 }
 
-# a number: optional sign, thousands groups, decimals, an optional percent
-# or "x" (a speed-up: 1.86x)
+# a token is a date or timestamp (2026-12-30, 2026-12-30T15:03Z), a clock
+# time (20:34Z, 04:28:40Z), or a number: optional sign, thousands groups,
+# decimals, an optional percent or "x" (a speed-up: 1.86x). A date or a
+# time is one token, so a changed day or minute is a changed token.
+# A "+" or "-" is a sign only at the start of a number: after a digit, a
+# letter, "%", ")" or "]" it is a separator, so both ends of "16-19", the
+# 300 of "73/300" and the 1 of "2:1" are tokens of their own.
 NUM = re.compile(
-    r"(?<![\w.@:/+-])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|x)?(?![\w.]?\w)"
+    r"(?<![\w.@])(?:"
+    r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?Z?)?"
+    r"|\d{1,2}:\d{2}(?::\d{2})?Z?"
+    r"|(?:(?<![\w.%)\]])[+-])?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|x)?"
+    r")(?![\w.]?\w)"
 )
 
 

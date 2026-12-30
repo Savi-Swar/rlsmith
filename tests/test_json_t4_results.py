@@ -368,7 +368,8 @@ def test_the_readme_puts_each_figure_where_it_belongs():
         f"{d['diff']}, was above the frozen band of {d['band_lo']} to {d['band_hi']}.",
         f"from a {REHEARSAL_ITEMS}-item rehearsal that trained for {REHEARSAL_MIN} "
         f"minutes",
-        f"{d['m1']} minutes here and 3.0 in the three-seed session. SPEC.md's "
+        f"{d['m1']} minutes here and 3.0 in the three-seed session (its doc gives 3.1, "
+        f"counted from the kernel's start). SPEC.md's "
         f"target is {d['m1_target']} minutes as a median of three clean kernels; "
         f"these are two runs. To the end of training, {d['m1b_whole']} minutes.",
         f"in steps 40 to 79, median training accuracy was {d['acc40']} and a "

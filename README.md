@@ -170,7 +170,8 @@ that differs.
   the frozen band of +0.30 to +0.70. That band was placed from a 100-item
   rehearsal that trained for 8 minutes.
 - **Time:** from `pip install` to the preflight's GO, 3.1 minutes here and
-  3.0 in the three-seed session. SPEC.md's target is 10 minutes as a median
+  3.0 in the three-seed session (its doc gives 3.1, counted from the
+  kernel's start). SPEC.md's target is 10 minutes as a median
   of three clean kernels; these are two runs. To the end of training, 33
   minutes.
 - **Repeatable:** `rlsmith eval --strict` re-scored the saved fp16 model and
@@ -225,17 +226,27 @@ against [TRL's vLLM integration](https://huggingface.co/docs/trl/main/en/vllm_in
 Unsloth also supports full fine-tuning outside its RL guide.
 
 The first three rows say what each tool ships built in, as read in its docs
-on 2026-12-30: [TRL's GRPO trainer page](https://huggingface.co/docs/trl/main/en/grpo_trainer)
-with its callbacks and rewards pages, [Unsloth's RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md)
-with its GRPO tutorial and reward-hacking page, and [ART's README](https://github.com/OpenPipe/ART)
-with its FAQ and metrics pages. "Not built in" and "none found" mean
-nothing was found in those pages; their source code was not searched, and
-each can be done by hand. What they do ship: TRL logs completion length,
-the clipped ratio and the share of groups with no reward spread, and has
-an evaluation hook; Unsloth's tutorial runs the untrained model on held-out
-questions first, and its logs warn when many completions are truncated;
-ART's FAQ gives a baseline success rate to aim for, and it logs a
-validation reward.
+on 2026-12-30. "Not built in" and "none found" mean nothing was found in
+the pages linked here; their source code was not searched, and each can be
+done by hand. What they do ship:
+
+- **TRL:** its [GRPO trainer page](https://huggingface.co/docs/trl/main/en/grpo_trainer)
+  lists logged metrics for completion length, the clipped ratio and the
+  share of samples with no reward spread. Its [callbacks page](https://huggingface.co/docs/trl/main/en/callbacks)
+  has one callback that scores outputs, and its [rewards page](https://huggingface.co/docs/trl/main/en/rewards)
+  has a repetition penalty, which it describes as aimed at a reward-hacking
+  strategy.
+- **Unsloth:** its [first-model tutorial](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/train-your-first-model-with-grpo.md)
+  asks its 12 held-out questions before and after training, in tutorial
+  code and as plain counts. Its [log guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/train-your-first-model-with-grpo/how-to-read-grpo-training-logs.md)
+  says it warns when more than 10% of answers are cut off. Its
+  [reward-hacking page](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide/advanced-rl-documentation/rl-reward-hacking.md)
+  is advice with one code pattern. The [RL guide](https://unsloth.ai/docs/get-started/reinforcement-learning-rl-guide.md) is the entry page.
+- **ART:** its [FAQ](https://art.openpipe.ai/getting-started/faq) says to
+  start from a task the base model completes at least 30% of the time, and
+  its [metrics page](https://art.openpipe.ai/features/tracking-metrics)
+  lists a validation reward. Its [README](https://github.com/OpenPipe/ART)
+  names none of the three rows.
 
 **Pick something else for:**
 
