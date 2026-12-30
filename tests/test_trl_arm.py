@@ -491,6 +491,48 @@ def test_the_arm_records_what_it_ran(world, trained):
     assert cfg["args"]["no_stop"] is False
 
 
+def test_the_reward_never_sees_a_special_token(world):
+    """rlsmith's reward gets text decoded without special tokens; a pad or
+    control token TRL sampled mid-completion must not reach the reward."""
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(world["model"])
+    assert tok.decode([97, 257, 98], skip_special_tokens=False) == "a<|pad|>b"
+    assert arm.reward_text([97, 257, 98], tok, 256, ()) == ("ab", 3)
+    assert arm.reward_text([97, 257, 98, 256, 99], tok, 256, ()) == ("ab", 3)
+
+
+BOS_TASK = TASK.replace('"Question: " + r["q"]', '"<|endoftext|>Question: " + r["q"]')
+
+
+def test_the_arm_refuses_prompts_trl_tokenizes_differently(world, tmp_path):
+    """A tokenizer that adds a BOS: rlsmith's engine lets it, TRL does not
+    when the prompt text already starts with one. The arms would train on
+    different prompt tokens, so the arm stops before the first step."""
+    from tokenizers import processors
+    from transformers import AutoTokenizer
+
+    assert BOS_TASK != TASK
+    (tmp_path / "task.py").write_text(BOS_TASK)
+    m = tiny_hf_model(tmp_path / "m")
+    tok = AutoTokenizer.from_pretrained(str(m))
+    tok.bos_token = "<|endoftext|>"
+    tok.backend_tokenizer.post_processor = processors.TemplateProcessing(
+        single="<|endoftext|> $A", special_tokens=[("<|endoftext|>", 256)]
+    )
+    tok.save_pretrained(str(m))
+    again = AutoTokenizer.from_pretrained(str(m))
+    assert again("<|endoftext|>Q")["input_ids"] == [256, 256, 81]
+    out = tmp_path / "run"
+    r = run_arm(
+        str(tmp_path / "task.py"), "--model", str(m), "--out", str(out), *SMALL,
+        "--max-steps", "1",
+    )  # fmt: skip
+    assert r.returncode != 0
+    assert "TRL tokenizes the task's prompts differently" in r.stderr
+    assert not (out / "steps.jsonl").exists() and not (out / "model").exists()
+
+
 def test_the_saved_model_is_the_trained_one_and_rlsmith_scores_it(world, trained):
     """TRL's saved model loads in rlsmith's engine, differs from the base
     model, and the shared evaluation scores both on the same items."""
@@ -536,6 +578,15 @@ def test_the_saved_model_is_the_trained_one_and_rlsmith_scores_it(world, trained
     v2 = json.loads((d / "trl2.eval.json").read_text())["vs_base"]
     assert v2["base"] == float(all_or_none) and v2["tuned"] == v["tuned"]
     assert v2["diff"] == pytest.approx(v["tuned"] - all_or_none) and v2["diff"] != 0
+    # --model wins over the task's own model, as in rlsmith's cli
+    named = world["dir"] / "named_task.py"
+    named.write_text(TASK.replace('name="lower",', 'name="lower",\n    model="tiny",'))
+    assert 'model="tiny"' in named.read_text()
+    assert h2h.main(["score", str(named), "--devices", "cpu", "--model",
+                     str(out / "model"), "--name", "trl",
+                     "--out", str(d / "named.eval.json")]) == 0  # fmt: skip
+    nm = json.loads((d / "named.eval.json").read_text())
+    assert nm["model"] == str(out / "model") and nm["solved"] == t["solved"]
     # --limit: the first items only, in the same order
     assert h2h.main([*common, "--model", world["model"], "--name", "base",
                      "--limit", "5", "--out", str(d / "base5.eval.json")]) == 0  # fmt: skip

@@ -869,6 +869,28 @@ def test_an_in_run_evaluation_that_differs_from_the_shared_one_is_recorded(
     assert res["arms"]["rlsmith"]["inrun_equal"] == {"base": True, "tuned": False}
 
 
+def test_in_run_equality_needs_the_same_items_not_only_the_same_marks(tmp_path):
+    k = _script()
+    keys, solved = ["a", "b", "c"], [1, 0, 1]
+    shared = {
+        "base": {"keys_sha": k.keys_sha(keys), "solved": "101"},
+        "tuned": {"keys_sha": k.keys_sha(keys), "solved": "101"},
+        "gone": {"missing": "x"},
+    }
+    rows = [
+        {"name": "base", "keys": keys, "solved": solved},
+        {"name": "tuned", "keys": ["a", "b", "d"], "solved": solved},  # other items
+        {"name": "gone", "keys": keys, "solved": solved},
+        {"name": "other", "keys": keys, "solved": solved},
+    ]
+    (tmp_path / "evals.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert k.inrun_equal(str(tmp_path), shared) == {"base": True, "tuned": False}
+    # the order of the items is part of it
+    rows[0]["keys"] = ["b", "a", "c"]
+    (tmp_path / "evals.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert k.inrun_equal(str(tmp_path), shared) == {"base": False, "tuned": False}
+
+
 # -- the record's pieces ---------------------------------------------------------
 
 
@@ -1035,7 +1057,9 @@ def test_prepare_refuses_what_it_cannot_pin(capsys, tmp_path):
     assert k.prepare([]) == 2
     assert k.prepare(["later", PIN]) == 2
     assert k.prepare(["scored", PIN, "3"]) == 2
-    assert k.prepare(["rehearsal", PIN, "1"]) == 2  # the rehearsal is seed 0
+    capsys.readouterr()
+    assert k.prepare(["rehearsal", PIN, "1"]) == 2
+    assert capsys.readouterr().out.strip() == "the rehearsal runs seed 0"
     assert k.prepare(["scored", "abc123", "0"]) == 2
     assert "full 40-character SHA" in capsys.readouterr().out
     assert k.prepare(["scored", PIN, "0", str(tmp_path / "k")]) == 2
