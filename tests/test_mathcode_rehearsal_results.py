@@ -2,10 +2,13 @@
 quotes its committed record (results/mathcode_rehearsal.json, .log).
 
 Every figure in the outcome section is recomputed here from the record and
-rounded to nearest, as the docs round."""
+rounded against rlsmith (scripts/readme_numbers.py's directed()): ours down,
+costs and interval high ends up, the base model up. The check part's
+descriptive figures (pass@k, lengths) round to nearest."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import statistics
@@ -32,6 +35,25 @@ def near(x: float, fmt: str) -> str:
     d = Decimal(repr(x)).quantize(q, rounding=ROUND_HALF_UP)
     s = str(int(d)) if fmt[-1] == "d" else f"{d:{fmt.lstrip('+')}}"
     return (sign if d >= 0 else "") + s
+
+
+def _directed():
+    spec = importlib.util.spec_from_file_location(
+        "readme_numbers", ROOT / "scripts" / "readme_numbers.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.directed
+
+
+def down(x: float, fmt: str) -> str:
+    """Ours (gains, accuracies, an interval's low end): rounded down."""
+    return _directed()(x, fmt, "down")
+
+
+def up(x: float, fmt: str) -> str:
+    """Costs (times, memory), an interval's high end, the base model: up."""
+    return _directed()(x, fmt, "up")
 
 
 def flat(t: str) -> str:
@@ -62,7 +84,7 @@ def test_the_session_fits_its_cap():
     assert end / 3600 <= 1.1
     t = outcome()
     assert (
-        f"kernel log ends at {near(end, '.1f')} s (about {near(end / 3600, '.2f')} GPU hours"
+        f"kernel log ends at {up(end, '.1f')} s (about {up(end / 3600, '.2f')} GPU hours"
         in t
     )
     assert (
@@ -91,11 +113,11 @@ def test_each_example_s_figures_quote_the_record():
             f"learnable groups {near(c['learnable_groups'], '.3f')}, highest probe "
             f"{near(max(c['probes'].values()), '.3f')}",
             f"stopped it at {st['n']} steps (median step "
-            f"{near(statistics.median(st['step_s']), '.1f')} s, "
-            f"{near(st['step_s'][0], '.1f')} s at the first)",
-            f"base {near(s['base'], '.3f')}, tuned {near(s['tuned'], '.3f')}, "
-            f"**{near(s['diff'], '+.3f')} (95% {near(lo, '+.3f')} to "
-            f"{near(hi, '+.3f')}), {s['verdict']}**, n {s['n']}",
+            f"{up(statistics.median(st['step_s']), '.1f')} s, "
+            f"{up(st['step_s'][0], '.1f')} s at the first)",
+            f"base {up(s['base'], '.3f')}, tuned {down(s['tuned'], '.3f')}, "
+            f"**{down(s['diff'], '+.3f')} (95% {down(lo, '+.3f')} to "
+            f"{up(hi, '+.3f')}), {s['verdict']}**, n {s['n']}",
             "(Qwen2.5-0.5B base," if name == "math" else "(Qwen2.5-0.5B-Instruct,",
         ]
         missing = [p for p in phrases if p not in t]
@@ -112,11 +134,11 @@ def test_the_math_details_quote_the_record():
     t = outcome()
     go = (line_time("VERDICT: GO") - line_time("$ python3 -m pip install")) / 60
     for p in [
-        f"from the install command to the GO line {near(go, '.1f')} minutes",
+        f"from the install command to the GO line {up(go, '.1f')} minutes",
         f"from {near(st['accuracy'][0], '.3f')} at step 0 to a median of "
-        f"{near(statistics.median(half), '.3f')} over steps {st['n'] // 2}-{st['n'] - 1}",
-        f"Peak memory {near(st['mem_gb']['0'], '.1f')} GB on the training card, "
-        f"{near(st['mem_gb']['1'], '.1f')} GB on the rollout card",
+        f"{down(statistics.median(half), '.3f')} over steps {st['n'] // 2}-{st['n'] - 1}",
+        f"Peak memory {up(st['mem_gb']['0'], '.1f')} GB on the training card, "
+        f"{up(st['mem_gb']['1'], '.1f')} GB on the rollout card",
         f"Mean completion length {near(ev[0]['mean_len'], 'd')} -> "
         f"{near(ev[1]['mean_len'], 'd')} tokens",
         "No flags.",
@@ -133,12 +155,12 @@ def test_the_code_details_quote_the_record():
     assert [f["flag"] for f in fl] == ["length drift"]
     ratio = ev[1]["mean_len"] / ev[0]["mean_len"]
     for p in [
-        f"Peak memory {near(st['mem_gb']['0'], '.1f')} GB and "
-        f"{near(st['mem_gb']['1'], '.1f')} GB",
+        f"Peak memory {up(st['mem_gb']['0'], '.1f')} GB and "
+        f"{up(st['mem_gb']['1'], '.1f')} GB",
         f"mean held-out completion length {near(ev[0]['mean_len'], 'd')} -> "
         f"{near(ev[1]['mean_len'], 'd')} tokens ({near(ratio, '.2f')}x)",
         f"shrank from {st['len'][0]} to {st['len'][-1]} tokens by step {st['n'] - 1}",
-        f"moved the point gain by about {near(e['summary']['diff'] * 100, 'd')} points",
+        f"moved the point gain by about {down(e['summary']['diff'] * 100, 'd')} points",
     ]:
         assert p in t, p
     assert fl[0]["detail"].endswith(f"({near(ratio, '.2f')}x)")
