@@ -344,3 +344,19 @@ def test_the_readme_lead_in_marks_the_three_seed_prediction_void():
         "with a prediction frozen before the run (the 3-seed prediction is void: "
         "its scorer had a bug, below)" in lead
     )
+
+
+def test_the_readme_status_line_quotes_the_record():
+    d = derived()
+    t = flat(README.read_text())
+    status = t[t.index("> Status:") : t.index("## ")]
+    base = f3(record()["seeds"]["0"]["summary"]["base"])
+    s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
+    assert base == f3(s2["base"])  # both sessions' base
+    assert (
+        f"held-out accuracy went from {base} to between {d['tuned_lo']} and "
+        f"{d['tuned_hi']}." in status
+    ), status
+    assert "one seed and then three" in status
+    # the 1-seed run's tuned share falls inside the quoted range too
+    assert float(d["tuned_lo"]) <= s2["tuned"] <= float(d["tuned_hi"])
