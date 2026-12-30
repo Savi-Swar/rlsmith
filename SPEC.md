@@ -492,6 +492,4 @@ the saved model behind `serve`.
 **Not run yet:**
 
 - the math and code examples on a model;
-- more than one seed of the json example (one seed ran on Kaggle's 2x T4,
-  [docs/json_t4.md](docs/json_t4.md));
 - the one-GPU path.

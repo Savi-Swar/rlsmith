@@ -1,0 +1,8 @@
+{
+ "status": "VOID",
+ "why": [
+  "seed 0: its run is not seed 0",
+  "seed 1: its run is not seed 1",
+  "seed 2: its run is not seed 2"
+ ]
+}
