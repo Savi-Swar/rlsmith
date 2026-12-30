@@ -489,12 +489,16 @@ def unmapped(path: str, heading: str) -> None:
         print(f"{t:>10}  ...{text[max(0, i - 45) : i + len(t) + 25]}...")
 
 
-if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--section":
-        unmapped(sys.argv[2], sys.argv[3])
-        sys.exit(0)
+def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[0] == "--section":
+        unmapped(argv[1], argv[2])
+        return 0
     probs = check() + check_docs()
     for p in probs:
         print(p)
     print(f"{len(probs)} problem(s)")
-    sys.exit(1 if probs else 0)
+    return 1 if probs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

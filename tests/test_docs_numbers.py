@@ -302,6 +302,11 @@ def test_the_direction_decides_what_must_be_restated(rn, man):
     [
         (T4, "- Session 2, base: 0.244, not 0.243.\n"),
         (T4, "- Rehearsal, serve part, seconds: 9, not 8.\n"),
+        (
+            T4,
+            "- Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 "
+            "(a wrong figure, not a rounding).\n",
+        ),
         (SEEDS, "- Seed 1, gain: +0.696, not +0.697.\n"),
         (SEEDS, "- Whole session, minutes: 59.9, not 59.8.\n"),
     ],
@@ -435,3 +440,26 @@ def test_a_legacy_section_cannot_restate_a_figure_itself(rn, man, monkeypatch):
     probs = check(rn, man, SEEDS)
     assert len(probs) == 13
     assert all("no results section restates" in p for p in probs)
+
+
+@pytest.mark.parametrize("broken", ["check", "check_docs"])
+def test_the_command_fails_on_a_readme_or_a_docs_problem(
+    rn, monkeypatch, capsys, broken
+):
+    monkeypatch.setattr(rn, "check", lambda: [])
+    monkeypatch.setattr(rn, "check_docs", lambda: [])
+    assert rn.main(["--check"]) == 0
+    assert capsys.readouterr().out == "0 problem(s)\n"
+    monkeypatch.setattr(rn, broken, lambda: ["a problem"])
+    assert rn.main(["--check"]) == 1
+    assert capsys.readouterr().out == "a problem\n1 problem(s)\n"
+
+
+def test_the_section_option_lists_a_section_s_numbers(rn, capsys):
+    head = "## Addendum (2026-12-30): seeds are typed since PR 8"
+    assert rn.main(["--section", SEEDS, head]) == 0
+    assert [ln.split()[0] for ln in capsys.readouterr().out.splitlines()] == [
+        "8",
+        "2026",
+        "8",
+    ]
