@@ -1,7 +1,7 @@
-"""Kaggle GPU kernel (two T4s, internet on): the json example through the
+"""Kaggle GPU kernel (two T4s, internet on): an example through the
 product path, from `pip install` to a verdict (docs/json_t4.md).
 
-One script, three modes (MODE below, set at push time):
+One script, four modes (MODE below, set at push time):
 
     rehearsal   UNSCORED, exploratory. Proves the GPU path runs and measures
                 what the scored session's prediction needs: install and
@@ -14,6 +14,12 @@ One script, three modes (MODE below, set at push time):
                 one check, then train + eval for each of SEEDS in turn, a
                 fixed step budget each, every held-out item, each seed under
                 its own caps. No serve part.
+    mathcode    UNSCORED rehearsal of the math and then the code example
+                (docs/mathcode_rehearsal_t4.md): one install, then check,
+                train and eval for each example in turn, each under its own
+                caps and training budget, on the first EVAL_LIMIT held-out
+                items. It measures what their scored predictions need. No
+                serve part; the code part gets what the session has left.
 
 Parts, each under its own cap (the session stops itself at SESSION_S):
 
@@ -92,6 +98,34 @@ SETTINGS = {
             "serve": 180,  # unused in this mode
         },
         "session_s": 6900,  # 115 min; a slow seed at its 25-minute budget fits
+    },
+    "mathcode": {
+        "gpus": 2,
+        # each example's own budget and caps; math first, code takes the rest
+        "examples": (
+            {
+                "example": "math",
+                "minutes": 15,
+                "eval_limit": 300,  # of GSM8K's 1,319 test problems
+                "caps": {"check": 480, "train": 1680, "eval": 540},
+            },
+            {
+                "example": "code",
+                "minutes": 8,
+                "eval_limit": 0,  # all 257 MBPP test problems
+                "caps": {"check": 480, "train": 1200, "eval": 420},
+            },
+        ),
+        "minutes": 15,  # the longest example budget (the shared tests read it)
+        "eval_limit": 300,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 1680,
+            "eval": 540,
+            "serve": 180,  # unused in this mode
+        },
+        "session_s": 3780,  # 63 min; with the 60 s hard stop, 1.07 h at most
     },
 }
 SEED = int(os.environ.get("RLSMITH_SEED", "0"))
@@ -191,12 +225,12 @@ def gpu_check(need: int) -> str:
     )
 
 
-def check_args(seed: int) -> list[str]:
-    return ["check", "task/task.py", "--seed", str(seed), "--out", f"{OUT}/check"]
+def check_args(seed: int, task: str = "task", out: str = "check") -> list[str]:
+    return ["check", f"{task}/task.py", "--seed", str(seed), "--out", f"{OUT}/{out}"]
 
 
-def train_args(cfg: dict, seed: int, run: str) -> list[str]:
-    a = ["train", "task/task.py", "--minutes", str(cfg["minutes"])]
+def train_args(cfg: dict, seed: int, run: str, task: str = "task") -> list[str]:
+    a = ["train", f"{task}/task.py", "--minutes", str(cfg["minutes"])]
     if cfg.get("steps"):
         a += ["--steps", str(cfg["steps"])]
     a += ["--seed", str(seed), "--out", run]
@@ -268,6 +302,62 @@ def run_seeds(cfg: dict, rl: str, res: dict, part) -> int:
     return 1 if failed else 0
 
 
+def run_examples(cfg: dict, rl: str, res: dict, part) -> int:
+    """mathcode mode, after install: check, train and re-score each example
+    in turn, under that example's caps. A failed part doesn't stop the next
+    example; the exit code says if any part failed."""
+    res["examples"] = {}
+    failed = 0
+    for ex in cfg["examples"]:
+        name = ex["example"]
+        task, run = f"task_{name}", f"{OUT}/run_{name}"
+        caps = {**cfg["caps"], **ex["caps"]}
+        sub = {**cfg, **ex, "caps": caps}
+        rec = res["examples"][name] = {}
+        t = time.time()
+        rc = part(
+            f"check_{name}",
+            f"{rl} init {task} --example {name} && "
+            f"{rl} {' '.join(check_args(SEED, task, f'check_{name}'))}",
+            f"check_{name}.log",
+            "check",
+            sub,
+        )
+        rec["check"] = load(f"{OUT}/check_{name}/check.json")
+        rec["check_min"] = minutes(t)
+        emit(f"check_{name}", res)
+        if rc:
+            failed += 1
+            continue
+        rc = part(
+            f"train_{name}",
+            f"{rl} {' '.join(train_args(sub, SEED, run, task))}",
+            f"train_{name}.log",
+            "train",
+            sub,
+        )
+        rec.update(train_record(run))
+        emit(f"train_{name}", res)
+        if rc:
+            failed += 1
+            continue
+        rc = part(
+            f"eval_{name}",
+            f"{rl} {' '.join(eval_args(run))}",
+            f"eval_{name}.log",
+            "eval",
+            sub,
+        )
+        rec["reeval"] = [e.get("summary") for e in jsonl(f"{run}/reeval.jsonl")]
+        failed += bool(rc)
+        shutil.rmtree(f"{run}/model", ignore_errors=True)
+        emit(f"eval_{name}", res)
+    res["total_min"] = minutes()
+    emit("final", res)
+    print(f"\nALL DONE in {minutes()} min", flush=True)
+    return 1 if failed else 0
+
+
 def main() -> int:
     if SHA.startswith("__") or MODE not in SETTINGS:
         print(f"set SHA and MODE (got {SHA!r}, {MODE!r})")
@@ -292,8 +382,8 @@ def main() -> int:
         "python": out("python3 --version"),
     }
 
-    def part(name: str, cmd: str, log: str, key: str = "") -> int:
-        rc, secs = sh(cmd, cap(key or name, cfg), log)
+    def part(name: str, cmd: str, log: str, key: str = "", c: dict = cfg) -> int:
+        rc, secs = sh(cmd, cap(key or name, c), log)
         res["parts"][name] = {"rc": rc, "seconds": round(secs, 1)}
         res["parts"][name]["t_end_min"] = minutes()
         return rc
@@ -309,6 +399,9 @@ def main() -> int:
     emit("install", res)
     if rc:
         return 1
+    if MODE == "mathcode":
+        res["examples_planned"] = [e["example"] for e in cfg["examples"]]
+        return run_examples(cfg, rl, res, part)
 
     # check: the first verdict (M1 is install start to this part's end)
     rc = part(
