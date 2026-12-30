@@ -168,8 +168,13 @@ def flat(text: str) -> str:
 
 
 def outcome_section() -> str:
+    # up to the later rounding addendum, which tests/docs_numbers.toml maps
     doc = DOC.read_text()
-    return doc[doc.index("## Outcome (2026-12-30)") :]
+    return doc[
+        doc.index("## Outcome (2026-12-30)") : doc.index(
+            "## Addendum (2026-12-30): the outcome's figures rounded against rlsmith"
+        )
+    ]
 
 
 def readme_block() -> str:

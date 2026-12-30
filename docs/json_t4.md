@@ -223,3 +223,55 @@ From step 40 on, a median of 2 or 3 of the 32 groups had anything to teach,
 so most of the last 123 steps (about three fifths of the step time) had
 little to learn from. The held-out score was measured only at the end, so
 this run doesn't show when the held-out gain levelled off.
+
+## Addendum (2026-12-30): figures rounded against rlsmith
+
+The rehearsal's figures, the scored session's outcome and its post hoc note
+above were pushed before the rule of PR 10: every printed figure rounds
+against rlsmith. Gains and accuracies round down; costs (times, memory, GPU
+hours) and the baselines round up; interval ends and ranges round outward;
+where a rise starts rounds up. Those sections rounded to nearest. Pushed
+text stays as it is, so the figures the rule changes are restated here.
+Every other figure in those sections reads the same under the rule. One
+figure was wrong, not only rounded: the lowest reward mean the rehearsal
+reached after its first ten steps. It is marked below. The check part's
+figures (pass@k, learnable groups, probes), completion lengths and the
+count of groups with a learning signal describe the task, and stay rounded
+to nearest.
+
+No verdict, band, item or hit changes. The gain still misses its band from
+above: +0.716 against +0.70.
+
+`tests/docs_numbers.toml` maps every figure in those sections to the
+committed records. The rehearsal's record was not committed before; it is
+now `results/json_t4_rehearsal.json` (the kernel's `out/final.result.json`,
+byte for byte) with its kernel log `results/json_t4_rehearsal.log`.
+
+- Rehearsal, train part, seconds: 461, not 460.
+- Rehearsal, train part ended at, minutes: 12.2, not 12.1.
+- Rehearsal, eval part, seconds: 35, not 34.
+- Rehearsal, eval part ended at, minutes: 12.8, not 12.7.
+- Rehearsal, serve part, seconds: 9, not 8.
+- Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 (a wrong figure, not a rounding).
+- Rehearsal, highest reward mean from step 10: 0.99, not 0.98.
+- Rehearsal, training accuracy at step 0: 0.10, not 0.09.
+- Rehearsal, lowest training accuracy in the last five steps: 0.67, not 0.68.
+- Rehearsal, first step, seconds: 33, not 32.
+- Rehearsal, slowest step from step 10, seconds: 18.7, not 18.6.
+- Rehearsal, peak memory, rollout card, GB: 3.0, not 2.9.
+- GPU hours used by both json sessions: 0.79, not 0.78.
+- Session 2, gain: +0.716, not +0.717.
+- Session 2, gain's low end: +0.666, not +0.667.
+- Session 2, constrained base minus base: +0.194, not +0.193.
+- Session 2, constrained base minus base, low end: +0.146, not +0.147.
+- Session 2, base: 0.244, not 0.243.
+- Session 2, check part, seconds: 34, not 33.
+- Session 2, train part, seconds: 1,792, not 1,791.
+- Session 2, eval part, seconds: 51, not 50.
+- Session 2, serve part, seconds: 9, not 8.
+- Session 2, whole session, minutes: 34.0, not 33.9.
+- Session 2, first step, seconds: 32, not 31.
+- Session 2, peak memory, training card, GB: 10.8, not 10.7.
+- Session 2, peak memory, rollout card, GB: 3.2, not 3.1.
+- Session 2, median training accuracy, steps 0 to 19: 0.58, not 0.59.
+- Session 2, median training accuracy, steps 40 to 79: 0.93, not 0.94.

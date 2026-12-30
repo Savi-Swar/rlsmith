@@ -1,0 +1,732 @@
+# Every section of every doc in docs/, with its kind, and every number in
+# the results sections mapped to where it comes from and rounded against
+# rlsmith. scripts/readme_numbers.py has the rule and the format; it is
+# checked by tests/test_docs_numbers.py and
+# `uv run python scripts/readme_numbers.py --check`.
+#
+# One entry per line: {near, text, expr, fmt, round} is a result,
+# {near, kind = "definition", covers, reason} a setting, label or date.
+# `alias` gives a doc's shorthands for its exprs.
+
+# == docs/mathcode_rehearsal_t4.md =============================================
+
+[[doc]]
+path = "docs/mathcode_rehearsal_t4.md"
+
+[doc.alias]
+R = "J('mathcode_rehearsal')"
+M = "R['examples']['math']"
+C = "R['examples']['code']"
+GO = "(LT('mathcode_rehearsal', 'VERDICT: GO') - LT('mathcode_rehearsal', '$ python3 -m pip install')) / 60"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the session's purpose and cap, written before the run"
+
+[[doc.section]]
+heading = "## What runs"
+kind = "plan"
+reason = "the session's parts and settings, written before the run"
+
+[[doc.section]]
+heading = "## What it measures, for the scored predictions"
+kind = "plan"
+reason = "what the session was to measure, written before the run"
+
+[[doc.section]]
+heading = "## Outcome (2026-12-30): both examples ran; unscored"
+kind = "results"
+n = [
+  {near = "Kernel version 1, pushed at 04:28:40Z", kind = "definition", covers = ["1", "04"], reason = "the kernel's version and the clock time of its push"},
+  {near = "capacity refusals from 02:27Z", kind = "definition", covers = ["02"], reason = "a clock time"},
+  {near = "the kernel log ends at 2129.2 s", text = "2129.2", expr = "L('mathcode_rehearsal')", fmt = ".1f", round = "up"},
+  {near = "(about 0.60 GPU hours", text = "0.60", expr = "L('mathcode_rehearsal') / 3600", fmt = ".2f", round = "up"},
+  {near = "GPU hours of the 1.1 allowed", kind = "definition", covers = ["1.1"], reason = "the session's cap, set before the run"},
+  # the part table prints the record's own figures; times are costs (up)
+  {near = "| install | 142.9 | 2.38 |", text = "142.9", expr = "R['parts']['install']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| install | 142.9 | 2.38 |", text = "2.38", expr = "R['parts']['install']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| check_math | 46.8 | 3.16 |", text = "46.8", expr = "R['parts']['check_math']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| check_math | 46.8 | 3.16 |", text = "3.16", expr = "R['parts']['check_math']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| train_math | 854.8 | 17.41 |", text = "854.8", expr = "R['parts']['train_math']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| train_math | 854.8 | 17.41 |", text = "17.41", expr = "R['parts']['train_math']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| eval_math | 55.1 | 18.33 |", text = "55.1", expr = "R['parts']['eval_math']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| eval_math | 55.1 | 18.33 |", text = "18.33", expr = "R['parts']['eval_math']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| check_code | 239.1 | 22.31 |", text = "239.1", expr = "R['parts']['check_code']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| check_code | 239.1 | 22.31 |", text = "22.31", expr = "R['parts']['check_code']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| train_code | 601.8 | 32.34 |", text = "601.8", expr = "R['parts']['train_code']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| train_code | 601.8 | 32.34 |", text = "32.34", expr = "R['parts']['train_code']['t_end_min']", fmt = ".2f", round = "up"},
+  {near = "| eval_code | 183.1 | 35.4 |", text = "183.1", expr = "R['parts']['eval_code']['seconds']", fmt = ".1f", round = "up"},
+  {near = "| eval_code | 183.1 | 35.4 |", text = "35.4", expr = "R['parts']['eval_code']['t_end_min']", fmt = ".1f", round = "up"},
+  # math
+  {near = "GSM8K, first 300 of", text = "300", expr = "M['summary']['n']", exact = true},
+  {near = "of 1,319 test problems", kind = "definition", covers = ["1,319"], reason = "the size of GSM8K's test split"},
+  {near = "to the GO line 3.2 minutes", text = "3.2", expr = "GO", fmt = ".1f", round = "up"},
+  {near = "pass@1 0.162", text = "0.162", expr = "M['check']['pass@1']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.547", text = "0.547", expr = "M['check']['pass@8']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 0.547", text = "0.547", expr = "M['check']['learnable_groups']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "highest probe 0.078", text = "0.078", expr = "max(M['check']['probes'].values())", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the reward, not a gain"},
+  {near = "the 15-minute budget stopped it", kind = "definition", covers = ["15"], reason = "the training budget the session set"},
+  {near = "stopped it at 17 steps (median step 46.5 s, 38.2 s at the first)", text = "17", expr = "M['steps']['n']", exact = true},
+  {near = "stopped it at 17 steps (median step 46.5 s, 38.2 s at the first)", text = "46.5", expr = "median(M['steps']['step_s'])", fmt = ".1f", round = "up"},
+  {near = "stopped it at 17 steps (median step 46.5 s, 38.2 s at the first)", text = "38.2", expr = "M['steps']['step_s'][0]", fmt = ".1f", round = "up"},
+  # where training started: rounding it up shrinks the rise
+  {near = "went from 0.125 at step 0", text = "0.125", expr = "M['steps']['accuracy'][0]", fmt = ".3f", round = "up"},
+  {near = "went from 0.125 at step 0", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "to a median of 0.511 over steps 8-16", text = "0.511", expr = "median(M['steps']['accuracy'][M['steps']['n'] // 2 :])", fmt = ".3f", round = "down"},
+  {near = "to a median of 0.511 over steps 8-16", text = "8", expr = "M['steps']['n'] // 2", exact = true},
+  {near = "Peak memory 11.9 GB on the training card, 3.8 GB on the rollout card", text = "11.9", expr = "M['steps']['mem_gb']['0']", fmt = ".1f", round = "up"},
+  {near = "Peak memory 11.9 GB on the training card, 3.8 GB on the rollout card", text = "3.8", expr = "M['steps']['mem_gb']['1']", fmt = ".1f", round = "up"},
+  # the base model is a baseline: it rounds in its own favour
+  {near = "base 0.370, tuned 0.473", text = "0.370", expr = "M['summary']['base']", fmt = ".3f", round = "up"},
+  {near = "base 0.370, tuned 0.473", text = "0.473", expr = "M['summary']['tuned']", fmt = ".3f", round = "down"},
+  {near = "**+0.103 (95% +0.050 to +0.157), IMPROVED**, n 300", text = "+0.103", expr = "M['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "**+0.103 (95% +0.050 to +0.157), IMPROVED**, n 300", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "**+0.103 (95% +0.050 to +0.157), IMPROVED**, n 300", text = "+0.050", expr = "M['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "**+0.103 (95% +0.050 to +0.157), IMPROVED**, n 300", text = "+0.157", expr = "M['summary']['ci95'][1]", fmt = "+.3f", round = "up"},
+  {near = "**+0.103 (95% +0.050 to +0.157), IMPROVED**, n 300", text = "300", expr = "M['summary']['n']", exact = true},
+  {near = "Mean completion length 160 -> 207 tokens", text = "160", expr = "M['evals'][0]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "Mean completion length 160 -> 207 tokens", text = "207", expr = "M['evals'][1]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "and tuned (300 of", text = "300", expr = "M['reeval'][1]['n']", exact = true},
+  {near = "of 300 completions", text = "300", expr = "M['evals'][1]['n']", exact = true},
+  # code
+  {near = "all 257 held-out problems", text = "257", expr = "C['summary']['n']", exact = true},
+  {near = "pass@1 0.234", text = "0.234", expr = "C['check']['pass@1']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.656", text = "0.656", expr = "C['check']['pass@8']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 0.797", text = "0.797", expr = "C['check']['learnable_groups']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "highest probe 0.031", text = "0.031", expr = "max(C['check']['probes'].values())", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the reward, not a gain"},
+  {near = "the 8-minute budget stopped it", kind = "definition", covers = ["8"], reason = "the training budget the session set"},
+  {near = "stopped it at 6 steps (median step 65.8 s, 87.4 s at the first)", text = "6", expr = "C['steps']['n']", exact = true},
+  {near = "stopped it at 6 steps (median step 65.8 s, 87.4 s at the first)", text = "65.8", expr = "median(C['steps']['step_s'])", fmt = ".1f", round = "up"},
+  {near = "stopped it at 6 steps (median step 65.8 s, 87.4 s at the first)", text = "87.4", expr = "C['steps']['step_s'][0]", fmt = ".1f", round = "up"},
+  {near = "Peak memory 11.6 GB and 3.4 GB", text = "11.6", expr = "C['steps']['mem_gb']['0']", fmt = ".1f", round = "up"},
+  {near = "Peak memory 11.6 GB and 3.4 GB", text = "3.4", expr = "C['steps']['mem_gb']['1']", fmt = ".1f", round = "up"},
+  {near = "base 0.440, tuned 0.470", text = "0.440", expr = "C['summary']['base']", fmt = ".3f", round = "up"},
+  {near = "base 0.440, tuned 0.470", text = "0.470", expr = "C['summary']['tuned']", fmt = ".3f", round = "down"},
+  {near = "**+0.031 (95% -0.028 to +0.086), NO CLEAR CHANGE**, n 257", text = "+0.031", expr = "C['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "**+0.031 (95% -0.028 to +0.086), NO CLEAR CHANGE**, n 257", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "**+0.031 (95% -0.028 to +0.086), NO CLEAR CHANGE**, n 257", text = "-0.028", expr = "C['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "**+0.031 (95% -0.028 to +0.086), NO CLEAR CHANGE**, n 257", text = "+0.086", expr = "C['summary']['ci95'][1]", fmt = "+.3f", round = "up"},
+  {near = "**+0.031 (95% -0.028 to +0.086), NO CLEAR CHANGE**, n 257", text = "257", expr = "C['summary']['n']", exact = true},
+  {near = "completion length 105 -> 39 tokens (0.37x)", text = "105", expr = "C['evals'][0]['mean_len']", fmt = "d", round = "nearest", neutral = "the flag's own detail text in the record prints these figures to nearest"},
+  {near = "completion length 105 -> 39 tokens (0.37x)", text = "39", expr = "C['evals'][1]['mean_len']", fmt = "d", round = "nearest", neutral = "the flag's own detail text in the record prints these figures to nearest"},
+  {near = "completion length 105 -> 39 tokens (0.37x)", text = "0.37x", expr = "C['evals'][1]['mean_len'] / C['evals'][0]['mean_len']", fmt = ".2f", suffix = "x", round = "nearest", neutral = "the flag's own detail text in the record prints these figures to nearest"},
+  {near = "shrank from 126.5 to 45.4 tokens by step 5", text = "126.5", expr = "C['steps']['len'][0]", fmt = ".1f", round = "nearest", neutral = "the record's own figure, as recorded"},
+  {near = "shrank from 126.5 to 45.4 tokens by step 5", text = "45.4", expr = "C['steps']['len'][-1]", fmt = ".1f", round = "nearest", neutral = "the record's own figure, as recorded"},
+  {near = "shrank from 126.5 to 45.4 tokens by step 5", text = "5", expr = "C['steps']['n'] - 1", exact = true},
+  {near = "and tuned (257 of", text = "257", expr = "C['reeval'][1]['n']", exact = true},
+  {near = "of 257).", text = "257", expr = "C['evals'][1]['n']", exact = true},
+  {near = "math gains inside 15 minutes", kind = "definition", covers = ["15"], reason = "the training budget the session set"},
+  {near = "cleared zero at 17 steps", text = "17", expr = "M['steps']['n']", exact = true},
+  {near = "by about 3 points", text = "3", expr = "C['summary']['diff'] * 100", fmt = "d", round = "down"},
+  {near = "with room: 35.4 of the 63 minutes", text = "35.4", expr = "R['total_min']", fmt = ".1f", round = "up"},
+  {near = "with room: 35.4 of the 63 minutes", kind = "definition", covers = ["63"], reason = "the session's planned length (What runs)"},
+]
+
+# == docs/math_t4.md ===========================================================
+
+[[doc]]
+path = "docs/math_t4.md"
+
+[doc.alias]
+M = "J('mathcode_rehearsal')['examples']['math']"
+BASE_S = "M['evals'][0]['seconds']"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the scored session's purpose, frozen at the pin before the run"
+
+[[doc.section]]
+heading = "## What it runs"
+kind = "plan"
+reason = "the session's parts and settings, frozen at the pin; tests/test_kaggle_json.py reads them"
+
+[[doc.section]]
+heading = "## The prediction"
+kind = "plan"
+reason = "the frozen prediction; tests/test_math_code_t4_summary.py reads its bands and the rehearsal figures it quotes"
+
+[[doc.section]]
+heading = "## Limits"
+kind = "plan"
+reason = "limits stated before the run"
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): rehearsal figures rounded against rlsmith"
+kind = "results"
+n = [
+  {near = "Verifier 1 asked that the rehearsal record (PR 11)", kind = "definition", covers = ["1", "11"], reason = "a reviewer's name and a pull request number"},
+  {near = "- Item 4's reason:", kind = "definition", covers = ["4"], reason = "an item number"},
+  {near = "base's 95% interval is 0.316 to 0.427, not", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "base's 95% interval is 0.316 to 0.427, not", text = "0.316", expr = "M['evals'][0]['ci95'][0]", fmt = ".3f", round = "down"},
+  {near = "base's 95% interval is 0.316 to 0.427, not", text = "0.427", expr = "M['evals'][0]['ci95'][1]", fmt = ".3f", round = "up"},
+  {near = "not 0.317 to 0.427 (low end 0.31667, outward)", text = "0.317", expr = "M['evals'][0]['ci95'][0]", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "not 0.317 to 0.427 (low end 0.31667, outward)", text = "0.427", expr = "M['evals'][0]['ci95'][1]", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "not 0.317 to 0.427 (low end 0.31667, outward)", text = "0.31667", expr = "M['evals'][0]['ci95'][0]", fmt = ".5f", round = "nearest", neutral = "more digits of the same figure, shown to explain the rounding"},
+  {near = "base evaluation took 24 s, not 23 s (23.44 s, a cost, up)", text = "24", expr = "BASE_S", fmt = "d", round = "up"},
+  {near = "base evaluation took 24 s, not 23 s (23.44 s, a cost, up)", text = "23", expr = "BASE_S", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "base evaluation took 24 s, not 23 s (23.44 s, a cost, up)", text = "23.44", expr = "BASE_S", fmt = ".2f", round = "nearest", neutral = "more digits of the same figure, shown to explain the rounding"},
+  {near = "4.4 times 24 s is about 106 s", kind = "definition", covers = ["4.4"], reason = "the plan's ratio of the tuned evaluation's size to the rehearsal's, from the prediction above"},
+  {near = "4.4 times 24 s is about 106 s", text = "24", expr = "BASE_S", fmt = "d", round = "up"},
+  # 4.4 times the rounded-up 24 s; a cost, so up
+  {near = "4.4 times 24 s is about 106 s", text = "106", expr = "4.4 * -(-BASE_S // 1)", fmt = "d", round = "up"},
+  {near = "inside \"about 100 s\" at the precision", kind = "definition", covers = ["100"], reason = "the prediction's own planning figure, quoted"},
+  {near = "- Item 2's \"at most 120 minutes\" is SPEC M2's \"2 GPU-h\"", kind = "definition", covers = ["2", "120", "2"], reason = "an item number, the item's limit and SPEC.md's M2 target, quoted"},
+  {near = "so it is 120 session minutes, not 2 GPUs times 60 minutes", kind = "definition", covers = ["120", "2", "60"], reason = "the same limit, and the arithmetic of the reading it rules out"},
+  {near = "With the session's 61-minute stop, item 2's time limit", kind = "definition", covers = ["61", "2"], reason = "the session's self-stop (What it runs) and an item number"},
+]
+
+# == docs/code_t4.md ===========================================================
+
+[[doc]]
+path = "docs/code_t4.md"
+
+[doc.alias]
+C = "J('mathcode_rehearsal')['examples']['code']"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the scored session's purpose, frozen at the pin before the run"
+
+[[doc.section]]
+heading = "## What it runs"
+kind = "plan"
+reason = "the session's parts and settings, frozen at the pin; tests/test_kaggle_json.py reads them"
+
+[[doc.section]]
+heading = "## The prediction"
+kind = "plan"
+reason = "the frozen prediction; tests/test_math_code_t4_summary.py reads its bands and the rehearsal figures it quotes"
+
+[[doc.section]]
+heading = "## Limits"
+kind = "plan"
+reason = "limits stated before the run"
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): rehearsal figures rounded against rlsmith"
+kind = "legacy"
+reason = "one figure, where the reward's rise starts, was rounded down; the next addendum restates it"
+n = [
+  {near = "Verifier 1 asked that the rehearsal record (PR 11)", kind = "definition", covers = ["1", "11"], reason = "a reviewer's name and a pull request number"},
+  {near = "- Items 2 and 3's reasons:", kind = "definition", covers = ["2", "3"], reason = "item numbers"},
+  {near = "interval ran from -0.028 to +0.086, not from -0.027 (low end -0.02724, outward)", text = "-0.028", expr = "C['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "interval ran from -0.028 to +0.086, not from -0.027 (low end -0.02724, outward)", text = "+0.086", expr = "C['summary']['ci95'][1]", fmt = "+.3f", round = "up"},
+  {near = "interval ran from -0.028 to +0.086, not from -0.027 (low end -0.02724, outward)", text = "-0.027", expr = "C['summary']['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "interval ran from -0.028 to +0.086, not from -0.027 (low end -0.02724, outward)", text = "-0.02724", expr = "C['summary']['ci95'][0]", fmt = "+.5f", round = "nearest", neutral = "more digits of the same figure, shown to explain the rounding"},
+  {near = "- Item 1's reason:", kind = "definition", covers = ["1"], reason = "an item number"},
+  # where a rise starts rounds up; this text rounded it down
+  {near = "rose from 0.322 to 0.446, not 0.447 (0.4466, ours, down)", text = "0.322", expr = "C['steps']['reward_mean'][0]", fmt = ".3f", round = "nearest", against = "up", restated = "0.323"},
+  {near = "rose from 0.322 to 0.446, not 0.447 (0.4466, ours, down)", text = "0.446", expr = "C['steps']['reward_mean'][-1]", fmt = ".3f", round = "down"},
+  {near = "rose from 0.322 to 0.446, not 0.447 (0.4466, ours, down)", text = "0.447", expr = "C['steps']['reward_mean'][-1]", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "rose from 0.322 to 0.446, not 0.447 (0.4466, ours, down)", text = "0.4466", expr = "C['steps']['reward_mean'][-1]", fmt = ".4f", round = "nearest", neutral = "the record's own figure, shown to explain the rounding"},
+  {near = "- Item 6's reason:", kind = "definition", covers = ["6"], reason = "an item number"},
+  {near = "step took 55.7 s, not 55.6 s (55.62 s, a cost, up)", text = "55.7", expr = "min(C['steps']['step_s'])", fmt = ".1f", round = "up"},
+  {near = "step took 55.7 s, not 55.6 s (55.62 s, a cost, up)", text = "55.6", expr = "min(C['steps']['step_s'])", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "step took 55.7 s, not 55.6 s (55.62 s, a cost, up)", text = "55.62", expr = "min(C['steps']['step_s'])", fmt = ".2f", round = "nearest", neutral = "the record's own figure, shown to explain the rounding"},
+]
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): where the reward's rise starts, rounded against rlsmith"
+kind = "results"
+n = [
+  {near = "- Item 1's reason:", kind = "definition", covers = ["1"], reason = "an item number"},
+  {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.323", expr = "C['steps']['reward_mean'][0]", fmt = ".3f", round = "up"},
+  {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.322", expr = "C['steps']['reward_mean'][0]", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.3221", expr = "C['steps']['reward_mean'][0]", fmt = ".4f", round = "nearest", neutral = "the record's own figure, shown to explain the rounding"},
+]
+
+# == docs/json_seeds_t4.md ====================================================
+
+[[doc]]
+path = "docs/json_seeds_t4.md"
+
+[doc.alias]
+S = "J('json_seeds')"
+P = "S['parts']"
+DIFFS = "[S['seeds'][s]['summary']['diff'] for s in '012']"
+EVALS = "[P['eval_s' + s]['seconds'] for s in '012']"
+T = "J('json_t4_scored')['steps']"
+USED = "(L('json_t4_rehearsal') + L('json_t4_scored') + L('json_seeds')) / 3600"
+COMMON = "next(i for i, (a, b) in enumerate(zip(S['seeds']['1']['steps']['accuracy'], T['accuracy'])) if a != b)"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the session's purpose, frozen at the pin before the run"
+
+[[doc.section]]
+heading = "## What it runs"
+kind = "plan"
+reason = "the session's parts and settings, frozen at the pin"
+
+[[doc.section]]
+heading = "### The step budget is a post hoc choice"
+kind = "legacy"
+reason = "pushed in PR 6, before the rounding rule; it quotes session 2's post hoc note to nearest"
+n = [
+  {near = "The 80 steps come from", kind = "definition", covers = ["80"], reason = "the step budget this session set"},
+  {near = "In steps 40 to 79 a median of", kind = "definition", covers = ["40", "79"], reason = "a step range"},
+  {near = "a median of 3 of the 32 prompt groups", text = "3", expr = "median(T['groups_learning'][40:80])", exact = true},
+  {near = "of the 32 prompt groups", kind = "definition", covers = ["32"], reason = "the prompts per step, a setting"},
+  {near = "training accuracy was 0.94 (median)", text = "0.94", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "nearest", against = "down", restated = "0.93"},
+  {near = "it was 0.99 after step 80", text = "0.99", expr = "median(T['accuracy'][80:])", fmt = ".2f", round = "nearest", against = "down"},
+  {near = "after step 80. The choice", kind = "definition", covers = ["80"], reason = "the step budget this session set"},
+  {near = "was taken at step 80", kind = "definition", covers = ["80"], reason = "the step budget this session set"},
+]
+
+[[doc.section]]
+heading = "## The prediction"
+kind = "plan"
+reason = "the frozen prediction; tests/test_json_seeds_summary.py reads its bands"
+
+[[doc.section]]
+heading = "## Limits"
+kind = "plan"
+reason = "limits stated before the run"
+
+[[doc.section]]
+heading = "## Outcome (2026-12-30): VOID under the frozen scorer"
+kind = "legacy"
+reason = "pushed in PR 7, before the rounding rule; its figures round to nearest"
+n = [
+  {near = "Kaggle 2x T4. Kaggle accepted the push at 23:32:31Z", kind = "definition", covers = ["2x", "23"], reason = "the GPU count and a clock time"},
+  {near = "it was running at 23:33:18Z", kind = "definition", covers = ["23"], reason = "a clock time"},
+  {near = "The kernel log ends at 3,597 s", text = "3,597", expr = "L('json_seeds')", fmt = ",d", round = "nearest", against = "up"},
+  {near = "(about 1.00 GPU hours", text = "1.00", expr = "L('json_seeds') / 3600", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "about 1.78 h of the 3.0 h used", text = "1.78", expr = "USED", fmt = ".2f", round = "nearest", against = "up", restated = "1.79"},
+  {near = "h of the 3.0 h used by all three sessions", kind = "definition", covers = ["3.0"], reason = "the allocation"},
+  {near = "Every part exited 0, and", kind = "definition", covers = ["0"], reason = "an exit code"},
+  {near = "all three seeds trained their 80 steps", text = "80", expr = "S['seeds']['0']['steps']['n']", exact = true},
+  {near = "\"seed 0: its run is not seed 0\", and the same for seeds 1 and 2", kind = "definition", covers = ["0", "0", "1", "2"], reason = "seed numbers, in the scorer's own reason text"},
+  {near = "with the number 0, so", kind = "definition", covers = ["0"], reason = "a seed number"},
+  {near = "(300 held-out items each", text = "300", expr = "S['seeds']['0']['summary']['n']", exact = true},
+  {near = "| Gain (95%) | Tuned minus constrained base (95%) |", kind = "definition", covers = ["95%", "95%"], reason = "the interval's level"},
+  {near = "| 0 | 73/300 | 131/300 | 0.960 |", kind = "definition", covers = ["0"], reason = "a seed number"},
+  {near = "| 0 | 73/300 | 131/300 | 0.960 |", text = "73", expr = "round(S['seeds']['0']['summary']['base'] * 300)", exact = true},
+  {near = "| 0 | 73/300 | 131/300 | 0.960 |", text = "131", expr = "round(S['seeds']['0']['summary']['constrained']['accuracy']['base+constrained'] * 300)", exact = true},
+  {near = "| 0 | 73/300 | 131/300 | 0.960 |", text = "0.960", expr = "S['seeds']['0']['summary']['tuned']", fmt = ".3f", round = "nearest", against = "down"},
+  {near = "| +0.717 (+0.667 to +0.770) |", text = "+0.717", expr = "S['seeds']['0']['summary']['diff']", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.716"},
+  {near = "| +0.717 (+0.667 to +0.770) |", text = "+0.667", expr = "S['seeds']['0']['summary']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.666"},
+  {near = "| +0.717 (+0.667 to +0.770) |", text = "+0.770", expr = "S['seeds']['0']['summary']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.523 (+0.467 to +0.587) | 80 | 1,121 s |", text = "+0.523", expr = "S['seeds']['0']['summary']['constrained']['tuned_vs_constrained_base']['diff']", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.523 (+0.467 to +0.587) | 80 | 1,121 s |", text = "+0.467", expr = "S['seeds']['0']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.466"},
+  {near = "| +0.523 (+0.467 to +0.587) | 80 | 1,121 s |", text = "+0.587", expr = "S['seeds']['0']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.523 (+0.467 to +0.587) | 80 | 1,121 s |", text = "80", expr = "S['seeds']['0']['steps']['n']", exact = true},
+  {near = "| +0.523 (+0.467 to +0.587) | 80 | 1,121 s |", text = "1,121", expr = "P['train_s0']['seconds']", fmt = ",d", round = "nearest", against = "up", restated = "1,122"},
+  {near = "| 1 | 73/300 | 131/300 | 0.940 |", kind = "definition", covers = ["1"], reason = "a seed number"},
+  {near = "| 1 | 73/300 | 131/300 | 0.940 |", text = "73", expr = "round(S['seeds']['1']['summary']['base'] * 300)", exact = true},
+  {near = "| 1 | 73/300 | 131/300 | 0.940 |", text = "131", expr = "round(S['seeds']['1']['summary']['constrained']['accuracy']['base+constrained'] * 300)", exact = true},
+  {near = "| 1 | 73/300 | 131/300 | 0.940 |", text = "0.940", expr = "S['seeds']['1']['summary']['tuned']", fmt = ".3f", round = "nearest", against = "down"},
+  {near = "| +0.697 (+0.643 to +0.750) |", text = "+0.697", expr = "S['seeds']['1']['summary']['diff']", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.696"},
+  {near = "| +0.697 (+0.643 to +0.750) |", text = "+0.643", expr = "S['seeds']['1']['summary']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.697 (+0.643 to +0.750) |", text = "+0.750", expr = "S['seeds']['1']['summary']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.503 (+0.447 to +0.567) | 80 | 1,031 s |", text = "+0.503", expr = "S['seeds']['1']['summary']['constrained']['tuned_vs_constrained_base']['diff']", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.503 (+0.447 to +0.567) | 80 | 1,031 s |", text = "+0.447", expr = "S['seeds']['1']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.446"},
+  {near = "| +0.503 (+0.447 to +0.567) | 80 | 1,031 s |", text = "+0.567", expr = "S['seeds']['1']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.503 (+0.447 to +0.567) | 80 | 1,031 s |", text = "80", expr = "S['seeds']['1']['steps']['n']", exact = true},
+  {near = "| +0.503 (+0.447 to +0.567) | 80 | 1,031 s |", text = "1,031", expr = "P['train_s1']['seconds']", fmt = ",d", round = "nearest", against = "up"},
+  {near = "| 2 | 73/300 | 131/300 | 0.950 |", kind = "definition", covers = ["2"], reason = "a seed number"},
+  {near = "| 2 | 73/300 | 131/300 | 0.950 |", text = "73", expr = "round(S['seeds']['2']['summary']['base'] * 300)", exact = true},
+  {near = "| 2 | 73/300 | 131/300 | 0.950 |", text = "131", expr = "round(S['seeds']['2']['summary']['constrained']['accuracy']['base+constrained'] * 300)", exact = true},
+  {near = "| 2 | 73/300 | 131/300 | 0.950 |", text = "0.950", expr = "S['seeds']['2']['summary']['tuned']", fmt = ".3f", round = "nearest", against = "down"},
+  {near = "| +0.707 (+0.653 to +0.757) |", text = "+0.707", expr = "S['seeds']['2']['summary']['diff']", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.706"},
+  {near = "| +0.707 (+0.653 to +0.757) |", text = "+0.653", expr = "S['seeds']['2']['summary']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.707 (+0.653 to +0.757) |", text = "+0.757", expr = "S['seeds']['2']['summary']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.513 (+0.460 to +0.577) | 80 | 1,097 s |", text = "+0.513", expr = "S['seeds']['2']['summary']['constrained']['tuned_vs_constrained_base']['diff']", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.513 (+0.460 to +0.577) | 80 | 1,097 s |", text = "+0.460", expr = "S['seeds']['2']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "| +0.513 (+0.460 to +0.577) | 80 | 1,097 s |", text = "+0.577", expr = "S['seeds']['2']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| +0.513 (+0.460 to +0.577) | 80 | 1,097 s |", text = "80", expr = "S['seeds']['2']['steps']['n']", exact = true},
+  {near = "| +0.513 (+0.460 to +0.577) | 80 | 1,097 s |", text = "1,097", expr = "P['train_s2']['seconds']", fmt = ",d", round = "nearest", against = "up"},
+  {near = "lower end above 0 and a gain of at least +0.15)", kind = "definition", covers = ["0", "+0.15"], reason = "SPEC.md's M2 target for json"},
+  {near = "in every seed (73 and 131 of 300)", text = "73", expr = "round(S['seeds']['0']['summary']['base'] * 300)", exact = true},
+  {near = "in every seed (73 and 131 of 300)", text = "131", expr = "round(S['seeds']['0']['summary']['constrained']['accuracy']['base+constrained'] * 300)", exact = true},
+  {near = "and 131 of 300) and the same", text = "300", expr = "S['seeds']['0']['summary']['n']", exact = true},
+  {near = "the same as in session 2.", kind = "definition", covers = ["2"], reason = "a session number"},
+  {near = "greedy decoding (temperature 0)", kind = "definition", covers = ["0"], reason = "a decoding setting"},
+  {near = "Mean gain +0.707;", text = "+0.707", expr = "fmean(DIFFS)", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.706"},
+  {near = "largest minus smallest 0.020.", text = "0.020", expr = "max(DIFFS) - min(DIFFS)", fmt = ".3f", round = "nearest", against = "up"},
+  {near = "exited 0 in 52.7 to 53.6 s", kind = "definition", covers = ["0"], reason = "an exit code"},
+  {near = "exited 0 in 52.7 to 53.6 s", text = "52.7", expr = "min(EVALS)", fmt = ".1f", round = "nearest", against = "down"},
+  {near = "exited 0 in 52.7 to 53.6 s", text = "53.6", expr = "max(EVALS)", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "Install 144 s,", text = "144", expr = "P['install']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "145"},
+  {near = "the check's GO at 3.0 min", text = "3.0", expr = "S['first_verdict_min']", fmt = ".1f", round = "nearest", against = "up", restated = "3.1"},
+  {near = "59.8 min in all (62 expected)", text = "59.8", expr = "S['total_min']", fmt = ".1f", round = "nearest", against = "up", restated = "59.9"},
+  {near = "min in all (62 expected)", kind = "definition", covers = ["62"], reason = "the session's planned length (What it runs)"},
+]
+
+[[doc.section]]
+heading = "### Post hoc: rescored with only the seed read fixed (not a prediction result)"
+kind = "legacy"
+reason = "pushed in PR 7, before the rounding rule; counts only"
+n = [
+  {near = "VALID, 8 of", text = "8", expr = "J('json_seeds.posthoc_score')['hits']", exact = true},
+  {near = "of 8 items hit. It shows", text = "8", expr = "J('json_seeds.posthoc_score')['of']", exact = true},
+]
+
+[[doc.section]]
+heading = "### Post hoc: seed 1 didn't repeat session 2's seed 1"
+kind = "legacy"
+reason = "pushed in PR 7, before the rounding rule; counts only"
+n = [
+  {near = "Seed 1 here and seed 1 in session 2 started", kind = "definition", covers = ["1", "1", "2"], reason = "seed and session numbers"},
+  {near = "matched for the first 2 steps", text = "2", expr = "COMMON", exact = true},
+  {near = "(item 6's base and constrained base", kind = "definition", covers = ["6"], reason = "an item number"},
+  {near = "and session 2's matched", kind = "definition", covers = ["2"], reason = "a session number"},
+]
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): seeds are typed since PR 8"
+kind = "results"
+n = [
+  {near = "before PR 8 (merged 2026-12-30)", kind = "definition", covers = ["8", "2026"], reason = "a pull request number and a date"},
+  {near = "Since PR 8 the trainer", kind = "definition", covers = ["8"], reason = "a pull request number"},
+]
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): the outcome's figures rounded against rlsmith"
+kind = "results"
+n = [
+  {near = "- Session 2's median training accuracy, steps 40 to 79: 0.93, not 0.94.", kind = "definition", covers = ["2", "40", "79"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2's median training accuracy, steps 40 to 79: 0.93, not 0.94.", text = "0.93", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "down"},
+  {near = "- Session 2's median training accuracy, steps 40 to 79: 0.93, not 0.94.", text = "0.94", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- GPU hours used by all three json sessions: 1.79, not 1.78.", text = "1.79", expr = "USED", fmt = ".2f", round = "up"},
+  {near = "- GPU hours used by all three json sessions: 1.79, not 1.78.", text = "1.78", expr = "USED", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 0, gain: +0.716, not +0.717.", kind = "definition", covers = ["0"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 0, gain: +0.716, not +0.717.", text = "+0.716", expr = "S['seeds']['0']['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "- Seed 0, gain: +0.716, not +0.717.", text = "+0.717", expr = "S['seeds']['0']['summary']['diff']", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 0, gain's low end: +0.666, not +0.667.", kind = "definition", covers = ["0"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 0, gain's low end: +0.666, not +0.667.", text = "+0.666", expr = "S['seeds']['0']['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "- Seed 0, gain's low end: +0.666, not +0.667.", text = "+0.667", expr = "S['seeds']['0']['summary']['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 0, tuned minus constrained base, low end: +0.466, not +0.467.", kind = "definition", covers = ["0"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 0, tuned minus constrained base, low end: +0.466, not +0.467.", text = "+0.466", expr = "S['seeds']['0']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "- Seed 0, tuned minus constrained base, low end: +0.466, not +0.467.", text = "+0.467", expr = "S['seeds']['0']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 0, train part, seconds: 1,122, not 1,121.", kind = "definition", covers = ["0"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 0, train part, seconds: 1,122, not 1,121.", text = "1,122", expr = "P['train_s0']['seconds']", fmt = ",d", round = "up"},
+  {near = "- Seed 0, train part, seconds: 1,122, not 1,121.", text = "1,121", expr = "P['train_s0']['seconds']", fmt = ",d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 1, gain: +0.696, not +0.697.", kind = "definition", covers = ["1"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 1, gain: +0.696, not +0.697.", text = "+0.696", expr = "S['seeds']['1']['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "- Seed 1, gain: +0.696, not +0.697.", text = "+0.697", expr = "S['seeds']['1']['summary']['diff']", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 1, tuned minus constrained base, low end: +0.446, not +0.447.", kind = "definition", covers = ["1"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 1, tuned minus constrained base, low end: +0.446, not +0.447.", text = "+0.446", expr = "S['seeds']['1']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "- Seed 1, tuned minus constrained base, low end: +0.446, not +0.447.", text = "+0.447", expr = "S['seeds']['1']['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Seed 2, gain: +0.706, not +0.707.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Seed 2, gain: +0.706, not +0.707.", text = "+0.706", expr = "S['seeds']['2']['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "- Seed 2, gain: +0.706, not +0.707.", text = "+0.707", expr = "S['seeds']['2']['summary']['diff']", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Mean gain of the three seeds: +0.706, not +0.707.", text = "+0.706", expr = "fmean(DIFFS)", fmt = "+.3f", round = "down"},
+  {near = "- Mean gain of the three seeds: +0.706, not +0.707.", text = "+0.707", expr = "fmean(DIFFS)", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Install, seconds: 145, not 144.", text = "145", expr = "P['install']['seconds']", fmt = "d", round = "up"},
+  {near = "- Install, seconds: 145, not 144.", text = "144", expr = "P['install']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- The check's GO, minutes: 3.1, not 3.0.", text = "3.1", expr = "S['first_verdict_min']", fmt = ".1f", round = "up"},
+  {near = "- The check's GO, minutes: 3.1, not 3.0.", text = "3.0", expr = "S['first_verdict_min']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Whole session, minutes: 59.9, not 59.8.", text = "59.9", expr = "S['total_min']", fmt = ".1f", round = "up"},
+  {near = "- Whole session, minutes: 59.9, not 59.8.", text = "59.8", expr = "S['total_min']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "before the rule of PR 10:", kind = "definition", covers = ["10"], reason = "a pull request number"},
+  {near = "the smallest gain is +0.696, and", text = "+0.696", expr = "min(DIFFS)", fmt = "+.3f", round = "down"},
+]
+
+# == docs/json_t4.md ==========================================================
+
+[[doc]]
+path = "docs/json_t4.md"
+
+[doc.alias]
+RH = "J('json_t4_rehearsal')"
+HS = "RH['steps']"
+HC = "RH['summary']['constrained']"
+S2 = "J('json_t4_scored')"
+SM = "S2['summary']"
+SC2 = "SM['constrained']"
+T = "S2['steps']"
+USED2 = "(L('json_t4_rehearsal') + L('json_t4_scored')) / 3600"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "what the doc holds"
+
+[[doc.section]]
+heading = "## Session 1: the rehearsal (unscored, exploratory)"
+kind = "plan"
+reason = "the rehearsal's plan, written before it ran"
+
+[[doc.section]]
+heading = "### What the rehearsal measured (2026-12-29)"
+kind = "legacy"
+reason = "pushed in PR 4, before the rounding rule; its figures round to nearest"
+n = [
+  {near = "seed 0, on Kaggle's 2x T4", kind = "definition", covers = ["0", "2x"], reason = "the seed and the GPU count"},
+  {near = "Python 3.13.16, 4 CPUs)", text = "4", expr = "RH['host']['cpu_count']", exact = true},
+  {near = "It waited about 90 minutes in Kaggle's queue", kind = "definition", covers = ["90"], reason = "the queue wait, read from Kaggle's status at the time; the record doesn't hold it"},
+  {near = "then ran 12.9 minutes", text = "12.9", expr = "RH['total_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "the kernel log ends at 778 s. Every part exited 0.", text = "778", expr = "L('json_t4_rehearsal')", fmt = "d", round = "nearest", against = "up"},
+  {near = "the kernel log ends at 778 s. Every part exited 0.", kind = "definition", covers = ["0"], reason = "an exit code"},
+  {near = "| install | 233 | 3.9 |", text = "233", expr = "RH['parts']['install']['seconds']", fmt = "d", round = "nearest", against = "up"},
+  {near = "| install | 233 | 3.9 |", text = "3.9", expr = "RH['parts']['install']['t_end_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "| check | 36 | 4.5 |", text = "36", expr = "RH['parts']['check']['seconds']", fmt = "d", round = "nearest", against = "up"},
+  {near = "| check | 36 | 4.5 |", text = "4.5", expr = "RH['parts']['check']['t_end_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "| train | 460 | 12.1 |", text = "460", expr = "RH['parts']['train']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "461"},
+  {near = "| train | 460 | 12.1 |", text = "12.1", expr = "RH['parts']['train']['t_end_min']", fmt = ".1f", round = "nearest", against = "up", restated = "12.2"},
+  {near = "| eval | 34 | 12.7 |", text = "34", expr = "RH['parts']['eval']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "35"},
+  {near = "| eval | 34 | 12.7 |", text = "12.7", expr = "RH['parts']['eval']['t_end_min']", fmt = ".1f", round = "nearest", against = "up", restated = "12.8"},
+  {near = "| serve | 8 | 12.9 |", text = "8", expr = "RH['parts']['serve']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "9"},
+  {near = "| serve | 8 | 12.9 |", text = "12.9", expr = "RH['parts']['serve']['t_end_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "CUDA 13.2, 2 devices", kind = "definition", covers = ["13.2"], reason = "a CUDA version"},
+  {near = "CUDA 13.2, 2 devices", text = "2", expr = "len(RH['host']['gpus'].splitlines())", exact = true},
+  {near = "pass@1 0.12, pass@8", text = "0.12", expr = "RH['check']['pass@1']", fmt = ".2f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.41, learnable", text = "0.41", expr = "RH['check']['pass@8']", fmt = ".2f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 0.98, probes", text = "0.98", expr = "RH['check']['learnable_groups']", fmt = ".2f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "probes all 0 |", text = "0", expr = "max(RH['check']['probes'].values())", exact = true},
+  {near = "| 21 steps in the 8-minute budget", text = "21", expr = "HS['n']", exact = true},
+  {near = "steps in the 8-minute budget; verdict", kind = "definition", covers = ["8"], reason = "the rehearsal's training budget"},
+  {near = "first 100 items:**", text = "100", expr = "RH['summary']['n']", exact = true},
+  {near = "base 0.24, constrained base", text = "0.24", expr = "RH['summary']['base']", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "constrained base 0.45, tuned", text = "0.45", expr = "HC['accuracy']['base+constrained']", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "45, tuned 0.68, tuned constrained", text = "0.68", expr = "RH['summary']['tuned']", fmt = ".2f", round = "nearest", against = "down"},
+  {near = "tuned constrained 0.68. Tuned minus base", text = "0.68", expr = "HC['accuracy']['tuned+constrained']", fmt = ".2f", round = "nearest", against = "down"},
+  {near = "Tuned minus base +0.44 (95% +0.33 to +0.55).", text = "+0.44", expr = "RH['summary']['diff']", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "Tuned minus base +0.44 (95% +0.33 to +0.55).", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "Tuned minus base +0.44 (95% +0.33 to +0.55).", text = "+0.33", expr = "RH['summary']['ci95'][0]", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "Tuned minus base +0.44 (95% +0.33 to +0.55).", text = "+0.55", expr = "RH['summary']['ci95'][1]", fmt = "+.2f", round = "nearest", against = "up"},
+  # constrained decoding is the baseline beside ours: its gain rounds up, its interval outward
+  {near = "Constrained base minus base +0.21 (+0.13 to +0.29).", text = "+0.21", expr = "HC['constrained_alone']['diff']", fmt = "+.2f", round = "nearest", against = "up"},
+  {near = "Constrained base minus base +0.21 (+0.13 to +0.29).", text = "+0.13", expr = "HC['constrained_alone']['ci95'][0]", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "Constrained base minus base +0.21 (+0.13 to +0.29).", text = "+0.29", expr = "HC['constrained_alone']['ci95'][1]", fmt = "+.2f", round = "nearest", against = "up"},
+  {near = "Tuned minus constrained base +0.23 (+0.13 to +0.34).", text = "+0.23", expr = "HC['tuned_vs_constrained_base']['diff']", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "Tuned minus constrained base +0.23 (+0.13 to +0.34).", text = "+0.13", expr = "HC['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "Tuned minus constrained base +0.23 (+0.13 to +0.34).", text = "+0.34", expr = "HC['tuned_vs_constrained_base']['ci95'][1]", fmt = "+.2f", round = "nearest", against = "up"},
+  # where a rise starts rounds up, where it ends rounds down; a range rounds outward
+  {near = "reward mean 0.73 at step 0,", text = "0.73", expr = "HS['reward_mean'][0]", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "reward mean 0.73 at step 0,", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "0.95 to 0.98 from step 10; training", text = "0.95", kind = "error", expr = "min(HS['reward_mean'][10:])", fmt = ".2f", against = "down", restated = "0.93", reason = "steps 11 and 15 were lower than the text says; the record was not committed when it was written"},
+  {near = "0.95 to 0.98 from step 10; training", text = "0.98", expr = "max(HS['reward_mean'][10:])", fmt = ".2f", round = "nearest", against = "up", restated = "0.99"},
+  {near = "0.95 to 0.98 from step 10; training", kind = "definition", covers = ["10"], reason = "a step index"},
+  {near = "training accuracy 0.09 at step 0,", text = "0.09", expr = "HS['accuracy'][0]", fmt = ".2f", round = "nearest", against = "up", restated = "0.10"},
+  {near = "training accuracy 0.09 at step 0,", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "0.68 to 0.86 in the last five steps", text = "0.68", expr = "min(HS['accuracy'][-5:])", fmt = ".2f", round = "nearest", against = "down", restated = "0.67"},
+  {near = "0.68 to 0.86 in the last five steps", text = "0.86", expr = "max(HS['accuracy'][-5:])", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "signal fell from 32 of", text = "32", expr = "HS['groups_learning'][0]", exact = true},
+  {near = "of 32 to 8. Mean", kind = "definition", covers = ["32"], reason = "the prompts per step, a setting"},
+  {near = "of 32 to 8. Mean", text = "8", expr = "HS['groups_learning'][-1]", exact = true},
+  {near = "rose from 63 to 70 tokens", text = "63", expr = "HS['len'][0]", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "rose from 63 to 70 tokens", text = "70", expr = "HS['len'][-1]", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "32 s at the first step, 13.5", text = "32", expr = "HS['step_s'][0]", fmt = "d", round = "nearest", against = "up", restated = "33"},
+  {near = "13.5 to 18.6 s from step 10 (32 prompts x 8)", text = "13.5", expr = "min(HS['step_s'][10:])", fmt = ".1f", round = "nearest", against = "down"},
+  {near = "13.5 to 18.6 s from step 10 (32 prompts x 8)", text = "18.6", expr = "max(HS['step_s'][10:])", fmt = ".1f", round = "nearest", against = "up", restated = "18.7"},
+  {near = "13.5 to 18.6 s from step 10 (32 prompts x 8)", kind = "definition", covers = ["10", "32", "8"], reason = "a step index and the batch, settings"},
+  {near = "10.3 GB on the training card, 2.9", text = "10.3", expr = "HS['mem_gb']['0']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "training card, 2.9 GB on the rollout card", text = "2.9", expr = "HS['mem_gb']['1']", fmt = ".1f", round = "nearest", against = "up", restated = "3.0"},
+]
+
+[[doc.section]]
+heading = "## Session 2: the scored run"
+kind = "plan"
+reason = "the scored session's plan, frozen at the pin before the run"
+
+[[doc.section]]
+heading = "### The prediction"
+kind = "plan"
+reason = "the frozen prediction; tests/test_json_t4_summary.py reads its bands"
+
+[[doc.section]]
+heading = "## Limits"
+kind = "plan"
+reason = "limits stated before the run"
+
+[[doc.section]]
+heading = "## Session 2 outcome (2026-12-29): 7 of 8"
+kind = "legacy"
+reason = "pushed in PR 5, before the rounding rule; its figures round to nearest"
+n = [
+  {near = "seed 1, Kaggle 2x T4.", kind = "definition", covers = ["1", "2x"], reason = "the seed and the GPU count"},
+  {near = "it was pushed at 20:03:47Z", kind = "definition", covers = ["20"], reason = "a clock time"},
+  {near = "status polls at 20:34Z and 20:39Z", kind = "definition", covers = ["20", "20"], reason = "clock times"},
+  {near = "and ran 34 minutes.", text = "34", expr = "S2['total_min']", fmt = "d", round = "nearest", against = "up"},
+  {near = "The kernel log ends at 2,043 s", text = "2,043", expr = "L('json_t4_scored')", fmt = ",d", round = "nearest", against = "up"},
+  {near = "(about 0.57 GPU hours;", text = "0.57", expr = "L('json_t4_scored') / 3600", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "GPU hours; 1.5 h allocated", kind = "definition", covers = ["1.5"], reason = "the allocation"},
+  {near = "about 0.78 h used by both sessions", text = "0.78", expr = "USED2", fmt = ".2f", round = "nearest", against = "up", restated = "0.79"},
+  {near = "VALID, 7 of 8 items hit", text = "7", expr = "J('json_t4_scored.score')['hits']", exact = true},
+  {near = "VALID, 7 of 8 items hit", text = "8", expr = "J('json_t4_scored.score')['of']", exact = true},
+  {near = "| 1 | Verdict |", kind = "definition", covers = ["1"], reason = "an item number"},
+  {near = "| 2 | Tuned minus base | +0.30 to +0.70 |", kind = "definition", covers = ["2", "+0.30", "+0.70"], reason = "an item number and its predicted band"},
+  {near = "| **+0.717** (95% +0.667 to +0.770) |", text = "+0.717", expr = "SM['diff']", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.716"},
+  {near = "| **+0.717** (95% +0.667 to +0.770) |", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "| **+0.717** (95% +0.667 to +0.770) |", text = "+0.667", expr = "SM['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.666"},
+  {near = "| **+0.717** (95% +0.667 to +0.770) |", text = "+0.770", expr = "SM['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| 3 | Constrained base minus base | +0.10 to +0.32 |", kind = "definition", covers = ["3", "+0.10", "+0.32"], reason = "an item number and its predicted band"},
+  # constrained decoding is the baseline beside ours: its gain rounds up, its interval outward
+  {near = "| +0.193 (95% +0.147 to +0.240) |", text = "+0.193", expr = "SC2['constrained_alone']['diff']", fmt = "+.3f", round = "nearest", against = "up", restated = "+0.194"},
+  {near = "| +0.193 (95% +0.147 to +0.240) |", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "| +0.193 (95% +0.147 to +0.240) |", text = "+0.147", expr = "SC2['constrained_alone']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.146"},
+  {near = "| +0.193 (95% +0.147 to +0.240) |", text = "+0.240", expr = "SC2['constrained_alone']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| 4 | Outcome |", kind = "definition", covers = ["4"], reason = "an item number"},
+  {near = "tuned minus constrained base +0.523 (95% +0.470 to +0.587) |", text = "+0.523", expr = "SC2['tuned_vs_constrained_base']['diff']", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "tuned minus constrained base +0.523 (95% +0.470 to +0.587) |", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "tuned minus constrained base +0.523 (95% +0.470 to +0.587) |", text = "+0.470", expr = "SC2['tuned_vs_constrained_base']['ci95'][0]", fmt = "+.3f", round = "nearest", against = "down"},
+  {near = "tuned minus constrained base +0.523 (95% +0.470 to +0.587) |", text = "+0.587", expr = "SC2['tuned_vs_constrained_base']['ci95'][1]", fmt = "+.3f", round = "nearest", against = "up"},
+  {near = "| 5 | M1, install to first verdict | at most 10.0 min |", kind = "definition", covers = ["5", "10.0"], reason = "an item number and its limit"},
+  {near = "at most 10.0 min | 3.1 min |", text = "3.1", expr = "S2['first_verdict_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "| 6 | M1b, install to the end of training | at most 40.0 min |", kind = "definition", covers = ["6", "40.0"], reason = "an item number and its limit"},
+  {near = "at most 40.0 min | 32.95 min |", text = "32.95", expr = "S2['parts']['train']['t_end_min']", fmt = ".2f", round = "nearest", against = "up"},
+  {near = "| 7 | | exits 0 | exits 0; all four rows", kind = "definition", covers = ["7", "0", "0"], reason = "an item number and exit codes"},
+  {near = "| 8 | All five parts | exit 0 | all exit 0 |", kind = "definition", covers = ["8", "0", "0"], reason = "an item number and exit codes"},
+  {near = "**Item 2 is a miss.**", kind = "definition", covers = ["2"], reason = "an item number"},
+  {near = "top end, +0.717 against +0.70.", text = "+0.717", expr = "SM['diff']", fmt = "+.3f", round = "nearest", against = "down", restated = "+0.716"},
+  {near = "against +0.70. The band", kind = "definition", covers = ["+0.70"], reason = "the predicted band's top end"},
+  {near = "placed from 100 held-out items of one rehearsal", text = "100", expr = "RH['summary']['n']", exact = true},
+  {near = "trained for 8 minutes (+0.44 there)", kind = "definition", covers = ["8"], reason = "the rehearsal's training budget"},
+  {near = "trained for 8 minutes (+0.44 there)", text = "+0.44", expr = "RH['summary']['diff']", fmt = "+.2f", round = "nearest", against = "down"},
+  {near = "and this run trained for 30.", kind = "definition", covers = ["30"], reason = "this session's training budget, minutes"},
+  {near = "**Held-out, all 300 items:**", text = "300", expr = "SM['n']", exact = true},
+  {near = "items:** base 0.243, constrained base", text = "0.243", expr = "SM['base']", fmt = ".3f", round = "nearest", against = "up", restated = "0.244"},
+  {near = "constrained base 0.437, tuned 0.960, tuned constrained", text = "0.437", expr = "SC2['accuracy']['base+constrained']", fmt = ".3f", round = "nearest", against = "up"},
+  {near = "437, tuned 0.960, tuned constrained", text = "0.960", expr = "SM['tuned']", fmt = ".3f", round = "nearest", against = "down"},
+  {near = "tuned constrained 0.960. No flags.", text = "0.960", expr = "SC2['accuracy']['tuned+constrained']", fmt = ".3f", round = "nearest", against = "down"},
+  {near = "install 153 s (ended at", text = "153", expr = "S2['parts']['install']['seconds']", fmt = "d", round = "nearest", against = "up"},
+  {near = "(ended at 2.6 min), check", text = "2.6", expr = "S2['parts']['install']['t_end_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "check 33 s (GO at", text = "33", expr = "S2['parts']['check']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "34"},
+  {near = "(GO at 3.1 min: pass@1", text = "3.1", expr = "S2['first_verdict_min']", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "pass@1 0.16, pass@8", text = "0.16", expr = "S2['check']['pass@1']", fmt = ".2f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.55, learnable", text = "0.55", expr = "S2['check']['pass@8']", fmt = ".2f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 1.0, highest", text = "1.0", expr = "S2['check']['learnable_groups']", fmt = ".1f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "highest probe 0.012), train", text = "0.012", expr = "max(S2['check']['probes'].values())", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the reward, not a gain"},
+  {near = "train 1,791 s (the 30-minute", text = "1,791", expr = "S2['parts']['train']['seconds']", fmt = ",d", round = "nearest", against = "up", restated = "1,792"},
+  {near = "(the 30-minute budget ran out", kind = "definition", covers = ["30"], reason = "this session's training budget, minutes"},
+  {near = "ran out at 163 steps)", text = "163", expr = "T['n']", exact = true},
+  {near = "eval 50 s, serve", text = "50", expr = "S2['parts']['eval']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "51"},
+  {near = "serve 8 s;", text = "8", expr = "S2['parts']['serve']['seconds']", fmt = "d", round = "nearest", against = "up", restated = "9"},
+  {near = "33.9 min in all. Median", text = "33.9", expr = "S2['total_min']", fmt = ".1f", round = "nearest", against = "up", restated = "34.0"},
+  {near = "Median step 8.7 s", text = "8.7", expr = "median(T['step_s'])", fmt = ".1f", round = "nearest", against = "up"},
+  {near = "(31 s at the first step)", text = "31", expr = "T['step_s'][0]", fmt = "d", round = "nearest", against = "up", restated = "32"},
+  {near = "Peak memory 10.7 GB on the training card", text = "10.7", expr = "T['mem_gb']['0']", fmt = ".1f", round = "nearest", against = "up", restated = "10.8"},
+  {near = "training card, 3.1 GB on the rollout card", text = "3.1", expr = "T['mem_gb']['1']", fmt = ".1f", round = "nearest", against = "up", restated = "3.2"},
+]
+
+[[doc.section]]
+heading = "### Post hoc: when training stopped teaching (not predicted, not scored)"
+kind = "legacy"
+reason = "pushed in PR 5, before the rounding rule; it says its ranges round outward, and its medians round to nearest"
+n = [
+  {near = "Each step samples 32 prompts x 8.", kind = "definition", covers = ["32", "8"], reason = "the batch, a setting"},
+  {near = "Groups with a learning signal, of 32, median (range)", kind = "definition", covers = ["32"], reason = "the prompts per step, a setting"},
+  {near = "| 0-19 | 0.59 (0.17 to 0.81) |", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "| 0-19 | 0.59 (0.17 to 0.81) |", text = "0.59", expr = "median(T['accuracy'][0:20])", fmt = ".2f", round = "nearest", against = "down", restated = "0.58"},
+  {near = "| 0-19 | 0.59 (0.17 to 0.81) |", text = "0.17", expr = "min(T['accuracy'][0:20])", fmt = ".2f", round = "down"},
+  {near = "| 0-19 | 0.59 (0.17 to 0.81) |", text = "0.81", expr = "max(T['accuracy'][0:20])", fmt = ".2f", round = "up"},
+  {near = "to 0.81) | 19 (11 to 32) |", text = "19", expr = "median(T['groups_learning'][0:20])", fmt = "d", round = "nearest", neutral = "a description of the training signal: no direction favours rlsmith"},
+  {near = "to 0.81) | 19 (11 to 32) |", text = "11", expr = "min(T['groups_learning'][0:20])", exact = true},
+  {near = "to 0.81) | 19 (11 to 32) |", text = "32", expr = "max(T['groups_learning'][0:20])", exact = true},
+  {near = "| 20-39 | 0.85 (0.76 to 0.95) |", kind = "definition", covers = ["20"], reason = "a step index"},
+  {near = "| 20-39 | 0.85 (0.76 to 0.95) |", text = "0.85", expr = "median(T['accuracy'][20:40])", fmt = ".2f", round = "nearest", against = "down"},
+  {near = "| 20-39 | 0.85 (0.76 to 0.95) |", text = "0.76", expr = "min(T['accuracy'][20:40])", fmt = ".2f", round = "down"},
+  {near = "| 20-39 | 0.85 (0.76 to 0.95) |", text = "0.95", expr = "max(T['accuracy'][20:40])", fmt = ".2f", round = "up"},
+  {near = "to 0.95) | 10 (3 to 16) |", text = "10", expr = "median(T['groups_learning'][20:40])", fmt = "d", round = "nearest", neutral = "a description of the training signal: no direction favours rlsmith"},
+  {near = "to 0.95) | 10 (3 to 16) |", text = "3", expr = "min(T['groups_learning'][20:40])", exact = true},
+  {near = "to 0.95) | 10 (3 to 16) |", text = "16", expr = "max(T['groups_learning'][20:40])", exact = true},
+  {near = "| 40-79 | 0.94 (0.80 to 0.99) |", kind = "definition", covers = ["40"], reason = "a step index"},
+  {near = "| 40-79 | 0.94 (0.80 to 0.99) |", text = "0.94", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "nearest", against = "down", restated = "0.93"},
+  {near = "| 40-79 | 0.94 (0.80 to 0.99) |", text = "0.80", expr = "min(T['accuracy'][40:80])", fmt = ".2f", round = "down"},
+  {near = "| 40-79 | 0.94 (0.80 to 0.99) |", text = "0.99", expr = "max(T['accuracy'][40:80])", fmt = ".2f", round = "up"},
+  {near = "to 0.99) | 3 (0 to 7) |", text = "3", expr = "median(T['groups_learning'][40:80])", fmt = "d", round = "nearest", neutral = "a description of the training signal: no direction favours rlsmith"},
+  {near = "to 0.99) | 3 (0 to 7) |", text = "0", expr = "min(T['groups_learning'][40:80])", exact = true},
+  {near = "to 0.99) | 3 (0 to 7) |", text = "7", expr = "max(T['groups_learning'][40:80])", exact = true},
+  {near = "| 80-162 | 0.99 (0.89 to 1.00) |", kind = "definition", covers = ["80"], reason = "a step index"},
+  {near = "| 80-162 | 0.99 (0.89 to 1.00) |", text = "0.99", expr = "median(T['accuracy'][80:163])", fmt = ".2f", round = "nearest", against = "down"},
+  {near = "| 80-162 | 0.99 (0.89 to 1.00) |", text = "0.89", expr = "min(T['accuracy'][80:163])", fmt = ".2f", round = "down"},
+  {near = "| 80-162 | 0.99 (0.89 to 1.00) |", text = "1.00", expr = "max(T['accuracy'][80:163])", fmt = ".2f", round = "up"},
+  {near = "to 1.00) | 2 (0 to 7) |", text = "2", expr = "median(T['groups_learning'][80:163])", fmt = "d", round = "nearest", neutral = "a description of the training signal: no direction favours rlsmith"},
+  {near = "to 1.00) | 2 (0 to 7) |", text = "0", expr = "min(T['groups_learning'][80:163])", exact = true},
+  {near = "to 1.00) | 2 (0 to 7) |", text = "7", expr = "max(T['groups_learning'][80:163])", exact = true},
+  {near = "From step 40 on, a median of", kind = "definition", covers = ["40"], reason = "a step index"},
+  {near = "a median of 2 or 3 of the 32 groups", text = "2", expr = "median(T['groups_learning'][80:])", exact = true},
+  {near = "a median of 2 or 3 of the 32 groups", text = "3", expr = "median(T['groups_learning'][40:80])", exact = true},
+  {near = "or 3 of the 32 groups had", kind = "definition", covers = ["32"], reason = "the prompts per step, a setting"},
+  {near = "most of the last 123 steps", text = "123", expr = "T['n'] - 40", exact = true},
+]
+
+[[doc.section]]
+heading = "## Addendum (2026-12-30): figures rounded against rlsmith"
+kind = "results"
+n = [
+  {near = "- Rehearsal, train part, seconds: 461, not 460.", text = "461", expr = "RH['parts']['train']['seconds']", fmt = "d", round = "up"},
+  {near = "- Rehearsal, train part, seconds: 461, not 460.", text = "460", expr = "RH['parts']['train']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, train part ended at, minutes: 12.2, not 12.1.", text = "12.2", expr = "RH['parts']['train']['t_end_min']", fmt = ".1f", round = "up"},
+  {near = "- Rehearsal, train part ended at, minutes: 12.2, not 12.1.", text = "12.1", expr = "RH['parts']['train']['t_end_min']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, eval part, seconds: 35, not 34.", text = "35", expr = "RH['parts']['eval']['seconds']", fmt = "d", round = "up"},
+  {near = "- Rehearsal, eval part, seconds: 35, not 34.", text = "34", expr = "RH['parts']['eval']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, eval part ended at, minutes: 12.8, not 12.7.", text = "12.8", expr = "RH['parts']['eval']['t_end_min']", fmt = ".1f", round = "up"},
+  {near = "- Rehearsal, eval part ended at, minutes: 12.8, not 12.7.", text = "12.7", expr = "RH['parts']['eval']['t_end_min']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, serve part, seconds: 9, not 8.", text = "9", expr = "RH['parts']['serve']['seconds']", fmt = "d", round = "up"},
+  {near = "- Rehearsal, serve part, seconds: 9, not 8.", text = "8", expr = "RH['parts']['serve']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 (a wrong figure, not a rounding).", kind = "definition", covers = ["10"], reason = "a label: a session, seed or step number"},
+  {near = "- Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 (a wrong figure, not a rounding).", text = "0.93", expr = "min(HS['reward_mean'][10:])", fmt = ".2f", round = "down"},
+  {near = "- Rehearsal, lowest reward mean from step 10: 0.93, not 0.95 (a wrong figure, not a rounding).", kind = "definition", covers = ["0.95"], reason = "the wrong figure, quoted from the text above"},
+  {near = "- Rehearsal, highest reward mean from step 10: 0.99, not 0.98.", kind = "definition", covers = ["10"], reason = "a label: a session, seed or step number"},
+  {near = "- Rehearsal, highest reward mean from step 10: 0.99, not 0.98.", text = "0.99", expr = "max(HS['reward_mean'][10:])", fmt = ".2f", round = "up"},
+  {near = "- Rehearsal, highest reward mean from step 10: 0.99, not 0.98.", text = "0.98", expr = "max(HS['reward_mean'][10:])", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, training accuracy at step 0: 0.10, not 0.09.", kind = "definition", covers = ["0"], reason = "a label: a session, seed or step number"},
+  {near = "- Rehearsal, training accuracy at step 0: 0.10, not 0.09.", text = "0.10", expr = "HS['accuracy'][0]", fmt = ".2f", round = "up"},
+  {near = "- Rehearsal, training accuracy at step 0: 0.10, not 0.09.", text = "0.09", expr = "HS['accuracy'][0]", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, lowest training accuracy in the last five steps: 0.67, not 0.68.", text = "0.67", expr = "min(HS['accuracy'][-5:])", fmt = ".2f", round = "down"},
+  {near = "- Rehearsal, lowest training accuracy in the last five steps: 0.67, not 0.68.", text = "0.68", expr = "min(HS['accuracy'][-5:])", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, first step, seconds: 33, not 32.", text = "33", expr = "HS['step_s'][0]", fmt = "d", round = "up"},
+  {near = "- Rehearsal, first step, seconds: 33, not 32.", text = "32", expr = "HS['step_s'][0]", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, slowest step from step 10, seconds: 18.7, not 18.6.", kind = "definition", covers = ["10"], reason = "a label: a session, seed or step number"},
+  {near = "- Rehearsal, slowest step from step 10, seconds: 18.7, not 18.6.", text = "18.7", expr = "max(HS['step_s'][10:])", fmt = ".1f", round = "up"},
+  {near = "- Rehearsal, slowest step from step 10, seconds: 18.7, not 18.6.", text = "18.6", expr = "max(HS['step_s'][10:])", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Rehearsal, peak memory, rollout card, GB: 3.0, not 2.9.", text = "3.0", expr = "HS['mem_gb']['1']", fmt = ".1f", round = "up"},
+  {near = "- Rehearsal, peak memory, rollout card, GB: 3.0, not 2.9.", text = "2.9", expr = "HS['mem_gb']['1']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- GPU hours used by both json sessions: 0.79, not 0.78.", text = "0.79", expr = "USED2", fmt = ".2f", round = "up"},
+  {near = "- GPU hours used by both json sessions: 0.79, not 0.78.", text = "0.78", expr = "USED2", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, gain: +0.716, not +0.717.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, gain: +0.716, not +0.717.", text = "+0.716", expr = "SM['diff']", fmt = "+.3f", round = "down"},
+  {near = "- Session 2, gain: +0.716, not +0.717.", text = "+0.717", expr = "SM['diff']", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, gain's low end: +0.666, not +0.667.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, gain's low end: +0.666, not +0.667.", text = "+0.666", expr = "SM['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "- Session 2, gain's low end: +0.666, not +0.667.", text = "+0.667", expr = "SM['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, constrained base minus base: +0.194, not +0.193.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, constrained base minus base: +0.194, not +0.193.", text = "+0.194", expr = "SC2['constrained_alone']['diff']", fmt = "+.3f", round = "up"},
+  {near = "- Session 2, constrained base minus base: +0.194, not +0.193.", text = "+0.193", expr = "SC2['constrained_alone']['diff']", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, constrained base minus base, low end: +0.146, not +0.147.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, constrained base minus base, low end: +0.146, not +0.147.", text = "+0.146", expr = "SC2['constrained_alone']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "- Session 2, constrained base minus base, low end: +0.146, not +0.147.", text = "+0.147", expr = "SC2['constrained_alone']['ci95'][0]", fmt = "+.3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, base: 0.244, not 0.243.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, base: 0.244, not 0.243.", text = "0.244", expr = "SM['base']", fmt = ".3f", round = "up"},
+  {near = "- Session 2, base: 0.244, not 0.243.", text = "0.243", expr = "SM['base']", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, check part, seconds: 34, not 33.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, check part, seconds: 34, not 33.", text = "34", expr = "S2['parts']['check']['seconds']", fmt = "d", round = "up"},
+  {near = "- Session 2, check part, seconds: 34, not 33.", text = "33", expr = "S2['parts']['check']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, train part, seconds: 1,792, not 1,791.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, train part, seconds: 1,792, not 1,791.", text = "1,792", expr = "S2['parts']['train']['seconds']", fmt = ",d", round = "up"},
+  {near = "- Session 2, train part, seconds: 1,792, not 1,791.", text = "1,791", expr = "S2['parts']['train']['seconds']", fmt = ",d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, eval part, seconds: 51, not 50.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, eval part, seconds: 51, not 50.", text = "51", expr = "S2['parts']['eval']['seconds']", fmt = "d", round = "up"},
+  {near = "- Session 2, eval part, seconds: 51, not 50.", text = "50", expr = "S2['parts']['eval']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, serve part, seconds: 9, not 8.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, serve part, seconds: 9, not 8.", text = "9", expr = "S2['parts']['serve']['seconds']", fmt = "d", round = "up"},
+  {near = "- Session 2, serve part, seconds: 9, not 8.", text = "8", expr = "S2['parts']['serve']['seconds']", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, whole session, minutes: 34.0, not 33.9.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, whole session, minutes: 34.0, not 33.9.", text = "34.0", expr = "S2['total_min']", fmt = ".1f", round = "up"},
+  {near = "- Session 2, whole session, minutes: 34.0, not 33.9.", text = "33.9", expr = "S2['total_min']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, first step, seconds: 32, not 31.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, first step, seconds: 32, not 31.", text = "32", expr = "T['step_s'][0]", fmt = "d", round = "up"},
+  {near = "- Session 2, first step, seconds: 32, not 31.", text = "31", expr = "T['step_s'][0]", fmt = "d", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, peak memory, training card, GB: 10.8, not 10.7.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, peak memory, training card, GB: 10.8, not 10.7.", text = "10.8", expr = "T['mem_gb']['0']", fmt = ".1f", round = "up"},
+  {near = "- Session 2, peak memory, training card, GB: 10.8, not 10.7.", text = "10.7", expr = "T['mem_gb']['0']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, peak memory, rollout card, GB: 3.2, not 3.1.", kind = "definition", covers = ["2"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, peak memory, rollout card, GB: 3.2, not 3.1.", text = "3.2", expr = "T['mem_gb']['1']", fmt = ".1f", round = "up"},
+  {near = "- Session 2, peak memory, rollout card, GB: 3.2, not 3.1.", text = "3.1", expr = "T['mem_gb']['1']", fmt = ".1f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, median training accuracy, steps 0 to 19: 0.58, not 0.59.", kind = "definition", covers = ["2", "0", "19"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, median training accuracy, steps 0 to 19: 0.58, not 0.59.", text = "0.58", expr = "median(T['accuracy'][0:20])", fmt = ".2f", round = "down"},
+  {near = "- Session 2, median training accuracy, steps 0 to 19: 0.58, not 0.59.", text = "0.59", expr = "median(T['accuracy'][0:20])", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "- Session 2, median training accuracy, steps 40 to 79: 0.93, not 0.94.", kind = "definition", covers = ["2", "40", "79"], reason = "a label: a session, seed or step number"},
+  {near = "- Session 2, median training accuracy, steps 40 to 79: 0.93, not 0.94.", text = "0.93", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "down"},
+  {near = "- Session 2, median training accuracy, steps 40 to 79: 0.93, not 0.94.", text = "0.94", expr = "median(T['accuracy'][40:80])", fmt = ".2f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
+  {near = "before the rule of PR 10:", kind = "definition", covers = ["10"], reason = "a pull request number"},
+  {near = "from above: +0.716 against +0.70.", text = "+0.716", expr = "SM['diff']", fmt = "+.3f", round = "down"},
+  {near = "from above: +0.716 against +0.70.", kind = "definition", covers = ["+0.70"], reason = "the predicted band's top end"},
+]
