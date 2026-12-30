@@ -20,6 +20,11 @@ One script, four modes (MODE below, set at push time):
                 caps and training budget, on the first EVAL_LIMIT held-out
                 items. It measures what their scored predictions need. No
                 serve part; the code part gets what the session has left.
+    math        docs/math_t4.md's frozen prediction: check, train and eval
+                of the math example on all 1,319 held-out problems, a
+                40-minute training budget. No serve part.
+    code        docs/code_t4.md's frozen prediction: the same for the code
+                example on all 257 held-out problems, a 30-minute budget.
 
 Parts, each under its own cap (the session stops itself at SESSION_S):
 
@@ -126,6 +131,50 @@ SETTINGS = {
             "serve": 180,  # unused in this mode
         },
         "session_s": 3780,  # 63 min; with the 60 s hard stop, 1.07 h at most
+    },
+    # docs/math_t4.md: the scored math session
+    "math": {
+        "gpus": 2,
+        "examples": (
+            {
+                "example": "math",
+                "minutes": 40,
+                "eval_limit": 0,  # all 1,319 GSM8K test problems
+                "caps": {"check": 480, "train": 3000, "eval": 600},
+            },
+        ),
+        "minutes": 40,
+        "eval_limit": 0,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 3000,
+            "eval": 600,
+            "serve": 180,  # unused in this mode
+        },
+        "session_s": 3600,  # 60 min; with the 60 s hard stop, 1.02 h at most
+    },
+    # docs/code_t4.md: the scored code session
+    "code": {
+        "gpus": 2,
+        "examples": (
+            {
+                "example": "code",
+                "minutes": 30,
+                "eval_limit": 0,  # all 257 MBPP test problems
+                "caps": {"check": 480, "train": 2400, "eval": 420},
+            },
+        ),
+        "minutes": 30,
+        "eval_limit": 0,
+        "caps": {
+            "install": 600,
+            "check": 480,
+            "train": 2400,
+            "eval": 420,
+            "serve": 180,  # unused in this mode
+        },
+        "session_s": 3000,  # 50 min; with the 60 s hard stop, 0.85 h at most
     },
 }
 SEED = int(os.environ.get("RLSMITH_SEED", "0"))
@@ -303,7 +352,8 @@ def run_seeds(cfg: dict, rl: str, res: dict, part) -> int:
 
 
 def run_examples(cfg: dict, rl: str, res: dict, part) -> int:
-    """mathcode mode, after install: check, train and re-score each example
+    """mathcode, math and code modes, after install: check, train and
+    re-score each example
     in turn, under that example's caps. A failed part doesn't stop the next
     example; the exit code says if any part failed."""
     res["examples"] = {}
@@ -399,7 +449,7 @@ def main() -> int:
     emit("install", res)
     if rc:
         return 1
-    if MODE == "mathcode":
+    if "examples" in cfg:  # mathcode, math, code
         res["examples_planned"] = [e["example"] for e in cfg["examples"]]
         return run_examples(cfg, rl, res, part)
 

@@ -47,6 +47,14 @@ def seeds_synthetic() -> dict:
     return t.record()
 
 
+def t4_example_synthetic(example: str):
+    def build() -> dict:
+        t = load("t_math_code_t4", ROOT / "tests" / "test_math_code_t4_summary.py")
+        return t.record(example)
+
+    return build
+
+
 PRE_01_TEXT_SEED = (
     "number",
     "str",
@@ -69,6 +77,28 @@ SCORERS = {
         seeds_synthetic,
         {f"seeds.{s}.config.args.seed": PRE_01_TEXT_SEED for s in "012"},
     ),
+    # the closest real record: the unscored rehearsal ran both examples
+    # through the same kernel code (VOID here: its mode, plan and settings)
+    "math_t4_summary.py": (
+        "mathcode_rehearsal.json",
+        "mathcode_rehearsal.math_t4_score.json",
+        t4_example_synthetic("math"),
+        {},
+    ),
+    "code_t4_summary.py": (
+        "mathcode_rehearsal.json",
+        "mathcode_rehearsal.code_t4_score.json",
+        t4_example_synthetic("code"),
+        {},
+    ),
+}
+
+# Scorers whose items read one example's record: their items on the real
+# rehearsal example, so every field they read is read from a real producer
+# (bands convert to counts at the record's own n).
+ITEMS = {
+    "math_t4_summary.py": ("math", "mathcode_rehearsal.math_t4_items.json"),
+    "code_t4_summary.py": ("code", "mathcode_rehearsal.code_t4_items.json"),
 }
 
 
@@ -125,6 +155,15 @@ def test_each_scorer_gives_its_committed_score_on_its_real_record():
         sc = load(name[:-3], ROOT / "bench" / name)
         r = real(rec)
         assert sc.score(r, r["sha"]) == real(score), name
+
+
+def test_each_example_scorer_reads_every_item_from_the_real_record():
+    r = real("mathcode_rehearsal.json")
+    for name, (example, want) in ITEMS.items():
+        sc = load(name[:-3], ROOT / "bench" / name)
+        got = sc.score_example(r["examples"][example], r["parts"], sc.session_min(r))
+        assert json.loads(json.dumps(got)) == real(want), name
+        assert len(got) == sc.ITEMS
 
 
 def test_synthetic_records_have_the_real_records_types():

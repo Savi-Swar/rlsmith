@@ -3,17 +3,21 @@
 # commit. It does NOT push: log the ledger row in
 # ~/Projects/notes/kaggle-gpu-ledger.md first, then run the printed command.
 #
-#   scripts/kaggle_prepare.sh <rehearsal|scored|seeds|mathcode> <full-sha> [seed]
+#   scripts/kaggle_prepare.sh <rehearsal|scored|seeds|mathcode|math|code> <full-sha> [seed]
 #   (seeds mode runs the seeds in SETTINGS["seeds"]; the seed argument is
 #   only the check part's)
 set -eu
 mode="$1"; sha="$2"; seed="${3:-0}"
-case "$mode" in rehearsal|scored|seeds|mathcode) ;; *) echo "mode: rehearsal, scored, seeds or mathcode"; exit 2 ;; esac
+case "$mode" in rehearsal|scored|seeds|mathcode|math|code) ;; *) echo "mode: rehearsal, scored, seeds, mathcode, math or code"; exit 2 ;; esac
 [ "${#sha}" -eq 40 ] || { echo "give the full 40-character SHA"; exit 2; }
 top="$(git rev-parse --show-toplevel)"
 git -C "$top" cat-file -e "$sha^{commit}" || { echo "unknown commit $sha"; exit 2; }
 git -C "$top" branch -r --contains "$sha" | grep -q . || { echo "$sha is not pushed"; exit 2; }
-case "$mode" in mathcode) slug="rlsmith-mathcode-rehearsal" ;; *) slug="rlsmith-json-$mode" ;; esac
+case "$mode" in
+  mathcode) slug="rlsmith-mathcode-rehearsal" ;;
+  math|code) slug="rlsmith-$mode-scored" ;;
+  *) slug="rlsmith-json-$mode" ;;
+esac
 dir="$HOME/Projects/notes/colab/kaggle-$slug"
 mkdir -p "$dir"
 git -C "$top" show "$sha:scripts/kaggle_json.py" \

@@ -519,3 +519,74 @@ def test_prepare_names_the_mathcode_kernel_as_the_doc_and_ledger_do(tmp_path):
 def test_prepare_keeps_the_json_kernel_names(tmp_path):
     colab, _ = _prepare(tmp_path, "seeds")
     assert [p.name for p in colab.iterdir()] == ["kaggle-rlsmith-json-seeds"]
+
+
+# -- math and code: the scored sessions (docs/math_t4.md, docs/code_t4.md) -----
+
+# the rehearsal's install and check parts, minutes (results/mathcode_rehearsal.json)
+REHEARSAL_BEFORE_TRAIN_MIN = {"math": 2.38 + 0.78, "code": 2.38 + 3.98}
+
+
+def test_the_scored_sessions_fit_what_their_docs_state():
+    import math as m
+
+    k = _script()
+    for mode, hours in (("math", "1.02"), ("code", "0.85")):
+        cfg = k.SETTINGS[mode]
+        (ex,) = cfg["examples"]
+        assert ex["example"] == mode and ex["eval_limit"] == 0
+        assert (cfg["minutes"], cfg["eval_limit"]) == (ex["minutes"], 0)
+        caps = {**cfg["caps"], **ex["caps"]}
+        assert caps == cfg["caps"] | {"serve": 180}
+        worst = cfg["session_s"] + 60
+        assert f"{m.ceil(worst / 36) / 100:.2f}" == hours
+        doc = " ".join((ROOT / "docs" / f"{mode}_t4.md").read_text().split())
+        assert f"so it uses at most {hours} GPU hours" in doc
+        assert f"stops itself at {cfg['session_s'] // 60} minutes" in doc
+        assert (
+            f"**Caps:** check {caps['check'] // 60} min, train {caps['train'] // 60} "
+            f"min, eval {caps['eval'] // 60} min, install {caps['install'] // 60} min"
+        ) in doc
+        assert f"--minutes {ex['minutes']} --seed 0" in doc
+        # the budget fits the train cap, and the train cap is never cut by
+        # the session after a rehearsal-length install and check
+        assert ex["minutes"] * 60 < caps["train"]
+        start = REHEARSAL_BEFORE_TRAIN_MIN[mode] * 60
+        assert start + caps["train"] <= cfg["session_s"]
+
+
+def test_the_rehearsal_parts_the_scored_sessions_plan_from():
+    r = json.loads((ROOT / "results" / "mathcode_rehearsal.json").read_text())
+    p = r["parts"]
+    assert p["install"]["t_end_min"] == 2.38
+    assert r["examples"]["math"]["check_min"] == 0.78
+    assert r["examples"]["code"]["check_min"] == 3.98
+
+
+def test_the_scored_commands_parse():
+    from rlsmith import cli
+
+    k = _script()
+    ap = cli.parser()
+    for mode in ("math", "code"):
+        cfg = k.SETTINGS[mode]
+        (ex,) = cfg["examples"]
+        argv = k.train_args({**cfg, **ex}, 0, "/r", f"task_{mode}")
+        assert "--eval-limit" not in argv  # every held-out item
+        a = ap.parse_args(argv)
+        assert a.task == f"task_{mode}/task.py"
+        assert (a.minutes, a.seed) == (ex["minutes"], 0)
+        assert not a.eval_limit
+
+
+def test_prepare_names_the_scored_kernels(tmp_path):
+    for mode in ("math", "code"):
+        d = tmp_path / mode
+        d.mkdir()
+        colab, sha = _prepare(d, mode)
+        name = f"rlsmith-{mode}-scored"
+        assert [p.name for p in colab.iterdir()] == [f"kaggle-{name}"]
+        kernel = (colab / f"kaggle-{name}" / f"{name}.py").read_text()
+        assert f'"RLSMITH_MODE", "{mode}")' in kernel
+        doc = (ROOT / "docs" / f"{mode}_t4.md").read_text()
+        assert f"`{name}`" in doc and f"`MODE={mode}`" in doc

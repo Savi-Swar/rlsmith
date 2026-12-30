@@ -17,7 +17,8 @@ uv run rlsmith train /tmp/t/task.py --model tiny --steps 2 --prompts 4 --group 4
 uv run python scripts/vendor.py --repo ~/Projects/nanoserve --sha <sha>   # re-vendor
 ```
 
-GPU sessions (docs/json_t4.md, docs/json_seeds_t4.md, docs/mathcode_rehearsal_t4.md): `scripts/kaggle_prepare.sh <rehearsal|scored|seeds|mathcode> <full-sha>`
+GPU sessions (docs/json_t4.md, docs/json_seeds_t4.md, docs/mathcode_rehearsal_t4.md,
+docs/math_t4.md, docs/code_t4.md): `scripts/kaggle_prepare.sh <rehearsal|scored|seeds|mathcode|math|code> <full-sha>`
 writes the kernel directory under ~/Projects/notes/colab/ and prints the push
 command. It does not push.
 
