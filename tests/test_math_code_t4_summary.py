@@ -572,3 +572,30 @@ def test_the_kernels_record_scores(tmp_path, monkeypatch, example):
     rec["mode"] = other
     assert sc.score(rec, PIN)["status"] == "VOID"
     assert re.fullmatch(r"[0-9a-f]{40}", PIN)
+
+
+def _directed():
+    m = load_module("readme_numbers_t4", ROOT / "scripts" / "readme_numbers.py")
+    return m.directed
+
+
+def test_the_addenda_round_the_rehearsal_figures_against_rlsmith():
+    """Verifier 1 on PR 11: ours down, costs up, interval ends outward."""
+    d = _directed()
+    r = json.loads((ROOT / "results" / "mathcode_rehearsal.json").read_text())
+    m, c = r["examples"]["math"], r["examples"]["code"]
+    am = doc("math").split("## Addendum (2026-12-30)")[1]
+    ac = doc("code").split("## Addendum (2026-12-30)")[1]
+    lo, hi = m["evals"][0]["ci95"]
+    assert f"interval is {d(lo, '.3f', 'down')} to {d(hi, '.3f', 'up')}" in am
+    secs = d(m["evals"][0]["seconds"], ".0f", "up")
+    assert f"base evaluation took {secs} s" in am
+    assert f"4.4 times {secs} s is about {round(4.4 * int(secs))} s" in am
+    lo, hi = c["summary"]["ci95"]
+    assert f"ran from {d(lo, '+.3f', 'down')} to {d(hi, '+.3f', 'up')}" in ac
+    rm = c["steps"]["reward_mean"]
+    assert f"rose from {d(rm[0], '.3f', 'down')} to {d(rm[-1], '.3f', 'down')}" in ac
+    fast = d(min(c["steps"]["step_s"]), ".1f", "up")
+    assert f"fastest rehearsal step took {fast} s" in ac
+    for a in (am, ac):
+        assert "The bands, items and scorer are unchanged." in a

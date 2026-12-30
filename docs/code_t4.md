@@ -106,3 +106,18 @@ changes these bands; a correction is a dated addendum below.
 - **The code reward is not a sandbox and not forgery-proof** (README,
   Limits). A shrinking completion length is the first thing to read in
   the samples when the session is done.
+
+## Addendum (2026-12-30): rehearsal figures rounded against rlsmith
+
+Verifier 1 asked that the rehearsal record (PR 11) round every printed
+figure against the project, the same rule as the README: ours down, costs
+up, interval ends outward. The text above rounded the rehearsal to
+nearest. Under that rule, three of the figures it quotes read differently.
+The bands, items and scorer are unchanged.
+
+- Items 2 and 3's reasons: the rehearsal's interval ran from -0.028 to
+  +0.086, not from -0.027 (low end -0.02724, outward).
+- Item 1's reason: training reward rose from 0.322 to 0.446, not 0.447
+  (0.4466, ours, down).
+- Item 6's reason: the fastest rehearsal step took 55.7 s, not 55.6 s
+  (55.62 s, a cost, up).

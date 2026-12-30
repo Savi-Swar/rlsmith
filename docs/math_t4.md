@@ -104,3 +104,17 @@ changes these bands; a correction is a dated addendum below.
   training problems. The training problems are GSM8K's train split.
 - **The bands use one unscored rehearsal** of 300 problems and nanoserve's
   runs, which use the same base model with another prompt and batch.
+
+## Addendum (2026-12-30): rehearsal figures rounded against rlsmith
+
+Verifier 1 asked that the rehearsal record (PR 11) round every printed
+figure against the project, the same rule as the README: ours down, costs
+up, interval ends outward. The text above rounded the rehearsal to
+nearest. Under that rule, two of the figures it quotes read differently.
+The bands, items and scorer are unchanged.
+
+- Item 4's reason: the rehearsal base's 95% interval is 0.316 to 0.427,
+  not 0.317 to 0.427 (low end 0.31667, outward).
+- Expected time: the rehearsal's base evaluation took 24 s, not 23 s
+  (23.44 s, a cost, up). 4.4 times 24 s is about 106 s, inside "about
+  100 s" at the precision this doc plans to; the step band is unchanged.
