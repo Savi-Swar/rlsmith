@@ -371,8 +371,9 @@ not imply more.
   - v0.1 supports what nanoserve's engine and weight sync support:
     Qwen2/Qwen2.5-architecture causal LMs.
   - Run end to end on Qwen2.5-0.5B-Instruct (the json example, Kaggle
-    2x T4). The base Qwen2.5-0.5B (the math example) has not run in
-    rlsmith yet. 1.5B is expected to fit two T4s in full fine-tuning, but
+    2x T4). The base Qwen2.5-0.5B (math) and the Instruct model on code
+    have run through train and eval once, in an unscored rehearsal
+    (docs/mathcode_rehearsal_t4.md). 1.5B is expected to fit two T4s in full fine-tuning, but
     that is unmeasured.
   - Llama-architecture support is a v0.2 item.
 - **Full fine-tuning only:**
@@ -489,6 +490,10 @@ unscored rehearsal and a 1-seed scored session through the whole path,
 serve included (docs/json_t4.md), and a 3-seed session through train and
 eval (docs/json_seeds_t4.md).
 
+**Run once on Kaggle's 2x T4, unscored (math on Qwen2.5-0.5B, code on
+Qwen2.5-0.5B-Instruct):** check, a short train and `eval --strict` for
+each (docs/mathcode_rehearsal_t4.md).
+
 **Not built yet:**
 
 - a Hugging Face dataset id as `data` (paths, rows and callables work);
@@ -500,5 +505,5 @@ eval (docs/json_seeds_t4.md).
 
 **Not run yet:**
 
-- the math and code examples on a model;
+- scored math and code sessions (each has only the unscored rehearsal);
 - the one-GPU path.

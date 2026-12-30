@@ -20,8 +20,9 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 > which has no test. On Kaggle's free 2x T4 the json example ran in two
 > sessions: one seed through the whole path (train, eval, serve), then
 > three seeds through train and eval. Held-out accuracy went from 0.244 to
-> between 0.940 and 0.960. The math
-> and code examples have not run on a model yet.
+> between 0.940 and 0.960. The math and code examples have run once, in an
+> unscored rehearsal ([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md));
+> their scored runs are next.
 
 ## The problem
 
@@ -132,8 +133,8 @@ nearest, can differ in the last digit.
 | ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
 | json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
 | json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 35 min in all |
-| math          | not run yet     |                |                                                  |                                      |                                |
-| code          | not run yet     |                |                                                  |                                      |                                |
+| math          | rehearsal only  |                |                                                  |                                      |                                |
+| code          | rehearsal only  |                |                                                  |                                      |                                |
 
 **Three seeds** ([docs/json_seeds_t4.md](docs/json_seeds_t4.md), record in
 [results/json_seeds.json](results/json_seeds.json)):
