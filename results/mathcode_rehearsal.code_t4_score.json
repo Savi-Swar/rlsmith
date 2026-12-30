@@ -1,0 +1,8 @@
+{
+ "status": "VOID",
+ "why": [
+  "mode 'mathcode', not 'code'",
+  "planned ['math', 'code'], not ['code']",
+  "minutes 8.0, not 30"
+ ]
+}

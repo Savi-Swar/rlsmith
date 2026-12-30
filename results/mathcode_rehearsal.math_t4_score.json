@@ -1,0 +1,10 @@
+{
+ "status": "VOID",
+ "why": [
+  "mode 'mathcode', not 'math'",
+  "planned ['math', 'code'], not ['math']",
+  "verdict on 300 items, not 1319",
+  "minutes 15.0, not 40",
+  "eval_limit 300, not 0"
+ ]
+}

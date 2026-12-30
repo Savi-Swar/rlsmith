@@ -1,0 +1,36 @@
+{
+ "verdict": {
+  "value": "IMPROVED",
+  "hit": true
+ },
+ "m2": {
+  "value": {
+   "ci95_low": 0.05,
+   "total_min": 35.4
+  },
+  "hit": true
+ },
+ "gain": {
+  "value": 0.10333333333333333,
+  "hit": true
+ },
+ "base": {
+  "value": 0.37,
+  "hit": true
+ },
+ "steps": {
+  "value": 17,
+  "hit": false
+ },
+ "no_flags": {
+  "value": [],
+  "hit": true
+ },
+ "ran_as_planned": {
+  "value": {
+   "eval_rc": 0,
+   "rescore_equal": true
+  },
+  "hit": true
+ }
+}
