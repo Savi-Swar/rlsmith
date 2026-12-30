@@ -156,6 +156,7 @@ def _config():
             "group": 4,
             "seed": 3,
             "eval_limit": 60,
+            "devices": "cpu",
             "task_file": "tasks/json/task.py",
         },
         "cfg": {"prompts": 4, "group": 4, "steps": 2, "seed": 3},
@@ -720,16 +721,16 @@ def test_a_command_past_its_time_limit_is_killed(tmp_path):
     pid_file = tmp_path / "pid"
     code = "import os, sys, time\n"
     code += "open(sys.argv[1], 'w').write(str(os.getpid()))\ntime.sleep(60)\n"
-    log = smoke.run_command([sys.executable, "-c", code, str(pid_file)], tmp_path, 2.0)
+    log = smoke.run_command([sys.executable, "-c", code, str(pid_file)], tmp_path, 3.0)
     assert log["timed_out"] is True and log["rc"] is None
-    assert 2.0 <= log["seconds"] < 30.0
+    assert 3.0 <= log["seconds"] < 30.0
     pid = int(pid_file.read_text())
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
     c = smoke.Checks("train")
     assert smoke.finished(c, log) is False
     assert c.failures == [
-        "FAIL [train] finished inside its time limit: expected an exit within 2 s, "
+        "FAIL [train] finished inside its time limit: expected an exit within 3 s, "
         "found still running at the limit (killed)"
     ]
 

@@ -11,9 +11,9 @@ It drives the real command line as subprocesses on `--model tiny` (a random
     rlsmith --version
     rlsmith examples
     rlsmith init tasks/<name> --example <name>     for every example listed
-    rlsmith check  tasks/json/task.py ... --out runs/json
-    rlsmith train  tasks/json/task.py --steps 2 ... --out runs/json
-    rlsmith eval   runs/json --constrained --strict
+    rlsmith check  tasks/json/task.py ... --devices cpu --out runs/json
+    rlsmith train  tasks/json/task.py --steps 2 ... --devices cpu --out runs/json
+    rlsmith eval   runs/json --constrained --strict --devices cpu
     rlsmith report runs/json --strict
     rlsmith train  ... --out runs/json             again, into the same run
 
@@ -67,9 +67,10 @@ from pathlib import Path
 
 # the settings the smoke passes, and so the ones the run must record
 MODEL, STEPS, PROMPTS, GROUP, SEED, EVAL_LIMIT = "tiny", 2, 4, 4, 3, 60
+DEVICES = "cpu"  # a CPU smoke on any machine, one with a GPU included
 TASK, RUN = "tasks/json/task.py", "runs/json"
 SETTINGS = ["--model", MODEL, "--prompts", str(PROMPTS), "--group", str(GROUP)]
-SETTINGS += ["--seed", str(SEED)]
+SETTINGS += ["--seed", str(SEED), "--devices", DEVICES]
 TRAIN = ["train", TASK, *SETTINGS, "--steps", str(STEPS)]
 TRAIN += ["--eval-limit", str(EVAL_LIMIT), "--out", RUN]
 
@@ -467,6 +468,7 @@ def check_train(
         "group": GROUP,
         "seed": SEED,
         "eval_limit": EVAL_LIMIT,
+        "devices": DEVICES,
         "task_file": TASK,
     }
     c.equal(
@@ -786,7 +788,9 @@ def run(sm: Smoke, not_from: str | None) -> int:
     if result is None:  # only on recheck: nothing below can be checked
         return sm.finish()
 
-    elog = sm.command("eval", ["eval", RUN, "--constrained", "--strict"], "eval")
+    elog = sm.command(
+        "eval", ["eval", RUN, "--constrained", "--strict", "--devices", DEVICES], "eval"
+    )
     sm.stage("eval", elog, lambda c: check_eval(c, scratch, elog, result))
 
     rlog = sm.command("report", ["report", RUN, "--strict"])
