@@ -29,7 +29,12 @@ Repository = "https://github.com/Savi-Swar/rlsmith"
 rlsmith = "rlsmith.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.8", "pre-commit>=4.0"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "pre-commit>=4.0",
+    "trl==1.21.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
