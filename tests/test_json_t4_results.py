@@ -170,6 +170,45 @@ def derived() -> dict:
     return d
 
 
+def rounding():
+    spec = importlib.util.spec_from_file_location(
+        "readme_numbers", ROOT / "scripts" / "readme_numbers.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.directed
+
+
+def readme_derived() -> dict:
+    """The README's figures, rounded against rlsmith (scripts/readme_numbers.py):
+    ours down, baselines and costs up, interval ends outward. The doc rounds
+    to nearest; the README may differ in the last digit."""
+    rd = rounding()
+    r = record()
+    s, c = r["summary"], r["summary"]["constrained"]
+    acc, vs = c["accuracy"], c["tuned_vs_constrained_base"]
+
+    def iv(pair: list) -> str:
+        return f"(95% {rd(pair[0], '+.3f', 'down')} to {rd(pair[1], '+.3f', 'up')})"
+
+    return {
+        **derived(),
+        "base": rd(s["base"], ".3f", "up"),
+        "base_c": rd(acc["base+constrained"], ".3f", "up"),
+        "tuned": rd(s["tuned"], ".3f", "down"),
+        "tuned_c": rd(acc["tuned+constrained"], ".3f", "down"),
+        "diff": rd(s["diff"], "+.3f", "down"),
+        "diff_ci": iv(s["ci95"]),
+        "alone": rd(c["constrained_alone"]["diff"], "+.3f", "up"),
+        "vs": rd(vs["diff"], "+.3f", "down"),
+        "vs_ci": iv(vs["ci95"]),
+        "m1": rd(r["first_verdict_min"], ".1f", "up"),
+        "m1b_whole": rd(r["parts"]["train"]["t_end_min"], "d", "up"),
+        "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
+        "acc40": rd(statistics.median(r["steps"]["accuracy"][40:80]), ".2f", "down"),
+    }
+
+
 def flat(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
@@ -182,7 +221,7 @@ def outcome_section() -> str:
 def readme_block() -> str:
     t = README.read_text()
     return t[
-        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve**")
+        t.index("**The 1-seed run**") : t.index("**Inherited, measured in nanoserve")
     ]
 
 
@@ -248,6 +287,9 @@ def test_the_constants_restate_the_doc():
 def test_every_quoted_number_has_a_source(where):
     text = outcome_section() if where == "doc" else readme_block()
     ok = allowed()
+    if where == "readme":
+        for v in readme_derived().values():
+            ok |= set(numbers(v)) | {v}
     stray = [n for n in numbers(text) if n not in ok]
     assert not stray, f"numbers with no source in {where}: {stray}"
 
@@ -289,7 +331,7 @@ def test_the_doc_puts_each_figure_where_it_belongs():
 
 
 def test_the_readme_puts_each_figure_where_it_belongs():
-    d = derived()
+    d = readme_derived()
     t = flat(readme_block())
     row = (
         f"| json, 1 seed | {d['base']} | {d['tuned']} | {d['diff']} "

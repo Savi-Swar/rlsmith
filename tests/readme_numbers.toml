@@ -1,0 +1,550 @@
+# Every number in README.md's prose, mapped to where it comes from, rounded
+# against rlsmith (scripts/readme_numbers.py has the rule and the format).
+# Checked by tests/test_readme_numbers.py and
+# `uv run python scripts/readme_numbers.py --check`.
+#
+# J("x") loads results/x.json; SC("x") imports bench/x.py.
+# Shorthands used below, for reading only:
+#   seeds = J('json_seeds')['seeds'][s]['summary'] for s in '012'
+#   one   = J('json_t4_scored')['summary'], the 1-seed scored run
+
+# -- Status line ---------------------------------------------------------------
+
+[[n]]
+near = "Held-out accuracy went from 0.244 to"
+text = "0.244"
+# the base model, a baseline: rounds in its own favour (up); the same in both sessions
+expr = "J('json_seeds')['seeds']['0']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "to between 0.940 and 0.960."
+text = "0.940"
+# a range of the three seeds' tuned shares: its bottom rounds down
+expr = "min(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "to between 0.940 and 0.960."
+text = "0.960"
+# its top rounds up, to cover the largest
+expr = "max(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "up"
+
+# -- What rlsmith does ---------------------------------------------------------
+
+[[n]]
+near = "1. ** (preflight):**"
+kind = "definition"
+covers = ["1"]
+reason = "list numbering"
+
+[[n]]
+near = "2. ** :**"
+kind = "definition"
+covers = ["2"]
+reason = "list numbering"
+
+[[n]]
+near = "3. **Constrained decoding, as an honest baseline.**"
+kind = "definition"
+covers = ["3"]
+reason = "list numbering"
+
+[[n]]
+near = "4. ** :** re-scores"
+kind = "definition"
+covers = ["4"]
+reason = "list numbering"
+
+[[n]]
+near = "5. ** / :**"
+kind = "definition"
+covers = ["5"]
+reason = "list numbering"
+
+[[n]]
+near = "paired bootstrap 95% interval"
+kind = "definition"
+covers = ["95%"]
+reason = "the verdict rule's interval level (D-V-1)"
+
+[[n]]
+near = "(metric of 1 or more;"
+kind = "definition"
+covers = ["1"]
+reason = "the solved threshold, a rule"
+
+# -- Examples table ------------------------------------------------------------
+
+[[n]]
+near = "| 0.1 valid + 0.9 x fields right / all fields right |"
+kind = "definition"
+covers = ["0.1", "0.9"]
+reason = "the json reward's weights, a setting"
+
+[[n]]
+near = "MBPP sanitized (CC BY 4.0)"
+kind = "definition"
+covers = ["4.0"]
+reason = "a licence name"
+
+# -- Results table -------------------------------------------------------------
+
+[[n]]
+near = "(the 3-seed prediction is void"
+kind = "definition"
+covers = ["3"]
+reason = "a session's name"
+
+[[n]]
+near = "| Gain, 95% CI |"
+kind = "definition"
+covers = ["95%"]
+reason = "the interval level"
+
+[[n]]
+near = "| json, 3 seeds |"
+kind = "definition"
+covers = ["3"]
+reason = "a row label, the session's seed count"
+
+[[n]]
+near = "| json, 3 seeds | 0.244 |"
+text = "0.244"
+expr = "J('json_seeds')['seeds']['0']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "| 0.940 to 0.960 | +0.696"
+text = "0.940"
+expr = "min(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| 0.940 to 0.960 | +0.696"
+text = "0.960"
+expr = "max(J('json_seeds')['seeds'][s]['summary']['tuned'] for s in '012')"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "| +0.696 to +0.717, each lower end"
+text = "+0.696"
+expr = "min(J('json_seeds')['seeds'][s]['summary']['diff'] for s in '012')"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| +0.696 to +0.717, each lower end"
+text = "+0.717"
+expr = "max(J('json_seeds')['seeds'][s]['summary']['diff'] for s in '012')"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "each lower end +0.643 or above |"
+text = "+0.643"
+# a lower bound: down
+expr = "min(J('json_seeds')['seeds'][s]['summary']['ci95'][0] for s in '012')"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| 80 steps each, 60 min in all |"
+text = "80"
+expr = "J('json_seeds')['seeds']['0']['steps']['n']"
+exact = true
+
+[[n]]
+near = "| 80 steps each, 60 min in all |"
+text = "60"
+# a cost, up: the kernel log's end, the session's GPU time
+expr = "L('json_seeds') / 60"
+fmt = "d"
+round = "up"
+
+[[n]]
+near = "| json, 1 seed |"
+kind = "definition"
+covers = ["1"]
+reason = "a row label, the session's seed count"
+
+[[n]]
+near = "| json, 1 seed | 0.244 | 0.960 |"
+text = "0.244"
+expr = "J('json_t4_scored')['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "| json, 1 seed | 0.244 | 0.960 |"
+text = "0.960"
+expr = "J('json_t4_scored')['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| +0.716 (+0.666 to +0.770) |"
+text = "+0.716"
+expr = "J('json_t4_scored')['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| +0.716 (+0.666 to +0.770) |"
+text = "+0.666"
+expr = "J('json_t4_scored')['summary']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| +0.716 (+0.666 to +0.770) |"
+text = "+0.770"
+expr = "J('json_t4_scored')['summary']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "| 30 min training, 35 min in all |"
+text = "30"
+# the training budget the run was given
+expr = "float(J('json_t4_scored')['config']['args']['minutes'])"
+exact = true
+
+[[n]]
+near = "| 30 min training, 35 min in all |"
+text = "35"
+# a cost, up: the kernel log's end (2,042.6 s), the session's GPU time
+expr = "L('json_t4_scored') / 60"
+fmt = "d"
+round = "up"
+
+# -- Three seeds ---------------------------------------------------------------
+
+[[n]]
+near = "- Seeds 0, 1 and 2,"
+kind = "definition"
+covers = ["0", "1", "2"]
+reason = "seed labels (the record's seeds_planned)"
+
+[[n]]
+near = "2, 80 training steps each"
+text = "80"
+expr = "J('json_seeds')['seeds']['0']['steps']['n']"
+exact = true
+
+[[n]]
+near = "on all 300 held-out items: gains"
+text = "300"
+expr = "J('json_seeds')['seeds']['0']['summary']['n']"
+exact = true
+
+[[n]]
+near = "gains +0.716, +0.696 and"
+text = "+0.716"
+expr = "J('json_seeds')['seeds']['0']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "gains +0.716, +0.696 and"
+text = "+0.696"
+expr = "J('json_seeds')['seeds']['1']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "+0.696 and +0.706, mean"
+text = "+0.706"
+expr = "J('json_seeds')['seeds']['2']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "mean +0.706. SPEC.md's"
+text = "+0.706"
+expr = "sum(J('json_seeds')['seeds'][s]['summary']['diff'] for s in '012') / 3"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "(the 95% interval's lower end above 0 and a gain of at least +0.15)"
+kind = "definition"
+covers = ["95%", "0", "+0.15"]
+reason = "SPEC.md's M2 target for json"
+
+[[n]]
+near = "all 8 items hit;"
+text = "8"
+expr = "J('json_seeds.posthoc_score')['hits']"
+exact = true
+
+[[n]]
+near = "exactly: 73 of 300 plain"
+text = "73"
+expr = "round(J('json_seeds')['seeds']['0']['summary']['base'] * 300)"
+exact = true
+
+[[n]]
+near = "exactly: 73 of 300 plain"
+text = "300"
+expr = "J('json_seeds')['seeds']['0']['summary']['n']"
+exact = true
+
+[[n]]
+near = "and 131 of 300 under constrained"
+text = "131"
+expr = "round(J('json_seeds')['seeds']['0']['summary']['constrained']['accuracy']['base+constrained'] * 300)"
+exact = true
+
+[[n]]
+near = "and 131 of 300 under constrained"
+text = "300"
+expr = "J('json_seeds')['seeds']['0']['summary']['n']"
+exact = true
+
+[[n]]
+near = "constrained base +0.503 or more)"
+text = "+0.503"
+expr = "min(J('json_seeds')['seeds'][s]['summary']['constrained']['tuned_vs_constrained_base']['diff'] for s in '012')"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "seed 1 matched the 1-seed run's seed 1 for"
+kind = "definition"
+covers = ["1", "1", "1"]
+reason = "seed labels and the session's name"
+
+# -- The 1-seed run ------------------------------------------------------------
+
+[[n]]
+near = "**The 1-seed run**"
+kind = "definition"
+covers = ["1"]
+reason = "the session's name"
+
+[[n]]
+near = "**300 held-out items**"
+text = "300"
+expr = "J('json_t4_scored')['summary']['n']"
+exact = true
+
+[[n]]
+near = "decoding solved 0.437, +0.194 over"
+text = "0.437"
+# constrained decoding is a baseline: its own favour, up
+expr = "J('json_t4_scored')['summary']['constrained']['accuracy']['base+constrained']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "decoding solved 0.437, +0.194 over"
+text = "+0.194"
+expr = "J('json_t4_scored')['summary']['constrained']['constrained_alone']['diff']"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "beat that by +0.523 (95% +0.470 to +0.587)"
+text = "+0.523"
+expr = "J('json_t4_scored')['summary']['constrained']['tuned_vs_constrained_base']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "(95% +0.470"
+kind = "definition"
+covers = ["95%"]
+reason = "the interval level; the bounds have their own entries"
+# the 95 only; +0.470 has its own entry below and sits inside this phrase too
+
+[[n]]
+near = "beat that by +0.523 (95% +0.470 to +0.587)"
+text = "+0.470"
+expr = "J('json_t4_scored')['summary']['constrained']['tuned_vs_constrained_base']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "beat that by +0.523 (95% +0.470 to +0.587)"
+text = "+0.587"
+expr = "J('json_t4_scored')['summary']['constrained']['tuned_vs_constrained_base']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "added nothing: 0.960 both ways"
+text = "0.960"
+expr = "J('json_t4_scored')['summary']['constrained']['accuracy']['tuned+constrained']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "**The prediction scored 7 of 8.**"
+text = "7"
+expr = "J('json_t4_scored.score')['hits']"
+exact = true
+
+[[n]]
+near = "**The prediction scored 7 of 8.**"
+text = "8"
+expr = "J('json_t4_scored.score')['of']"
+exact = true
+
+[[n]]
+near = "the gain, +0.716, was above"
+text = "+0.716"
+expr = "J('json_t4_scored')['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "the frozen band of +0.30 to +0.70."
+text = "+0.30"
+expr = "SC('json_t4_summary').DIFF_BAND[0]"
+fmt = "+.2f"
+round = "down"
+
+[[n]]
+near = "the frozen band of +0.30 to +0.70."
+text = "+0.70"
+expr = "SC('json_t4_summary').DIFF_BAND[1]"
+fmt = "+.2f"
+round = "up"
+
+[[n]]
+near = "from a 100-item rehearsal that trained for 8 minutes."
+kind = "definition"
+covers = ["100", "8"]
+reason = "the rehearsal's settings (docs/json_t4.md, scripts/kaggle_json.py)"
+
+[[n]]
+near = "preflight's GO, 3.1 minutes"
+text = "3.1"
+# a cost, up: from the install command to the "VERDICT: GO" line in the
+# kernel log (first_verdict_min is the check part's end, 0.01-min steps)
+expr = "(LT('json_t4_scored', 'VERDICT: GO') - LT('json_t4_scored', '$ python3 -m pip install')) / 60"
+fmt = ".1f"
+round = "up"
+
+[[n]]
+near = "(SPEC.md target: 10)"
+kind = "definition"
+covers = ["10"]
+reason = "SPEC.md's M1 target"
+
+[[n]]
+near = "To the end of training, 33 minutes."
+text = "33"
+expr = "J('json_t4_scored')['parts']['train']['t_end_min']"
+fmt = "d"
+round = "up"
+
+[[n]]
+near = "in steps 40 to 79,"
+kind = "definition"
+covers = ["40", "79"]
+reason = "the post hoc window, chosen in docs/json_t4.md"
+
+[[n]]
+near = "median training accuracy was 0.93 and"
+text = "0.93"
+expr = "median(J('json_t4_scored')['steps']['accuracy'][40:80])"
+fmt = ".2f"
+round = "down"
+
+[[n]]
+near = "a median of 3 of the 32 prompt groups"
+text = "3"
+expr = "median(J('json_t4_scored')['steps']['groups_learning'][40:80])"
+exact = true
+
+[[n]]
+near = "a median of 3 of the 32 prompt groups"
+text = "32"
+expr = "int(J('json_t4_scored')['config']['args']['prompts'])"
+exact = true
+
+# -- Comparison and pointers ---------------------------------------------------
+
+[[n]]
+near = "re-read on 2026-12-24"
+kind = "definition"
+covers = ["2026"]
+reason = "a date"
+
+[[n]]
+near = "section 7 has the long version"
+kind = "definition"
+covers = ["7"]
+reason = "a section number"
+
+# -- Scope words, hardware and inherited figures -------------------------------
+
+[[n]]
+near = "On Kaggle's free 2x T4 the json example ran in two sessions"
+kind = "definition"
+covers = ["2x"]
+reason = "hardware name (two T4 GPUs)"
+
+[[n]]
+near = "run of itself on Kaggle's free 2x T4 (Qwen2.5-0.5B-Instruct)"
+kind = "definition"
+covers = ["2x"]
+reason = "hardware name"
+
+[[n]]
+near = "at commit 4db1d7e** (Kaggle 2x T4,"
+kind = "definition"
+covers = ["2x"]
+reason = "hardware name"
+
+[[n]]
+near = "Two GPUs (Kaggle 2x T4) is the path"
+kind = "definition"
+covers = ["2x"]
+reason = "hardware name"
+
+[[n]]
+near = "request in the 1-seed Kaggle session"
+kind = "definition"
+covers = ["1"]
+reason = "the session's name"
+
+[[n]]
+near = "wrote as text before PR 8,"
+kind = "definition"
+covers = ["8"]
+reason = "a pull request number"
+
+[[n]]
+near = "ran at **1.86x Hugging Face"
+text = "1.86x"
+# a speed-up of ours: down. nanoserve results/rl_s1_t4/summary.json at 1eed8817, copied byte for byte
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['bench']['ratio_median']"
+fmt = ".2f"
+suffix = "x"
+round = "down"
+
+[[n]]
+near = "the rollout ran 1.73x faster"
+text = "1.73x"
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['inloop']['rollout_ratio']"
+fmt = ".2f"
+suffix = "x"
+round = "down"
+
+[[n]]
+near = "**GRPO steps 1.34x faster**"
+text = "1.34x"
+expr = "J('inherited/nanoserve_rl_s1_t4_summary')['inloop']['step_ratio']"
+fmt = ".2f"
+suffix = "x"
+round = "down"

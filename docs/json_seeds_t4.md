@@ -162,3 +162,11 @@ at the third. GRPO training on these GPUs is not repeatable step for step,
 even with the same seed; the held-out evaluation is (item 6's base and
 constrained base repeated exactly in all three seeds, and session 2's
 `eval --strict` matched).
+
+## Addendum (2026-12-30): seeds are typed since PR 8
+
+The outcome above says `rlsmith train` writes every argument as text. That
+was true of every record before PR 8 (merged 2026-12-30), including this
+session's. Since PR 8 the trainer writes numbers as numbers, and
+`runconfig.train_args` reads both forms; the frozen scorer here is
+unchanged.
