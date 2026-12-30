@@ -228,3 +228,17 @@ def test_a_log_time_is_the_first_line_that_starts_with_the_text(tmp_path):
     ]
     (tmp_path / "x.log").write_text(json.dumps(lines))
     assert mod.LT("x", "VERDICT: GO") == 9.5
+
+
+def test_a_definition_must_list_a_repeated_number_each_time(m):
+    """Verifier 2's N16: listing "1" once must not cover all three."""
+    man = m.manifest()
+    d = next(
+        e
+        for e in man["n"]
+        if e.get("near") == "seed 1 matched the 1-seed run's seed 1 for"
+    )
+    assert d["covers"] == ["1", "1", "1"]
+    d["covers"] = ["1"]
+    probs = m.check_numbers(readme(m), man)
+    assert any("covers '1' 1 times; it occurs 3" in p for p in probs), probs
