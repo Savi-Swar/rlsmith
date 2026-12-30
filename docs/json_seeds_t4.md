@@ -144,7 +144,7 @@ base):
   both are the untrained model, scored before the first training step with
   greedy decoding (temperature 0), so the training seed can't change them.
 - Mean gain +0.707; largest minus smallest 0.020. Each eval re-score
-  (`--strict`) exited 0 in 53 to 54 s.
+  (`--strict`) exited 0 in 52.7 to 53.6 s.
 - Install 144 s, the check's GO at 3.0 min, 59.8 min in all (62 expected).
 
 ### Post hoc: rescored with only the seed read fixed (not a prediction result)

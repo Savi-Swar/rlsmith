@@ -13,7 +13,7 @@ import importlib.util
 import json
 import re
 import statistics
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +50,16 @@ def log_seconds() -> float:
 
 def hu(x: float, nd: int) -> str:
     return str(Decimal(str(x)).quantize(Decimal(1).scaleb(-nd), rounding=ROUND_HALF_UP))
+
+
+def down(x: float) -> str:
+    """A lower range end, rounded outward (down) to 3 places, signed."""
+    return f"+{Decimal(str(x)).quantize(Decimal('0.001'), rounding=ROUND_FLOOR)}"
+
+
+def up(x: float) -> str:
+    """An upper range end, rounded outward (up) to 3 places, signed."""
+    return f"+{Decimal(str(x)).quantize(Decimal('0.001'), rounding=ROUND_CEILING)}"
 
 
 def whole(x: float) -> str:
@@ -111,8 +121,8 @@ def derived() -> dict:
         "used_h": hu((EARLIER_LOG_S + log_s) / 3600, 2),
         "mean": signed(statistics.fmean(diffs)),
         "spread": f3(max(diffs) - min(diffs)),
-        "eval_lo": whole(min(evals)),
-        "eval_hi": whole(max(evals)),
+        "eval_lo": f"{min(evals):.1f}",
+        "eval_hi": f"{max(evals):.1f}",
         "install": whole(r["parts"]["install"]["seconds"]),
         "go": hu(r["first_verdict_min"], 1),
         "total": hu(r["total_min"], 1),
@@ -122,10 +132,10 @@ def derived() -> dict:
         "common": str(first_divergence()),
         "tuned_lo": f3(min(s["tuned"] for s in summ)),
         "tuned_hi": f3(max(s["tuned"] for s in summ)),
-        "diff_lo": signed(min(diffs)),
-        "diff_hi": signed(max(diffs)),
-        "low_min": signed(min(s["ci95"][0] for s in summ)),
-        "vs_min": signed(min(vs)),
+        "diff_lo": down(min(diffs)),
+        "diff_hi": up(max(diffs)),
+        "low_min": down(min(s["ci95"][0] for s in summ)),
+        "vs_min": down(min(vs)),
         "steps": str(r["seeds"]["0"]["steps"]["n"]),
         "m2": f"+{scorer().M2_MIN_GAIN:.2f}",
         "n": str(summ[0]["n"]),
@@ -262,7 +272,8 @@ def test_the_doc_puts_each_figure_where_it_belongs():
         f"Install {d['install']} s, the check's GO at {d['go']} min, "
         f"{d['total']} min in all ({EXPECTED_MIN} expected)",
         f"matched for the first {d['common']} steps and first differed at the third",
-        f"a gain of at least {d['m2']}",
+        f"a gain of at least {d['m2']}) is met on every seed, as a measurement; "
+        "the prediction that said so is void.",
         f"({d['n']} held-out items each",
     ]
     missing = [p for p in phrases if p not in text]
@@ -289,7 +300,7 @@ def test_the_readme_puts_each_figure_where_it_belongs():
     assert row == (
         f"| json, 3 seeds | 0.243 | {d['tuned_lo']} to {d['tuned_hi']} | "
         f"{d['diff_lo']} to {d['diff_hi']}, each lower end {d['low_min']} or above "
-        f"| IMPROVED, all three | {d['steps']} steps each, {d['total_whole']} min "
+        f"| IMPROVED, all three; prediction void | {d['steps']} steps each, {d['total_whole']} min "
         "in all |"
     )
     s2 = json.loads((RES / "json_t4_scored.json").read_text())["summary"]
@@ -299,7 +310,9 @@ def test_the_readme_puts_each_figure_where_it_belongs():
         f"{d['steps']} training steps each, on all {d['n']} held-out items: "
         f"gains {v['0']['diff']}, {v['1']['diff']} and {v['2']['diff']}, mean "
         f"{d['mean']}",
-        f"a gain of at least {d['m2']}) is met on every seed",
+        f"a gain of at least {d['m2']}) is met on every seed as a measurement; "
+        "the frozen prediction that said so is void. "
+        "- **The frozen prediction is void.** Its scorer compared",
         f"{v['0']['base'].replace('/', ' of ')} plain and "
         f"{v['0']['base_c'].replace('/', ' of ')} under constrained decoding",
         f"tuned minus constrained base {d['vs_min']} or more",
@@ -322,3 +335,12 @@ def test_every_quoted_number_has_a_source():
     ):
         stray = [n for n in numbers(text) if n not in ok]
         assert not stray, f"numbers with no source in {name}: {stray}"
+
+
+def test_the_readme_lead_in_marks_the_three_seed_prediction_void():
+    t = flat(README.read_text())
+    lead = t[t.index("## Results") : t.index("| Example | Base (held-out)")]
+    assert (
+        "with a prediction frozen before the run (the 3-seed prediction is void: "
+        "its scorer had a bug, below)" in lead
+    )

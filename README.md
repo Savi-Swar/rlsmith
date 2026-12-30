@@ -114,16 +114,16 @@ task = rs.Task(
 ## Results
 
 Each row comes from a run of `rlsmith` itself on Kaggle's free 2x T4
-(Qwen2.5-0.5B-Instruct), with a prediction frozen before the run. The
-numbers are the share of held-out items solved (every field right), greedy
-decoding.
+(Qwen2.5-0.5B-Instruct), with a prediction frozen before the run (the
+3-seed prediction is void: its scorer had a bug, below). The numbers are the
+share of held-out items solved (every field right), greedy decoding.
 
-| Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict             | GPU time                       |
-| ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------- | ------------------------------ |
-| json, 3 seeds | 0.243           | 0.940 to 0.960 | +0.697 to +0.717, each lower end +0.643 or above | IMPROVED, all three | 80 steps each, 60 min in all   |
-| json, 1 seed  | 0.243           | 0.960          | +0.717 (+0.667 to +0.770)                        | IMPROVED            | 30 min training, 34 min in all |
-| math          | not run yet     |                |                                                  |                     |                                |
-| code          | not run yet     |                |                                                  |                     |                                |
+| Example       | Base (held-out) | Tuned          | Gain, 95% CI                                     | Verdict                              | GPU time                       |
+| ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
+| json, 3 seeds | 0.243           | 0.940 to 0.960 | +0.696 to +0.717, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
+| json, 1 seed  | 0.243           | 0.960          | +0.717 (+0.667 to +0.770)                        | IMPROVED                             | 30 min training, 34 min in all |
+| math          | not run yet     |                |                                                  |                                      |                                |
+| code          | not run yet     |                |                                                  |                                      |                                |
 
 **Three seeds** ([docs/json_seeds_t4.md](docs/json_seeds_t4.md), record in
 [results/json_seeds.json](results/json_seeds.json)):
@@ -131,16 +131,17 @@ decoding.
 - Seeds 0, 1 and 2, 80 training steps each, on all 300 held-out items:
   gains +0.717, +0.697 and +0.707, mean +0.707. SPEC.md's M2 target for
   json (the 95% interval's lower end above 0 and a gain of at least +0.15)
-  is met on every seed.
+  is met on every seed as a measurement; the frozen prediction that said so
+  is void.
+- **The frozen prediction is void.** Its scorer compared each run's seed,
+  which `rlsmith train` writes as text, with a number, so it voids every
+  real record. Rescored post hoc with only that read fixed, all 8 items
+  hit; that rescore is not a prediction result.
 - The base model repeated exactly: 73 of 300 plain and 131 of 300 under
   constrained decoding, in every seed. That is expected: it is the
   untrained model decoded greedily, which the training seed doesn't touch.
   Training beat constrained decoding in every seed (tuned minus
   constrained base +0.503 or more).
-- **The frozen prediction is void.** Its scorer compared each run's seed,
-  which `rlsmith train` writes as text, with a number, so it voids every
-  real record. Rescored post hoc with only that read fixed, all 8 items
-  hit; that rescore is not a prediction result.
 - Post hoc: seed 1 matched the 1-seed run's seed 1 for two steps, then
   differed. Training on these GPUs is not repeatable step for step; the
   held-out scoring is.
