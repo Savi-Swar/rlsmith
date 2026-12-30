@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOCATION_S = 3.0 * 3600
 # the two sessions already run, by their kernel logs (docs/json_t4.md)
 USED_S = 778 + 2042.6
+# the three-seed session's kernel log (docs/json_seeds_t4.md, outcome)
+SEEDS_USED_S = 3596.5
 
 
 def _script():
@@ -114,7 +116,7 @@ def test_the_install_part_fails_when_torch_sees_too_few_gpus():
 SEEDS_PIN = "b" * 40
 
 
-def fake_shell(k, tmp_path, fail_train=(), fail_eval=()):
+def fake_shell(k, tmp_path, fail_train=(), fail_eval=(), fail_check=()):
     """Stands in for k.sh: records each command and its cap, and writes what
     the real rlsmith command would leave behind, from its arguments."""
     calls = []
@@ -154,9 +156,11 @@ def fake_shell(k, tmp_path, fail_train=(), fail_eval=()):
             )
             seed = int(run.name.removeprefix("run_s")) if "_s" in run.name else -1
             return (1 if seed in fail_eval else 0), 1.0
-        if log == "check.log":
-            (Path(k.OUT) / "check").mkdir(parents=True, exist_ok=True)
-            (Path(k.OUT) / "check" / "check.json").write_text('{"verdict": "GO"}')
+        if log.startswith("check"):
+            d = Path(argv[argv.index("--out") + 1])
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "check.json").write_text('{"verdict": "GO"}')
+            return (1 if log in fail_check else 0), 1.0
         return 0, 1.0
 
     return sh, calls
@@ -283,3 +287,156 @@ def test_the_scored_mode_record_keeps_its_layout(monkeypatch, tmp_path):
         "eval",
         "serve",
     }
+
+
+# -- mathcode: the unscored math and code rehearsal ---------------------------
+
+
+def test_the_mathcode_session_with_its_hard_stop_fits_control_s_cap():
+    """Control, 12-30: rehearse math (and code if it fits) on what is left of
+    the week's 3.0 h, capped at 1.1 h with a self-stop."""
+    k = _script()
+    cfg = k.SETTINGS["mathcode"]
+    worst = cfg["session_s"] + 60  # the timer's hard stop
+    assert worst <= 1.1 * 3600
+    assert USED_S + SEEDS_USED_S + worst <= ALLOCATION_S
+    assert [e["example"] for e in cfg["examples"]] == ["math", "code"]
+    for ex in cfg["examples"]:
+        caps = {**cfg["caps"], **ex["caps"]}
+        # each budget fits its cap, and each cap the session
+        assert ex["minutes"] * 60 < caps["train"] < cfg["session_s"], ex
+    # math alone, start to finish under its caps, fits the session
+    math = {**cfg["caps"], **cfg["examples"][0]["caps"]}
+    assert (
+        math["install"] + math["check"] + math["train"] + math["eval"]
+        <= (cfg["session_s"])
+    )
+
+
+def test_the_mathcode_commands_parse():
+    from rlsmith import cli
+
+    k = _script()
+    ap = cli.parser()
+    cfg = k.SETTINGS["mathcode"]
+    for ex in cfg["examples"]:
+        name = ex["example"]
+        sub = {**cfg, **ex}
+        a = ap.parse_args(k.train_args(sub, 3, "/r", f"task_{name}"))
+        assert a.task == f"task_{name}/task.py"
+        assert (a.minutes, a.eval_limit, a.seed) == (ex["minutes"], ex["eval_limit"], 3)
+        a = ap.parse_args(k.check_args(3, f"task_{name}", f"check_{name}"))
+        assert a.task == f"task_{name}/task.py" and a.out.endswith(f"/check_{name}")
+        ap.parse_args(["init", f"task_{name}", "--example", name])
+
+
+def run_mathcode(monkeypatch, tmp_path, **fail):
+    k = _script()
+    monkeypatch.setattr(k, "SHA", SEEDS_PIN)
+    monkeypatch.setattr(k, "MODE", "mathcode")
+    monkeypatch.setattr(k, "OUT", str(tmp_path / "out"))
+    monkeypatch.setattr(k, "BUNDLE", str(tmp_path / "b.tar.gz"))
+    monkeypatch.setattr(k, "WORK", str(tmp_path / "work"))
+    monkeypatch.setattr(k, "out", lambda cmd: "")
+    sh, calls = fake_shell(k, tmp_path, **fail)
+    monkeypatch.setattr(k, "sh", sh)
+    rc = k.main()
+    res = json.loads((tmp_path / "out" / "final.result.json").read_text())
+    return k, rc, res, calls
+
+
+def test_mathcode_checks_trains_and_rescores_each_example_in_turn(
+    monkeypatch, tmp_path
+):
+    k, rc, res, calls = run_mathcode(monkeypatch, tmp_path)
+    assert rc == 0
+    assert [c[0] for c in calls] == [
+        "install.log",
+        "check_math.log",
+        "train_math.log",
+        "eval_math.log",
+        "check_code.log",
+        "train_code.log",
+        "eval_code.log",
+    ]
+    cfg = k.SETTINGS["mathcode"]
+    by = {c[0]: c for c in calls}
+    for ex in cfg["examples"]:
+        name, caps = ex["example"], {**cfg["caps"], **ex["caps"]}
+        for part in ("check", "train", "eval"):
+            assert by[f"{part}_{name}.log"][2] == caps[part], (name, part)
+        assert f"init task_{name} --example {name} && " in by[f"check_{name}.log"][1]
+        train = by[f"train_{name}.log"][1]
+        assert f" train task_{name}/task.py --minutes {ex['minutes']} " in train
+        assert ("--eval-limit" in train) == bool(ex["eval_limit"])
+        assert (
+            f"eval {k.OUT}/run_{name} --constrained --strict"
+            in by[f"eval_{name}.log"][1]
+        )
+        assert not (tmp_path / "out" / f"run_{name}" / "model").exists()
+    assert by["train_math.log"][2] == 1680 and by["train_code.log"][2] == 1200
+    assert "--eval-limit 300" in by["train_math.log"][1]
+    assert res["mode"] == "mathcode" and res["examples_planned"] == ["math", "code"]
+    assert set(res["examples"]) == {"math", "code"}
+    for name in ("math", "code"):
+        rec = res["examples"][name]
+        assert rec["check"] == {"verdict": "GO"} and rec["steps"]["n"] == 200
+        assert rec["summary"]["verdict"] == "IMPROVED" and rec["reeval"]
+    assert "check" not in res["parts"] and "serve" not in res["parts"]
+    assert set(res["parts"]) == {"install"} | {
+        f"{p}_{n}" for p in ("check", "train", "eval") for n in ("math", "code")
+    }
+
+
+def test_a_failed_math_part_does_not_stop_code(monkeypatch, tmp_path):
+    _, rc, res, calls = run_mathcode(
+        monkeypatch, tmp_path, fail_check=("check_math.log",)
+    )
+    assert rc == 1
+    logs = [c[0] for c in calls]
+    assert "train_math.log" not in logs and logs[-3:] == [
+        "check_code.log",
+        "train_code.log",
+        "eval_code.log",
+    ]
+    assert res["parts"]["check_math"]["rc"] == 1 and "steps" in res["examples"]["code"]
+
+
+def test_the_rehearsal_doc_states_the_kernels_settings():
+    k = _script()
+    cfg = k.SETTINGS["mathcode"]
+    doc = " ".join((ROOT / "docs" / "mathcode_rehearsal_t4.md").read_text().split())
+    m, c = ({**cfg["caps"], **e["caps"]} for e in cfg["examples"])
+    math, code = cfg["examples"]
+    worst_h = -(-(cfg["session_s"] + 60) * 100 // 3600) / 100  # rounded up
+    want = [
+        f"stops itself at {cfg['session_s'] // 60} minutes",
+        f"at most {worst_h:.2f} GPU hours",
+    ]
+    rows = {
+        cells[0]: cells[1:]
+        for line in (ROOT / "docs" / "mathcode_rehearsal_t4.md")
+        .read_text()
+        .splitlines()
+        if line.startswith("| ")
+        for cells in [[x.strip() for x in line.strip("|").split("|")]]
+    }
+    assert rows["check"] == [
+        f"`rlsmith init` + `rlsmith check`, {m['check'] // 60} min cap",
+        f"the same, {c['check'] // 60} min cap",
+    ]
+    assert rows["train"] == [
+        f"`--minutes {math['minutes']}`, first {math['eval_limit']} of 1,319 GSM8K "
+        f"test problems, {m['train'] // 60} min cap",
+        f"`--minutes {code['minutes']}`, all 257 MBPP test problems, "
+        f"{c['train'] // 60} min cap",
+    ]
+    assert rows["eval"] == [
+        f"`rlsmith eval --constrained --strict`, {m['eval'] // 60} min cap",
+        f"the same, {c['eval'] // 60} min cap",
+    ]
+    missing = [w for w in want if w not in doc]
+    assert not missing, missing
+    assert cfg["session_s"] % 60 == 0 and all(
+        v % 60 == 0 for v in (*m.values(), *c.values())
+    )
