@@ -730,3 +730,45 @@ n = [
   {near = "from above: +0.716 against +0.70.", text = "+0.716", expr = "SM['diff']", fmt = "+.3f", round = "down"},
   {near = "from above: +0.716 against +0.70.", kind = "definition", covers = ["+0.70"], reason = "the predicted band's top end"},
 ]
+
+# == docs/usage.md =============================================================
+# SPEC M6's public counters. They are read from GitHub's API, not from a run:
+# each read is committed as results/usage/<date>.json, and every count in the
+# table is an exact entry recomputed from it. scripts/usage_counters.py adds a
+# month's rows to the doc and their entries to the end of this file, so the
+# Counts section stays the last one here. The other sections hold no number;
+# they are `results` with no entries, so a number added to one must be mapped.
+
+[[doc]]
+path = "docs/usage.md"
+
+[[doc.section]]
+heading = "(top)"
+kind = "results"
+
+[[doc.section]]
+heading = "## What is counted"
+kind = "results"
+
+[[doc.section]]
+heading = "## Where a read is kept"
+kind = "results"
+
+[[doc.section]]
+heading = "## Adding a month"
+kind = "results"
+
+[[doc.section]]
+heading = "## Counts"
+kind = "results"
+n = [
+  {near = "| 2026-12-30 | GitHub stars | 0 |", kind = "definition", covers = ["2026"], reason = "the date of the read"},
+  {near = "| 2026-12-30 | GitHub stars | 0 |", text = "0", expr = "J('usage/2026-12-30')['counters']['stars']", exact = true},
+  {near = "| 2026-12-30 | GitHub forks | 0 |", kind = "definition", covers = ["2026"], reason = "the date of the read"},
+  {near = "| 2026-12-30 | GitHub forks | 0 |", text = "0", expr = "J('usage/2026-12-30')['counters']['forks']", exact = true},
+  {near = "| 2026-12-30 | Issues from others | 0 |", kind = "definition", covers = ["2026"], reason = "the date of the read"},
+  {near = "| 2026-12-30 | Issues from others | 0 |", text = "0", expr = "J('usage/2026-12-30')['counters']['issues_from_others']", exact = true},
+  {near = "| 2026-12-30 | Pull requests from others | 0 |", kind = "definition", covers = ["2026"], reason = "the date of the read"},
+  {near = "| 2026-12-30 | Pull requests from others | 0 |", text = "0", expr = "J('usage/2026-12-30')['counters']['pulls_from_others']", exact = true},
+  {near = "| 2026-12-30 | PyPI downloads | no release yet |", kind = "definition", covers = ["2026"], reason = "the date of the read"},
+]
