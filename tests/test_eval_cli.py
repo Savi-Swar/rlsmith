@@ -96,3 +96,29 @@ def test_eval_needs_the_saved_model_and_task(run, tmp_path, capsys):
     (bare / "config.json").write_text((run / "config.json").read_text())
     assert cli.main(["eval", str(bare)]) == 1
     assert "has no task.py or model/" in capsys.readouterr().out
+
+
+def test_eval_reads_a_pre_01_text_seed_as_a_number(tmp_path, monkeypatch):
+    """Every committed Kaggle record wrote "seed": "3"; eval must hand the
+    engine the number, through runconfig, not the text."""
+    from rlsmith import engine
+
+    (tmp_path / "task.py").write_text(TASK)
+    (tmp_path / "model").mkdir()
+    (tmp_path / "split.json").write_text(json.dumps({"heldout": []}))
+    (tmp_path / "config.json").write_text(
+        json.dumps({"model": "tiny", "args": {"seed": "3", "save": "True"}})
+    )
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_load(model, plan, seed, policy):
+        seen.append(seed)
+        raise Stop
+
+    monkeypatch.setattr(engine, "load", fake_load)
+    with pytest.raises(Stop):
+        cli.main(["eval", str(tmp_path)])
+    assert seen == [3] and type(seen[0]) is int

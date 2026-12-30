@@ -58,6 +58,12 @@ def test_tiny_model_learns_and_the_run_directory_is_complete(tmp_path):
     assert s["verdict"] in ("IMPROVED", "NO CLEAR CHANGE", "WORSE")
     cfg = json.loads((out / "config.json").read_text())
     assert len(cfg["nanoserve_sha"]) == 40
+    # args keep their types, and the one reader gives them back unchanged
+    assert cfg["args"]["seed"] == a.seed and type(cfg["args"]["seed"]) is int
+    assert type(cfg["args"]["save"]) is bool
+    from rlsmith import runconfig
+
+    assert runconfig.train_args(cfg) == cfg["args"]
     path, v = report.write(out)
     text = path.read_text()
     assert f"Verdict: {v['verdict']}" in text and "Rule:" in text
