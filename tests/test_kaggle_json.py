@@ -440,3 +440,82 @@ def test_the_rehearsal_doc_states_the_kernels_settings():
     assert cfg["session_s"] % 60 == 0 and all(
         v % 60 == 0 for v in (*m.values(), *c.values())
     )
+
+
+def test_the_mathcode_hard_stop_is_60_s_after_the_session(monkeypatch, tmp_path):
+    """The 1.1 h cap rests on the Timer: session_s + 60, and the doc's 1.07 h."""
+    import math
+    import threading
+
+    started = []
+
+    class FakeTimer:
+        def __init__(self, interval, fn):
+            started.append(interval)
+            self.daemon = False
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(threading, "Timer", FakeTimer)
+    k, rc, _, _ = run_mathcode(monkeypatch, tmp_path)
+    assert rc == 0
+    cfg = k.SETTINGS["mathcode"]
+    assert started == [cfg["session_s"] + 60]
+    assert started[0] <= 1.1 * 3600  # Control's cap, 12-30
+    hours = math.ceil(started[0] / 3600 * 100) / 100
+    doc = (ROOT / "docs" / "mathcode_rehearsal_t4.md").read_text()
+    assert f"at most {hours:.2f} GPU hours" in " ".join(doc.split())
+
+
+def _prepare(tmp_path, mode):
+    """Run scripts/kaggle_prepare.sh against a stub git that serves this tree."""
+    import os
+    import subprocess
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    stub = bin_dir / "git"
+    stub.write_text(
+        "#!/bin/sh\n"
+        'case "$*" in\n'
+        f'  *rev-parse*) echo "{ROOT}" ;;\n'
+        "  *cat-file*) exit 0 ;;\n"
+        '  *"branch -r"*) echo origin/stub ;;\n'
+        f'  *show*) cat "{ROOT}/scripts/kaggle_json.py" ;;\n'
+        "  *) exit 9 ;;\n"
+        "esac\n"
+    )
+    stub.chmod(0o755)
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+    }
+    sha = "a" * 40
+    r = subprocess.run(
+        ["sh", str(ROOT / "scripts" / "kaggle_prepare.sh"), mode, sha],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 0, r.stderr + r.stdout
+    return tmp_path / "Projects" / "notes" / "colab", sha
+
+
+def test_prepare_names_the_mathcode_kernel_as_the_doc_and_ledger_do(tmp_path):
+    colab, sha = _prepare(tmp_path, "mathcode")
+    name = "rlsmith-mathcode-rehearsal"
+    assert [p.name for p in colab.iterdir()] == [f"kaggle-{name}"]
+    meta = json.loads((colab / f"kaggle-{name}" / "kernel-metadata.json").read_text())
+    assert meta["id"] == f"saviturswarup1/{name}" and meta["code_file"] == f"{name}.py"
+    kernel = (colab / f"kaggle-{name}" / f"{name}.py").read_text()
+    assert f'"RLSMITH_SHA", "{sha}")' in kernel
+    assert '"RLSMITH_MODE", "mathcode")' in kernel
+    assert f"`{name}`" in (ROOT / "docs" / "mathcode_rehearsal_t4.md").read_text()
+
+
+def test_prepare_keeps_the_json_kernel_names(tmp_path):
+    colab, _ = _prepare(tmp_path, "seeds")
+    assert [p.name for p in colab.iterdir()] == ["kaggle-rlsmith-json-seeds"]
