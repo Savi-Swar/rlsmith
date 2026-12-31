@@ -408,82 +408,27 @@ def rows(split: str) -> list[dict]:
 
 # --- prompt ----------------------------------------------------------------
 
-# One worked example per intent. HAND-WRITTEN: none is a dataset utterance
+# One worked example. HAND-WRITTEN: it is not a dataset utterance
 # (bench/snips_dataset_check.py asserts it against all 13,784).
+EXAMPLE_TEXT = "add the song yesterday by the beatles to my road trip playlist"
+EXAMPLE_RECORD = {
+    "intent": "AddToPlaylist",
+    "slots": [
+        {"slot": "music_item", "value": "song"},
+        {"slot": "entity_name", "value": "yesterday"},
+        {"slot": "artist", "value": "the beatles"},
+        {"slot": "playlist_owner", "value": "my"},
+        {"slot": "playlist", "value": "road trip"},
+    ],
+}
+# the worked examples as (text, intent, slot pairs), for the dataset check
 EXAMPLES = (
     (
-        "add the song yesterday by the beatles to my road trip playlist",
-        "AddToPlaylist",
-        (
-            ("music_item", "song"),
-            ("entity_name", "yesterday"),
-            ("artist", "the beatles"),
-            ("playlist_owner", "my"),
-            ("playlist", "road trip"),
-        ),
-    ),
-    (
-        "book a table for four at an italian restaurant in austin tx tomorrow night",
-        "BookRestaurant",
-        (
-            ("party_size_number", "four"),
-            ("cuisine", "italian"),
-            ("restaurant_type", "restaurant"),
-            ("city", "austin"),
-            ("state", "tx"),
-            ("timeRange", "tomorrow night"),
-        ),
-    ),
-    (
-        "will it be colder in denver colorado next weekend",
-        "GetWeather",
-        (
-            ("condition_temperature", "colder"),
-            ("city", "denver"),
-            ("state", "colorado"),
-            ("timeRange", "next weekend"),
-        ),
-    ),
-    (
-        "play the latest album by nina simone on spotify",
-        "PlayMusic",
-        (
-            ("sort", "latest"),
-            ("music_item", "album"),
-            ("artist", "nina simone"),
-            ("service", "spotify"),
-        ),
-    ),
-    (
-        "rate the novel winter harbor four out of 6 stars",
-        "RateBook",
-        (
-            ("object_type", "novel"),
-            ("object_name", "winter harbor"),
-            ("rating_value", "four"),
-            ("best_rating", "6"),
-            ("rating_unit", "stars"),
-        ),
-    ),
-    (
-        "find the tv show paper lanterns",
-        "SearchCreativeWork",
-        (("object_type", "tv show"), ("object_name", "paper lanterns")),
-    ),
-    (
-        "what time is silver creek playing at the nearest cinema",
-        "SearchScreeningEvent",
-        (
-            ("movie_name", "silver creek"),
-            ("spatial_relation", "nearest"),
-            ("object_location_type", "cinema"),
-        ),
+        EXAMPLE_TEXT,
+        EXAMPLE_RECORD["intent"],
+        tuple((s["slot"], s["value"]) for s in EXAMPLE_RECORD["slots"]),
     ),
 )
-
-
-def example_record(intent: str, pairs) -> dict:
-    return {"intent": intent, "slots": [{"slot": s, "value": v} for s, v in pairs]}
 
 
 def gloss(slot: str, what: str, examples: tuple[str, ...]) -> str:
@@ -502,24 +447,20 @@ def _system() -> str:
         "",
         "Rules:",
         "- intent: one of the seven intents below.",
-        "- slots: only the slots the request has words for, in the order those "
-        "words appear. Most requests fill one to four slots, and a request has "
-        "at least one slot. Use only the slots listed for the intent. A slot "
-        "can appear twice.",
+        "- slots: every slot the request fills, in the order its words appear. "
+        "Use only the slots listed for the intent. A slot can appear twice.",
         "- value: words copied from the request, in the same order and "
-        "spelling, lower case, nothing added. Never output a slot whose value "
-        "is not in the request: do not guess a city, a date or a service.",
+        "spelling, lower case, nothing added. A request has at least one slot.",
         "",
         "Intents, their slots, and what goes in each:",
     ]
     for intent, slots in SLOTS.items():
         lines.append(f"{intent}: " + "; ".join(gloss(s, *d) for s, d in slots.items()))
-    lines += ["", "Examples:"]
-    for text, intent, pairs in EXAMPLES:
-        lines += [
-            f"Request: {text}",
-            f"Reply: {json.dumps(example_record(intent, pairs))}",
-        ]
+    lines += [
+        "",
+        f"Example request: {EXAMPLE_TEXT}",
+        f"Example reply: {json.dumps(EXAMPLE_RECORD)}",
+    ]
     return "\n".join(lines)
 
 

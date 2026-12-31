@@ -99,9 +99,11 @@
  },
  "heldout_reference_chunks": 1790,
  "heldout_rows_with_a_value_occurring_twice": 1,
+ "prompt_examples": 1,
  "glossary_examples": 123,
  "glossary_examples_that_are_training_values": 123,
  "prompt_chars": 3520,
+ "prompt_sha256": "bcdc3a497a1220e08f527f2c44cd1eac764975cb5a9d9af50fd53b7112b277fa",
  "tokens": {
   "tokenizer": "Qwen/Qwen2.5-0.5B-Instruct",
   "heldout_prompt_max": 940,

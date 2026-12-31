@@ -235,6 +235,30 @@ What would move the choice to it:
 - a headline exact-match metric with more LLM baselines matters more than
   GPU cost.
 
+## CPU look and the prompt choice (unscored, 2026-12-31)
+
+Before any GPU session, two prompt drafts were run on CPU on the base model,
+on TRAINING rows only: a greedy look at 48 rows
+([record](../results/extract_bench_cpu_look.json)) and `rlsmith check` at
+16 prompts x 8 samples, seed 0. Nothing here is a held-out figure or a
+score of rlsmith.
+
+| Prompt | Characters | Longest prompt (tokens) | Greedy reward mean, plain / constrained | Intent accuracy | Slot F1 | Exact records of 48 | `rlsmith check` | pass@1 | pass@8 | Learnable groups | Sampled reward mean |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |
+| seven worked examples | 5,228 | 1,420 | 0.444 / 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 | 0.000 | 1.00 | 0.359 |
+
+The seven-example check is its own [record](../results/extract_bench_cpu_check_v3.json).
+
+**A dated rule change (2026-12-31, Control's ruling).** The rule written
+for this choice on 2026-12-30 was to keep the draft with the higher plain
+greedy reward mean, which is the seven-example prompt. It is replaced, before
+any GPU run, by this one: the benchmark uses a prompt that rlsmith's own
+preflight accepts (GO). A benchmark of rlsmith on a task its own check
+rejects as too hard would contradict the advice the product gives its users.
+So the task keeps the one-example prompt, and the choice is not revisited
+after the rehearsal.
+
 ## Unknown until the preflight
 
 - The 0.5B model's starting point: its exact-record rate, pass@1 and pass@8.

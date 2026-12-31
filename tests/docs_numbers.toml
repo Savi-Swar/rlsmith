@@ -747,6 +747,8 @@ path = "docs/extract_bench_choice.md"
 
 [doc.alias]
 D = "J('extract_bench_dataset')"
+CL = "J('extract_bench_cpu_look')"
+CV = "J('extract_bench_cpu_check_v3')"
 
 [[doc.section]]
 heading = "(top)"
@@ -876,6 +878,42 @@ n = [
   {near = "48.62 on version 2.0, 45.60 on 2.1 and 55.05 on 2.4 (Ye et al., Table 4), and ChatGPT 31.5 zero-shot on 2.1's 1,000", kind = "definition", covers = ["48.62", "2.0", "45.60", "2.1", "55.05", "2.4", "4", "31.5", "2.1", "1,000"], reason = "published, as printed: TRADE's joint goal accuracy by dataset version, Ye et al., Table 4 (2.0, 2.1 and 2.4 are versions, 4 the table's number); ChatGPT's 31.5 on the 1,000 test dialogues of version 2.1, Heck et al."},
   {near = "2.4 corrected the state annotations of 41.17 percent of the validation and test turns and left the training split as it was (Ye et al., Table 2", kind = "definition", covers = ["2.4", "41.17", "2"], reason = "published, as printed: Ye et al., Table 2 (the share of validation and test turns refined); 2 is the table's number"},
   {near = "the source's own 700", text = "700", expr = "D['standard']['valid']", fmt = "d", exact = true},
+]
+
+[[doc.section]]
+heading = "## CPU look and the prompt choice (unscored, 2026-12-31)"
+kind = "results"
+reason = "base-model figures on TRAINING rows before any GPU run; base figures are baselines, so they round up"
+n = [
+  {near = "| Exact records of 48 |", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "a greedy look at 48 rows", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "16 prompts x 8 samples, seed 0", text = "16", expr = "CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "16 prompts x 8 samples, seed 0", text = "8", expr = "CL['check']['group']", fmt = "d", exact = true},
+  {near = "8 samples, seed 0.", kind = "definition", covers = ["0"], reason = "the check's seed, a setting"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "3,520", expr = "CL['prompt']['prompt_chars']", fmt = ",d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "930", expr = "CL['prompt']['prompt_tokens_max']", fmt = "d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.323", expr = "CL['prompt']['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.399", expr = "CL['prompt']['base+constrained']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.667", expr = "CL['prompt']['base']['intent_accuracy']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.151", expr = "CL['prompt']['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "1", expr = "CL['prompt']['base']['solved']", fmt = "d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.016", expr = "CL['check']['pass@1']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.125", expr = "CL['check']['pass@8']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "1.00", expr = "CL['check']['learnable_groups']", fmt = ".2f", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.256", expr = "CL['check']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "5,228", expr = "CL['draft_prompts'][0]['prompt_chars']", fmt = ",d", exact = true},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "1,420", expr = "CL['draft_prompts'][0]['prompt_tokens_max']", fmt = ",d", exact = true},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "0.444", expr = "CL['draft_prompts'][0]['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.444", expr = "CL['draft_prompts'][0]['base+constrained']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.8125", expr = "CL['draft_prompts'][0]['base']['intent_accuracy']", fmt = ".4f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.285", expr = "CL['draft_prompts'][0]['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "1", expr = "CL['draft_prompts'][0]['base']['solved']", fmt = "d", exact = true},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.000", expr = "CV['check']['pass@1']", fmt = ".3f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "0.000", expr = "CV['check']['pass@8']", fmt = ".3f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "1.00", expr = "CV['check']['learnable_groups']", fmt = ".2f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "0.359", expr = "CV['check']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "**A dated rule change (2026-12-31, Control's ruling).**", kind = "definition", covers = ["2026-12-31"], reason = "the date of the ruling"},
+  {near = "for this choice on 2026-12-30 was", kind = "definition", covers = ["2026-12-30"], reason = "the date the first rule was written"},
 ]
 
 [[doc.section]]
