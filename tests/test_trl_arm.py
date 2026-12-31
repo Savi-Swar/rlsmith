@@ -395,11 +395,12 @@ def tiny_hf_model(d: Path) -> Path:
     return d
 
 
-def run_arm(*argv: str, procs: int = 1, timeout: int = 600):
+def run_arm(*argv: str, procs: int = 1, timeout: int = 600, env_extra=None):
     """The arm as the kernel launches it: its own process(es), CPU only."""
     script = str(ROOT / "bench" / "trl_arm.py")
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="1")
+    env.update(env_extra or {})
     return subprocess.run(
         [sys.executable, "-B", *arm.launcher(procs), script, *argv, "--cpu"],
         capture_output=True,
@@ -729,6 +730,43 @@ def test_two_processes_split_the_step_and_stop_together(world):
     summary = json.loads((out / "summary.json").read_text())
     assert summary["steps"] == 1 and summary["stopped"] == "budget"
     assert summary["processes"] == 2 and (out / "model" / "config.json").exists()
+
+
+# process 1's clock runs 10^9 times fast: by its own clock the budget is spent
+# after the first step, by process 0's it never is
+SLOW_RANK1 = """
+import os, time
+if os.environ.get("LOCAL_RANK") == "1":
+    _real = time.perf_counter
+    time.perf_counter = lambda: _real() * 1e9
+"""
+
+
+@HOSTED_MAC
+def test_two_processes_whose_clocks_disagree_both_follow_process_0(world, tmp_path):
+    """The budget stop at its call site, in a real run: process 1 thinks its
+    budget is spent after the first step and process 0 does not. Both must
+    keep training on process 0's word. A process that stopped on its own
+    clock would leave the other waiting in the next step's collective until
+    the time limit."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(SLOW_RANK1)
+    out = world["dir"] / "run_skew"
+    r = run_arm(
+        world["task"], "--model", world["model"], "--out", str(out),
+        "--prompts", "4", "--group", "4", "--per-device-batch", "4",
+        "--max-steps", "3", "--budget-s", "1000000", procs=2, timeout=240,
+        env_extra={"PYTHONPATH": str(site)},
+    )  # fmt: skip
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-4000:]
+    rank1 = read_jsonl(out / "rank1.jsonl")
+    assert [m["step"] for m in rank1] == [0, 1, 2]
+    # process 1's own clock said stop: its wall time is past the budget
+    assert rank1[0]["wall_s"] > 1000000
+    assert [m["step"] for m in read_jsonl(out / "rank0.jsonl")] == [0, 1, 2]
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["steps"] == 3 and summary["stopped"] == "max_steps"
 
 
 FLAG = """
