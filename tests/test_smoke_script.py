@@ -874,3 +874,20 @@ def test_a_safetensors_file_with_bytes_after_its_tensors_fails(tmp_path):
     c = smoke.Checks("t")
     assert smoke.read_safetensors(c, f, "m") is None
     assert c.failures and "bytes for its tensors" in c.failures[0]
+
+
+@pytest.mark.parametrize("key", ["step_s", "rollout_s", "wall_s"])
+@pytest.mark.parametrize("value", [0.0, None, -1.0, float("inf")])
+def test_each_step_time_alone_must_be_finite_and_positive(scratch, capsys, key, value):
+    assert key in smoke.STEP_TIMES
+    _edit_jsonl(scratch / "runs/json/steps.jsonl", 1, **{key: value})
+    rc, failures = recheck(scratch, capsys)
+    assert rc == 1
+    assert any(
+        f.startswith("FAIL [train] steps.jsonl step times are finite and positive")
+        for f in failures
+    ), failures
+
+
+def test_the_step_times_checked_are_these_three():
+    assert smoke.STEP_TIMES == ("step_s", "rollout_s", "wall_s")
