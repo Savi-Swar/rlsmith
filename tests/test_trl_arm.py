@@ -848,3 +848,67 @@ def test_the_tiny_tokenizer_agrees_with_rlsmiths_byte_tokenizer(world):
     for text in ("Question: q1\nAnswer:", "a b\n\nc", "é"):
         assert engine.encode(tok, [text]) == engine.encode(ours, [text])
     assert (tok.eos_token_id, tok.pad_token_id) == (256, 257)
+
+
+# -- guards Verifier 1's mutants on PR 15 found untested -----------------------
+
+
+def test_the_arm_refuses_another_trl_version(monkeypatch):
+    """The arm's own check, before any work (the kernel checks the install)."""
+    import trl
+
+    monkeypatch.setattr(trl, "__version__", "1.20.0")
+    with pytest.raises(SystemExit, match="trl 1.20.0 is installed, not the 1.21.0"):
+        arm.run(argparse.Namespace())
+
+
+class _Loaded(Exception):
+    pass
+
+
+def _score_args(task: str, **kw) -> argparse.Namespace:
+    a = dict(model=None, name="base", out="unused", limit=0, against=None)
+    a.update(seed=0, devices="auto", task=task)
+    a.update(kw)
+    return argparse.Namespace(**a)
+
+
+def test_the_evaluator_loads_the_tasks_model_as_an_engine_only_load(
+    world, monkeypatch, tmp_path
+):
+    """With no --model it scores the task's own model, as `rlsmith eval`
+    does, and loads no trainable policy copy."""
+    from rlsmith import engine
+
+    named = tmp_path / "named.py"
+    named.write_text(
+        TASK.replace('name="lower",', 'name="lower",\n    model="own/model",')
+    )
+    seen = {}
+
+    def load(model, plan, seed=0, policy=True):
+        seen.update(model=model, seed=seed, policy=policy)
+        raise _Loaded
+
+    monkeypatch.setattr(engine, "load", load)
+    with pytest.raises(_Loaded):
+        h2h.score(_score_args(str(named), seed=4))
+    assert seen == {"model": "own/model", "seed": 4, "policy": False}
+    with pytest.raises(_Loaded):
+        h2h.score(_score_args(str(named), model=world["model"]))
+    assert seen["model"] == world["model"]
+
+
+def test_the_evaluator_refuses_a_task_with_no_held_out_rows(world, monkeypatch):
+    from rlsmith import task as task_mod
+
+    real = task_mod.Task.items
+    monkeypatch.setattr(
+        task_mod.Task,
+        "items",
+        lambda self, split, render: (
+            [] if split == "heldout" else real(self, split, render)
+        ),
+    )
+    with pytest.raises(SystemExit, match="the task has no held-out rows"):
+        h2h.score(_score_args(world["task"], model=world["model"], devices="cpu"))
