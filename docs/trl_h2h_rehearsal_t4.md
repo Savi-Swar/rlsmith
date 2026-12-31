@@ -33,13 +33,15 @@ record exists, in their own pull request.
 ## What runs
 
 The bundled math example: GSM8K, `Qwen/Qwen2.5-0.5B` (the example's model,
-the base model and not the Instruct one), seed 0, rlsmith first.
+the base model and not the Instruct one), seed 3, rlsmith first. Seed 3
+is none of the scored sessions' seeds (0, 1 and 2), so whatever the
+prediction takes from this record comes from a run on another seed.
 
 | Part            | What                                                                                                                                             | Cap   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
 | `install`       | a fresh venv; `pip install git+<repo>@<sha>`; `pip install trl==1.21.0`; the repo at `<sha>` for the two bench scripts; the GPU and version check | 600 s |
 | `eval_base`     | `rlsmith init task_math --example math`; the base model on the first 100 held-out problems, greedy (`bench/h2h_eval.py`)                         | 180 s |
-| `train_rlsmith` | `rlsmith train task_math/task.py --minutes 4 --seed 0 --eval-limit 100`                                                                          | 480 s |
+| `train_rlsmith` | `rlsmith train task_math/task.py --minutes 4 --seed 3 --eval-limit 100`                                                                          | 480 s |
 | `eval_rlsmith`  | rlsmith's saved model on the same 100 problems, by the same evaluator                                                                            | 180 s |
 | `train_trl`     | `bench/trl_arm.py`: TRL's GRPO on the same task, 240 s of training steps, then its saved model                                                   | 480 s |
 | `eval_trl`      | TRL's saved model on the same 100 problems, by the same evaluator; then rlsmith minus TRL, paired                                                | 180 s |

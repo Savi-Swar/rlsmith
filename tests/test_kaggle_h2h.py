@@ -133,6 +133,17 @@ def test_the_arm_order_alternates_across_the_three_seeds():
     assert all(sorted(o) == sorted(k.ARMS) for o in k.ORDER.values())
 
 
+def test_the_rehearsal_runs_a_seed_no_scored_session_runs():
+    k = _script()
+    assert k.REHEARSAL_SEED == 3 and k.REHEARSAL_SEED not in k.ORDER
+    assert k.order_of("rehearsal", 3) == ("rlsmith", "trl")
+    for s in (0, 1, 2, 4, None):
+        assert k.order_of("rehearsal", s) is None
+    for s in (0, 1, 2):
+        assert k.order_of("scored", s) == k.ORDER[s]
+    assert k.order_of("scored", 3) is None and k.order_of("later", 0) is None
+
+
 def test_caps_shrink_to_what_is_left_of_the_session(monkeypatch):
     k = _script()
     cfg = k.SETTINGS["rehearsal"]
@@ -517,7 +528,9 @@ def fake_shell(k, fail=(), timeout=(), inrun_differs=False):
     return sh, calls
 
 
-def run_kernel(monkeypatch, tmp_path, mode="scored", seed=0, **kw):
+def run_kernel(monkeypatch, tmp_path, mode="scored", seed=None, **kw):
+    if seed is None:
+        seed = 3 if mode == "rehearsal" else 0
     k = _script()
     monkeypatch.setattr(k, "SHA", PIN)
     monkeypatch.setattr(k, "MODE", mode)
@@ -1058,8 +1071,12 @@ def test_prepare_refuses_what_it_cannot_pin(capsys, tmp_path):
     assert k.prepare(["later", PIN]) == 2
     assert k.prepare(["scored", PIN, "3"]) == 2
     capsys.readouterr()
-    assert k.prepare(["rehearsal", PIN, "1"]) == 2
-    assert capsys.readouterr().out.strip() == "the rehearsal runs seed 0"
+    for seed in ("0", "1", "2"):
+        assert k.prepare(["rehearsal", PIN, seed]) == 2
+        assert (
+            capsys.readouterr().out.strip()
+            == "the rehearsal runs seed 3, none of the scored seeds"
+        )
     assert k.prepare(["scored", "abc123", "0"]) == 2
     assert "full 40-character SHA" in capsys.readouterr().out
     assert k.prepare(["scored", PIN, "0", str(tmp_path / "k")]) == 2
@@ -1105,11 +1122,11 @@ def test_prepare_writes_the_kernel_for_a_pushed_commit_only(capsys, tmp_path):
     assert meta == k.metadata("rlsmith-h2h-seed2")
     said = capsys.readouterr().out
     assert f"kaggle kernels push -p {d}" in said and "after the ledger row" in said
-    # the rehearsal: seed 0, its own kernel
+    # the rehearsal: seed 3 (the default), its own kernel
     r = tmp_path / "r"
-    assert k.prepare(["rehearsal", head, "0", str(r)], top=repo) == 0
+    assert k.prepare(["rehearsal", head, "3", str(r)], top=repo) == 0
     filled = load_module("rehearsal_kernel", r / "rlsmith-h2h-rehearsal.py")
-    assert (filled.SHA, filled.MODE, filled.SEED) == (head, "rehearsal", "0")
+    assert (filled.SHA, filled.MODE, filled.SEED) == (head, "rehearsal", "3")
 
 
 # -- the plan doc states the kernel's own settings -------------------------------
@@ -1149,7 +1166,8 @@ def test_the_doc_states_the_rehearsals_parts_and_caps():
     assert f"`pip install trl=={k.TRL_VERSION}`" in doc
     assert f"`trl=={k.TRL_VERSION}` (the latest on PyPI on 2026-12-30)" in doc
     assert (
-        f"--minutes {cfg['minutes']} --seed 0 --eval-limit {cfg['eval_limit']}" in doc
+        f"--minutes {cfg['minutes']} --seed {k.REHEARSAL_SEED} --eval-limit {cfg['eval_limit']}"
+        in doc
     )
     assert f"{k.trl_budget_s(cfg)} s of training steps" in doc
     assert f"each attempt has the {caps['train']} s cap" in doc

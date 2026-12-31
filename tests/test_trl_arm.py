@@ -499,7 +499,9 @@ def test_the_reward_never_sees_a_special_token(world):
     tok = AutoTokenizer.from_pretrained(world["model"])
     assert tok.decode([97, 257, 98], skip_special_tokens=False) == "a<|pad|>b"
     assert arm.reward_text([97, 257, 98], tok, 256, ()) == ("ab", 3)
-    assert arm.reward_text([97, 257, 98, 256, 99], tok, 256, ()) == ("ab", 3)
+    # the cut keeps EOS (inclusive, as the vendored cut_at_stop does) and
+    # nothing after it
+    assert arm.reward_text([97, 257, 98, 256, 99], tok, 256, ()) == ("ab", 4)
 
 
 BOS_TASK = TASK.replace('"Question: " + r["q"]', '"<|endoftext|>Question: " + r["q"]')

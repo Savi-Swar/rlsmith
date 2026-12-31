@@ -4,7 +4,8 @@ docs/trl_h2h_rehearsal_t4.md).
 
 One script, two modes (MODE below, set when the kernel is prepared):
 
-    rehearsal   UNSCORED. Both arms on seed 0 with a short training budget,
+    rehearsal   UNSCORED. Both arms on REHEARSAL_SEED (3, none of the scored
+                sessions' seeds) with a short training budget,
                 scored on the first `eval_limit` held-out items. It runs every
                 code path the scored mode runs, and it finds out how TRL
                 runs on this box: it tries TRL_CONFIGS in order and stops at
@@ -104,11 +105,21 @@ SETTINGS = {
 }
 # the arm order alternates across the three seeds' sessions
 ORDER = {0: ("rlsmith", "trl"), 1: ("trl", "rlsmith"), 2: ("rlsmith", "trl")}
+# the rehearsal shares no seed with the scored sessions, so a prediction
+# whose bands it sets has not seen any scored seed's run
+REHEARSAL_SEED = 3
 ARMS = ("rlsmith", "trl")
 
 
 def minutes(since: float = T0) -> float:
     return round((time.time() - since) / 60, 2)
+
+
+def order_of(mode: str, seed: int | None) -> tuple[str, str] | None:
+    """The arm order of a session, or None for a seed the mode does not run."""
+    if mode == "rehearsal":
+        return ("rlsmith", "trl") if seed == REHEARSAL_SEED else None
+    return ORDER.get(seed) if mode == "scored" else None
 
 
 def cap(name: str, cfg: dict) -> float:
@@ -531,7 +542,7 @@ def seed_of(text: str) -> int | None:
 
 def main() -> int:
     seed = seed_of(SEED)
-    if SHA.startswith("__") or MODE not in SETTINGS or seed not in ORDER:
+    if SHA.startswith("__") or MODE not in SETTINGS or not order_of(MODE, seed):
         print(f"set SHA, MODE and SEED (got {SHA!r}, {MODE!r}, {SEED!r})")
         return 2
     cfg = SETTINGS[MODE]
@@ -555,7 +566,7 @@ def session(cfg: dict, seed: int, gpu: GpuPeak) -> int:
     """The parts, in the seed's order. The record is written after each."""
     rl = f"{VENV}/bin/rlsmith"
     task = f"task_{EXAMPLE}"
-    order = ORDER[seed]
+    order = order_of(MODE, seed)
     res: dict = {
         "sha": SHA,
         "mode": MODE,
@@ -735,12 +746,17 @@ def prepare(argv: list[str], top: Path | None = None) -> int:
         print("prepare <rehearsal|scored> <full-sha> [seed] [directory]")
         return 2
     mode, sha = argv[0], argv[1]
-    seed = seed_of(argv[2]) if len(argv) > 2 else 0
-    if mode not in SETTINGS or seed not in ORDER:
-        print(f"mode: one of {sorted(SETTINGS)}; seed: one of {sorted(ORDER)}")
+    default = REHEARSAL_SEED if mode == "rehearsal" else 0
+    seed = seed_of(argv[2]) if len(argv) > 2 else default
+    if mode not in SETTINGS:
+        print(f"mode: one of {sorted(SETTINGS)}")
         return 2
-    if mode == "rehearsal" and seed != 0:
-        print("the rehearsal runs seed 0")
+    if not order_of(mode, seed):
+        print(
+            f"the rehearsal runs seed {REHEARSAL_SEED}, none of the scored seeds"
+            if mode == "rehearsal"
+            else f"seed: one of {sorted(ORDER)}"
+        )
         return 2
     if len(sha) != 40:
         print("give the full 40-character SHA")
