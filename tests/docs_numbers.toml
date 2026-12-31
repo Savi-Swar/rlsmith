@@ -739,3 +739,53 @@ n = [
   {near = "from above: +0.716 against +0.70.", text = "+0.716", expr = "SM['diff']", fmt = "+.3f", round = "down"},
   {near = "from above: +0.716 against +0.70.", kind = "definition", covers = ["+0.70"], reason = "the predicted band's top end"},
 ]
+
+# == docs/trl_h2h_rehearsal_t4.md ==============================================
+
+[[doc]]
+path = "docs/trl_h2h_rehearsal_t4.md"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the status of a session that has not run, and its kernel"
+
+[[doc.section]]
+heading = "## What it is for"
+kind = "plan"
+reason = "the session's purpose, written before the run"
+
+[[doc.section]]
+heading = "## What runs"
+kind = "plan"
+reason = "the session's parts, caps and expected times, written before the run"
+
+[[doc.section]]
+heading = "## How TRL is run"
+kind = "plan"
+reason = "the baseline's version, launch and configurations, written before the run"
+
+[[doc.section]]
+heading = "## Settings held equal"
+kind = "plan"
+reason = "the settings of both arms, written before the run"
+
+[[doc.section]]
+heading = "## Settings that differ, and which arm each favours"
+kind = "plan"
+reason = "the arms' differences, written before the run"
+
+[[doc.section]]
+heading = "## What the record holds"
+kind = "plan"
+reason = "the fields the kernel writes, written before the run"
+
+[[doc.section]]
+heading = "## The scored sessions this rehearses"
+kind = "plan"
+reason = "the later sessions' shape and caps; no prediction is frozen"
+
+[[doc.section]]
+heading = "## What stays untested until it runs"
+kind = "plan"
+reason = "what the CPU tests do not cover, written before the run"
