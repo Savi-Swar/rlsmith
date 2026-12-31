@@ -959,6 +959,19 @@ def test_a_reply_that_is_not_json_predicts_nothing(t):
     assert t.standard_metrics([], [])["slot_f1"] == 0.0
 
 
+def test_a_frame_needs_every_reference_chunk(t):
+    (row,) = three_rows(t)[:1]
+    # right intent, every value placed and right, but one chunk short: the
+    # slots are not the frame, so neither the frame nor the record counts
+    m = t.standard_metrics([reply("RateBook", *GOLD[:3])], [row])
+    assert m["intent_accuracy"] == 1.0
+    assert m["chunks"] == {"right": 3, "predicted": 3, "reference": 4}
+    assert m["frame_accuracy"] == 0.0 == m["exact_record"]
+    # all four: both count
+    m = t.standard_metrics([reply("RateBook", *GOLD)], [row])
+    assert m["frame_accuracy"] == 1.0 == m["exact_record"]
+
+
 def test_what_cannot_be_placed_is_a_wrong_prediction(t):
     (row,) = three_rows(t)[:1]
     gold = json.loads(reply("RateBook", *GOLD))
