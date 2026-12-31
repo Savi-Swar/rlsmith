@@ -385,10 +385,22 @@ def tiny_hf_model(d: Path) -> Path:
     return d
 
 
+def arm_env() -> dict:
+    """The environment for the arm's processes. On macOS gloo picks its
+    network interface by resolving the host name, which a hosted macOS
+    runner may not resolve: both torchrun workers then hang before their
+    first line (PR 15's first CI run). Naming the loopback interface skips
+    the lookup. Kaggle runs Linux, where the kernel sets nothing."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    if sys.platform == "darwin":
+        env["GLOO_SOCKET_IFNAME"] = "lo0"
+    return env
+
+
 def run_arm(*argv: str, procs: int = 1, timeout: int = 600):
     """The arm as the kernel launches it: its own process(es), CPU only."""
     script = str(ROOT / "bench" / "trl_arm.py")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = arm_env()
     env.update(TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="1")
     return subprocess.run(
         [sys.executable, "-B", *arm.launcher(procs), script, *argv, "--cpu"],
@@ -742,7 +754,7 @@ def test_process_0s_stop_decision_reaches_every_process(tmp_path):
     other waits for it. Before the group exists the flag is the caller's."""
     script = tmp_path / "flag.py"
     script.write_text(FLAG)
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = arm_env()
     r = subprocess.run(
         [sys.executable, "-B", *arm.launcher(2), str(script),
          str(ROOT / "bench" / "trl_arm.py"), str(tmp_path)],
