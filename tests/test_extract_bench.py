@@ -407,7 +407,7 @@ def test_the_committed_dataset_check_is_of_these_pins():
     # and this file's prompt: its token counts are of the committed text
     assert rec["prompt_sha256"] == hashlib.sha256(t.SYSTEM.encode()).hexdigest()
     assert rec["prompt_chars"] == len(t.SYSTEM)
-    assert rec["prompt_examples"] == len(t.EXAMPLES) == len(t.INTENTS)
+    assert rec["prompt_examples"] == len(t.EXAMPLES) == 1
 
 
 def cpu_look():
@@ -597,19 +597,25 @@ def test_the_prompt_states_the_format_every_intent_and_every_slot(t, row):
             assert f"{s} (" in line, (intent, s)
     for rule in ("no code fences", "in the order", "lower case", "at least one slot"):
         assert rule in text
-    assert text == t.SYSTEM and "\nExamples:\n" in text
+    assert text == t.SYSTEM and "\nExample request: " in text
     # the reference never appears in its own prompt
     assert json.dumps(row["record"]) not in text + user["content"]
 
 
-def test_the_prompt_has_one_valid_worked_example_per_intent(t):
-    assert [intent for _, intent, _ in t.EXAMPLES] == list(t.INTENTS)
+def test_the_prompt_has_one_valid_worked_example(t):
+    # one example: the seven-example draft was TOO HARD for rlsmith check
+    # (docs/extract_bench_choice.md, the 2026-12-31 rule change)
+    assert len(t.EXAMPLES) == 1 and t.SYSTEM.count("Example request: ") == 1
     rows = {r["text"] for r in t.rows("train") + t.rows("heldout")}
     for text, intent, pairs in t.EXAMPLES:
-        record = t.example_record(intent, pairs)
+        record = {
+            "intent": intent,
+            "slots": [{"slot": s, "value": v} for s, v in pairs],
+        }
+        assert (text, record) == (t.EXAMPLE_TEXT, t.EXAMPLE_RECORD)
         ex = {"id": "example", "text": text, "record": record, "tags": []}
         out = json.dumps(record)
-        assert f"Request: {text}\nReply: {out}" in t.SYSTEM
+        assert f"Example request: {text}\nExample reply: {out}" in t.SYSTEM
         jsonschema.validate(record, t.SCHEMA)
         assert t.exact(out, ex) == 1.0 and t.reward(out, ex) == 1.0
         # it follows the rules it illustrates: the words are the request's,
