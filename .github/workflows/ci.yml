@@ -29,7 +29,8 @@ jobs:
 
   tests:
     # CPU only: unit tests, the vendored-code integrity check, and the
-    # end-to-end smoke (check -> train -> report) on a tiny random model
+    # end-to-end smoke on a tiny random model (init -> check -> train ->
+    # eval -> report, every output checked: scripts/smoke.py)
     strategy:
       fail-fast: false
       matrix:
@@ -48,11 +49,7 @@ jobs:
       - name: Tests
         run: uv run pytest -q -rs
       - name: CLI smoke (fresh run directory)
-        run: |
-          uv run rlsmith init smoke-task --example json
-          uv run rlsmith check smoke-task/task.py --model tiny --prompts 4 --group 4
-          uv run rlsmith train smoke-task/task.py --model tiny --steps 2 --prompts 4 --group 4 --out runs/smoke
-          uv run rlsmith report runs/smoke
+        run: uv run python scripts/smoke.py .venv/bin/rlsmith "$RUNNER_TEMP/rlsmith-smoke"
 
   vendor:
     # The vendored nanoserve files against upstream at the pinned commit,
@@ -83,7 +80,9 @@ jobs:
         run: cmp _nanoserve/LICENSE src/rlsmith/_vendor/nanoserve/LICENSE
 
   install:
-    # M3: a clean pip install of the built wheel (not the uv dev env)
+    # M3: a clean pip install of the built wheel (not the uv dev env). The
+    # smoke runs from /tmp with the fresh venv's Python and rlsmith, and
+    # --not-from fails it if the package comes from the checkout.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -96,7 +95,4 @@ jobs:
           /tmp/fresh/bin/pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
           /tmp/fresh/bin/pip install --quiet dist/*.whl
           cd /tmp
-          /tmp/fresh/bin/rlsmith init t --example json
-          /tmp/fresh/bin/rlsmith check t/task.py --model tiny --prompts 4 --group 4
-          /tmp/fresh/bin/rlsmith train t/task.py --model tiny --steps 2 --prompts 4 --group 4 --out runs/s
-          /tmp/fresh/bin/rlsmith report runs/s
+          /tmp/fresh/bin/python "$GITHUB_WORKSPACE/scripts/smoke.py" /tmp/fresh/bin/rlsmith /tmp/rlsmith-smoke --not-from "$GITHUB_WORKSPACE"
