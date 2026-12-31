@@ -34,7 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # pair is skipped only on a hosted macOS runner.
 HOSTED_MAC = pytest.mark.skipif(
     sys.platform == "darwin" and os.environ.get("GITHUB_ACTIONS") == "true",
-    reason="two torchrun processes hang on hosted macOS runners; ubuntu runs them",
+    reason="two torchrun processes hang on hosted macOS runners (CI runs "
+    "52921907555 and 52924253626); ubuntu runs them",
 )
 
 
