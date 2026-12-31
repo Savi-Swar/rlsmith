@@ -34,7 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # pair is skipped only on a hosted macOS runner.
 HOSTED_MAC = pytest.mark.skipif(
     sys.platform == "darwin" and os.environ.get("GITHUB_ACTIONS") == "true",
-    reason="two torchrun processes hang on hosted macOS runners; ubuntu runs them",
+    reason="two torchrun processes hang on hosted macOS runners (CI runs "
+    "52921907555 and 52924253626); ubuntu runs them",
 )
 
 
@@ -395,11 +396,12 @@ def tiny_hf_model(d: Path) -> Path:
     return d
 
 
-def run_arm(*argv: str, procs: int = 1, timeout: int = 600):
+def run_arm(*argv: str, procs: int = 1, timeout: int = 600, env_extra=None):
     """The arm as the kernel launches it: its own process(es), CPU only."""
     script = str(ROOT / "bench" / "trl_arm.py")
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="1")
+    env.update(env_extra or {})
     return subprocess.run(
         [sys.executable, "-B", *arm.launcher(procs), script, *argv, "--cpu"],
         capture_output=True,
@@ -731,6 +733,43 @@ def test_two_processes_split_the_step_and_stop_together(world):
     assert summary["processes"] == 2 and (out / "model" / "config.json").exists()
 
 
+# process 1's clock runs 10^9 times fast: by its own clock the budget is spent
+# after the first step, by process 0's it never is
+SLOW_RANK1 = """
+import os, time
+if os.environ.get("LOCAL_RANK") == "1":
+    _real = time.perf_counter
+    time.perf_counter = lambda: _real() * 1e9
+"""
+
+
+@HOSTED_MAC
+def test_two_processes_whose_clocks_disagree_both_follow_process_0(world, tmp_path):
+    """The budget stop at its call site, in a real run: process 1 thinks its
+    budget is spent after the first step and process 0 does not. Both must
+    keep training on process 0's word. A process that stopped on its own
+    clock would leave the other waiting in the next step's collective until
+    the time limit."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(SLOW_RANK1)
+    out = world["dir"] / "run_skew"
+    r = run_arm(
+        world["task"], "--model", world["model"], "--out", str(out),
+        "--prompts", "4", "--group", "4", "--per-device-batch", "4",
+        "--max-steps", "3", "--budget-s", "1000000", procs=2, timeout=240,
+        env_extra={"PYTHONPATH": str(site)},
+    )  # fmt: skip
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-4000:]
+    rank1 = read_jsonl(out / "rank1.jsonl")
+    assert [m["step"] for m in rank1] == [0, 1, 2]
+    # process 1's own clock said stop: its wall time is past the budget
+    assert rank1[0]["wall_s"] > 1000000
+    assert [m["step"] for m in read_jsonl(out / "rank0.jsonl")] == [0, 1, 2]
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["steps"] == 3 and summary["stopped"] == "max_steps"
+
+
 FLAG = """
 import importlib.util, json, sys
 import torch.distributed as dist
@@ -810,3 +849,67 @@ def test_the_tiny_tokenizer_agrees_with_rlsmiths_byte_tokenizer(world):
     for text in ("Question: q1\nAnswer:", "a b\n\nc", "é"):
         assert engine.encode(tok, [text]) == engine.encode(ours, [text])
     assert (tok.eos_token_id, tok.pad_token_id) == (256, 257)
+
+
+# -- guards Verifier 1's mutants on PR 15 found untested -----------------------
+
+
+def test_the_arm_refuses_another_trl_version(monkeypatch):
+    """The arm's own check, before any work (the kernel checks the install)."""
+    import trl
+
+    monkeypatch.setattr(trl, "__version__", "1.20.0")
+    with pytest.raises(SystemExit, match="trl 1.20.0 is installed, not the 1.21.0"):
+        arm.run(argparse.Namespace())
+
+
+class _Loaded(Exception):
+    pass
+
+
+def _score_args(task: str, **kw) -> argparse.Namespace:
+    a = dict(model=None, name="base", out="unused", limit=0, against=None)
+    a.update(seed=0, devices="auto", task=task)
+    a.update(kw)
+    return argparse.Namespace(**a)
+
+
+def test_the_evaluator_loads_the_tasks_model_as_an_engine_only_load(
+    world, monkeypatch, tmp_path
+):
+    """With no --model it scores the task's own model, as `rlsmith eval`
+    does, and loads no trainable policy copy."""
+    from rlsmith import engine
+
+    named = tmp_path / "named.py"
+    named.write_text(
+        TASK.replace('name="lower",', 'name="lower",\n    model="own/model",')
+    )
+    seen = {}
+
+    def load(model, plan, seed=0, policy=True):
+        seen.update(model=model, seed=seed, policy=policy)
+        raise _Loaded
+
+    monkeypatch.setattr(engine, "load", load)
+    with pytest.raises(_Loaded):
+        h2h.score(_score_args(str(named), seed=4))
+    assert seen == {"model": "own/model", "seed": 4, "policy": False}
+    with pytest.raises(_Loaded):
+        h2h.score(_score_args(str(named), model=world["model"]))
+    assert seen["model"] == world["model"]
+
+
+def test_the_evaluator_refuses_a_task_with_no_held_out_rows(world, monkeypatch):
+    from rlsmith import task as task_mod
+
+    real = task_mod.Task.items
+    monkeypatch.setattr(
+        task_mod.Task,
+        "items",
+        lambda self, split, render: (
+            [] if split == "heldout" else real(self, split, render)
+        ),
+    )
+    with pytest.raises(SystemExit, match="the task has no held-out rows"):
+        h2h.score(_score_args(world["task"], model=world["model"], devices="cpu"))
