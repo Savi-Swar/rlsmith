@@ -82,6 +82,7 @@ ROWS = ("base", "base+constrained", "tuned", "tuned+constrained")
 ITEM_FIELDS = ("keys", "solved", "metric", "reward", "lengths", "truncated")
 ITEM_FIELDS += ("completions",)
 KEPT = 50  # a row keeps the completions of its first 50 items
+STEP_TIMES = ("step_s", "rollout_s", "wall_s")  # seconds, every steps.jsonl record
 REFUSAL = f"{RUN} already holds a run; pass a new --out"
 
 # seconds; a hosted macOS runner is several times slower than a laptop
@@ -129,6 +130,10 @@ def short(value, limit: int = 300) -> str:
 
 def is_number(x) -> bool:
     return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _text(x) -> bool:
+    return isinstance(x, str) and bool(x.strip())
 
 
 def share(flags: list) -> float:
@@ -459,6 +464,13 @@ def check_train(
         list(range(STEPS)),
         [r.get("step") for r in run["steps"]],
     )
+    timed = [{k: r.get(k) for k in STEP_TIMES} for r in run["steps"]]
+    c.expect(
+        "steps.jsonl step times are finite and positive",
+        all(is_number(v) and v > 0 for r in timed for v in r.values()),
+        f"{', '.join(STEP_TIMES)} > 0 in every record",
+        short(timed),
+    )
     args = cfg.get("args", {})
     passed = {
         "model": MODEL,
@@ -504,6 +516,11 @@ def check_train(
         return None
     by_name = {r["name"]: r for r in evals}
     c.equal(
+        "evals.jsonl rows were scored before training and after the last step",
+        {k: 0 if k.startswith("base") else STEPS for k in ROWS},
+        {k: by_name[k].get("step") for k in ROWS},
+    )
+    c.equal(
         "summary.json base and tuned are evals.jsonl's shares solved",
         {k: share(by_name[k]["solved"]) for k in ("base", "tuned")},
         {k: s[k] for k in ("base", "tuned")},
@@ -538,6 +555,13 @@ def check_train(
             for i in range(kept)
         ],
         [{k: v for k, v in x.items() if k != "prompt"} for x in run["samples"]],
+    )
+    blank = [i for i, x in enumerate(run["samples"]) if not _text(x.get("prompt"))]
+    c.expect(
+        "samples.jsonl holds each item's prompt",
+        not blank,
+        "a non-empty prompt in every sample",
+        f"{len(blank)} blank, the first at {blank[0]}" if blank else "",
     )
     c.expect(
         "the saved model is the tiny model's",

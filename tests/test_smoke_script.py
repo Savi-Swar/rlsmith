@@ -209,7 +209,11 @@ def scratch(tmp_path):
     _jsonl(run / "evals.jsonl", _rows())
     _jsonl(run / "reeval.jsonl", [dict(r, step=0, seconds=9.0) for r in _rows()])
     _jsonl(
-        run / "steps.jsonl", [{"step": 0, "wall_s": 30.0}, {"step": 1, "wall_s": 66.0}]
+        run / "steps.jsonl",
+        [
+            {"step": 0, "wall_s": 30.0, "step_s": 30.0, "rollout_s": 20.0},
+            {"step": 1, "wall_s": 66.0, "step_s": 36.0, "rollout_s": 25.0},
+        ],
     )
     base, tuned = _rows()[0], _rows()[2]
     _jsonl(
@@ -281,6 +285,12 @@ def test_a_good_run_passes_every_check(scratch, capsys):
     rc, failures = recheck(scratch, capsys)
     assert failures == []
     assert rc == 0
+
+
+def _edit_jsonl(path: Path, index: int, **kw) -> None:
+    rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+    rows[index].update(kw)
+    _jsonl(path, rows)
 
 
 def _delete(rel):
@@ -401,8 +411,29 @@ BROKEN = {
         "FAIL [train] summary.json steps is the --steps passed: expected 2, found 3",
     ),
     "a step record missing": (
-        _write("runs/json/steps.jsonl", '{"step": 0, "wall_s": 66.0}\n'),
+        _write(
+            "runs/json/steps.jsonl",
+            '{"step": 0, "wall_s": 66.0, "step_s": 66.0, "rollout_s": 40.0}\n',
+        ),
         "FAIL [train] steps.jsonl has one record per step: expected [0, 1], found [0]",
+    ),
+    "a step time below zero": (
+        lambda s: _edit_jsonl(s / "runs/json/steps.jsonl", 1, step_s=-1.0),
+        "FAIL [train] steps.jsonl step times are finite and positive",
+    ),
+    "a step time missing": (
+        lambda s: _edit_jsonl(s / "runs/json/steps.jsonl", 0, rollout_s=None),
+        "FAIL [train] steps.jsonl step times are finite and positive",
+    ),
+    "the tuned row scored at step 0": (
+        lambda s: _edit_row(
+            s / "runs/json/evals.jsonl", "tuned", lambda r: r.update(step=0)
+        ),
+        "FAIL [train] evals.jsonl rows were scored before training and after the last step",
+    ),
+    "a sample's prompt blank": (
+        lambda s: _edit_jsonl(s / "runs/json/samples.jsonl", 7, prompt=" "),
+        "FAIL [train] samples.jsonl holds each item's prompt",
     ),
     "seed recorded as text": (
         _args_set(seed="3"),
@@ -790,3 +821,56 @@ def test_the_script_imports_only_the_standard_library():
             names.add(node.module.split(".")[0])
     assert names and "rlsmith" not in names
     assert names <= set(sys.stdlib_module_names), names - set(sys.stdlib_module_names)
+
+
+# -- the checkers' own edges (Verifier 2's mutants on PR 14) ---------------------
+
+
+def test_a_bool_or_a_non_finite_value_is_not_a_number():
+    assert smoke.is_number(0) and smoke.is_number(1.5)
+    for x in (True, False, float("nan"), float("inf"), "1", None):
+        assert not smoke.is_number(x), x
+
+
+def test_a_line_must_be_whole():
+    c = smoke.Checks("t")
+    assert smoke.Checks.line(c, "a", "x\nreport: r.md\n", "report: r.md")
+    assert not c.line("b", "x\nreport: r.md (old)\n", "report: r.md")
+    assert not c.line("c", "report: r.md", "report:")
+    assert c.passed == 1 and len(c.failures) == 2
+
+
+def test_the_manifest_covers_the_weights(tmp_path):
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "model.safetensors").write_bytes(b"w")
+    (tmp_path / "a.json").write_text("{}")
+    m = smoke.manifest(tmp_path)
+    assert sorted(m) == ["a.json", "model/model.safetensors"]
+    (tmp_path / "model" / "model.safetensors").write_bytes(b"v")
+    assert smoke.manifest(tmp_path) != m
+
+
+def test_the_share_of_nothing_is_zero():
+    assert smoke.share([]) == 0.0
+    assert smoke.share([1, 0, 1, 0]) == 0.5
+
+
+def test_a_second_train_with_no_run_before_it_fails():
+    log = {"rc": 1, "seconds": 1.0, "limit": 480.0, "timed_out": False}
+    log["stderr"] = f"Traceback\nFileExistsError: {smoke.REFUSAL}\n"
+    c = smoke.Checks("t")
+    smoke.check_train_again(c, log, {}, {})
+    assert any("leaves the run byte for byte" in f for f in c.failures), c.failures
+
+
+def test_a_safetensors_file_with_bytes_after_its_tensors_fails(tmp_path):
+    header = json.dumps({"a": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]}})
+    body = struct.pack("<Q", len(header)) + header.encode() + b"\0" * 4
+    f = tmp_path / "m.safetensors"
+    f.write_bytes(body)
+    c = smoke.Checks("t")
+    assert smoke.read_safetensors(c, f, "m") == {"a": json.loads(header)["a"]}
+    f.write_bytes(body + b"\0")
+    c = smoke.Checks("t")
+    assert smoke.read_safetensors(c, f, "m") is None
+    assert c.failures and "bytes for its tensors" in c.failures[0]
