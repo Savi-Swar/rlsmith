@@ -170,3 +170,31 @@ was true of every record before PR 8 (merged 2026-12-30), including this
 session's. Since PR 8 the trainer writes numbers as numbers, and
 `runconfig.train_args` reads both forms; the frozen scorer here is
 unchanged.
+
+## Addendum (2026-12-30): the outcome's figures rounded against rlsmith
+
+The step-budget note and the outcome above were pushed before the rule of
+PR 10: every printed figure rounds against rlsmith. Gains and accuracies
+round down; costs (times, GPU hours) and the baselines round up; interval
+ends round outward. Those sections rounded to nearest. Pushed text stays
+as it is, so the figures the rule changes are restated here. Every other
+figure in those sections reads the same under the rule.
+
+Nothing else changes. Every verdict is still IMPROVED, and SPEC.md's target
+for json is still met on every seed as a measurement: the smallest gain is
++0.696, and every interval's lower end is above zero. The pinned scorer's
+VOID stands.
+
+- Session 2's median training accuracy, steps 40 to 79: 0.93, not 0.94.
+- GPU hours used by all three json sessions: 1.79, not 1.78.
+- Seed 0, gain: +0.716, not +0.717.
+- Seed 0, gain's low end: +0.666, not +0.667.
+- Seed 0, tuned minus constrained base, low end: +0.466, not +0.467.
+- Seed 0, train part, seconds: 1,122, not 1,121.
+- Seed 1, gain: +0.696, not +0.697.
+- Seed 1, tuned minus constrained base, low end: +0.446, not +0.447.
+- Seed 2, gain: +0.706, not +0.707.
+- Mean gain of the three seeds: +0.706, not +0.707.
+- Install, seconds: 145, not 144.
+- The check's GO, minutes: 3.1, not 3.0.
+- Whole session, minutes: 59.9, not 59.8.

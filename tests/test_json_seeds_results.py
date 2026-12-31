@@ -158,6 +158,8 @@ def readme_derived() -> dict:
         **derived(),
         "gains": [rd(x, "+.3f", "down") for x in diffs],
         "mean": rd(statistics.fmean(diffs), "+.3f", "down"),
+        # the top of the span of our gains is still a gain: down
+        "diff_hi": rd(max(diffs), "+.3f", "down"),
         "base_up": rd(r["seeds"]["0"]["summary"]["base"], ".3f", "up"),
         "total_whole": rd(log_seconds() / 60, "d", "up"),  # the log: GPU time
     }
@@ -168,8 +170,13 @@ def flat(text: str) -> str:
 
 
 def outcome_section() -> str:
+    # up to the later rounding addendum, which tests/docs_numbers.toml maps
     doc = DOC.read_text()
-    return doc[doc.index("## Outcome (2026-12-30)") :]
+    return doc[
+        doc.index("## Outcome (2026-12-30)") : doc.index(
+            "## Addendum (2026-12-30): the outcome's figures rounded against rlsmith"
+        )
+    ]
 
 
 def readme_block() -> str:
