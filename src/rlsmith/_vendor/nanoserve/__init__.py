@@ -1,4 +1,4 @@
-"""nanoserve f6e6c13ca728, vendored by scripts/vendor.py (VENDORED.json).
+"""nanoserve 94671a159716, vendored by scripts/vendor.py (VENDORED.json).
 
 MIT License, Copyright (c) 2026 Savitur Swarup: the full text is in the
 LICENSE file next to this one and ships in the wheel. Upstream's source
