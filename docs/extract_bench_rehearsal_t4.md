@@ -102,8 +102,10 @@ here: the 300 utterances are part of the 700 a scored session would use. A
 change to the task after this session has to be argued from training-split
 evidence and named in the scored prediction.
 
-If the check says TOO HARD, the scored session isn't planned on this task as
-it stands; the choice doc says what is tried next.
+If the check says TOO HARD or TOO EASY, no scored session is planned on this
+task, and the dataset choice is reopened
+([what would change it](extract_bench_choice.md)). The prompt is fixed: it is
+not changed after this session.
 
 ## First estimate of the scored three-seed session
 

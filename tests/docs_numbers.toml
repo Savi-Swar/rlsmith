@@ -875,6 +875,7 @@ n = [
 heading = "## Runner-up, and what would change the choice"
 kind = "results"
 n = [
+  {near = "the rehearsal's check, on 64 training prompts", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
   {near = "**MultiWOZ 2.4 dialogue", kind = "definition", covers = ["2.4"], reason = "a dataset version"},
   {near = "48.62 on version 2.0, 45.60 on 2.1 and 55.05 on 2.4 (Ye et al., Table 4), and ChatGPT 31.5 zero-shot on 2.1's 1,000", kind = "definition", covers = ["48.62", "2.0", "45.60", "2.1", "55.05", "2.4", "4", "31.5", "2.1", "1,000"], reason = "published, as printed: TRADE's joint goal accuracy by dataset version, Ye et al., Table 4 (2.0, 2.1 and 2.4 are versions, 4 the table's number); ChatGPT's 31.5 on the 1,000 test dialogues of version 2.1, Heck et al."},
   {near = "2.4 corrected the state annotations of 41.17 percent of the validation and test turns and left the training split as it was (Ye et al., Table 2", kind = "definition", covers = ["2.4", "41.17", "2"], reason = "published, as printed: Ye et al., Table 2 (the share of validation and test turns refined); 2 is the table's number"},
@@ -918,7 +919,9 @@ n = [
   {near = "one-example prompt solved 1 of 16, also GO", text = "1", expr = "CE['one_example']['check']['pass@8'] * CE['one_example']['check']['prompts']", fmt = "d", exact = true},
   {near = "one-example prompt solved 1 of 16, also GO", text = "16", expr = "CE['one_example']['check']['prompts']", fmt = "d", exact = true},
   {near = "part runs 64 prompts and is", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
-  {near = "**A dated rule change (2026-12-31, Control's ruling).**", kind = "definition", covers = ["2026-12-31"], reason = "the date of the ruling"},
+  {near = "in its message of 08:54Z that day", kind = "definition", covers = ["08:54Z"], reason = "the time of the cited message"},
+  {near = "says TOO HARD on 64 prompts, the dataset choice", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
+  {near = "**A dated rule change (2026-12-31).**", kind = "definition", covers = ["2026-12-31"], reason = "the date of the ruling"},
   {near = "for this choice on 2026-12-30 was", kind = "definition", covers = ["2026-12-30"], reason = "the date the first rule was written"},
 ]
 
@@ -933,6 +936,13 @@ n = [
 heading = "## Limits"
 kind = "results"
 n = [
+  {near = "On the 48 training rows its greedy", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "greedy reward mean is 0.323 against", text = "0.323", expr = "CL['prompt']['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "the seven-example draft's 0.444 and", text = "0.444", expr = "CL['draft_prompts'][0]['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "its slot F1 is 0.151 against 0.285;", text = "0.151", expr = "CL['prompt']['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "its slot F1 is 0.151 against 0.285;", text = "0.285", expr = "CL['draft_prompts'][0]['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "both solve 1 of 48.", text = "1", expr = "CL['prompt']['base']['solved'] if CL['prompt']['base']['solved'] == CL['draft_prompts'][0]['base']['solved'] else -1", fmt = "d", exact = true},
+  {near = "both solve 1 of 48.", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
   {near = "public since 2017, so", kind = "definition", covers = ["2017"], reason = "the year of the release, from the source directory's name"},
   {near = "26 test utterances have a twin", text = "26", expr = "D['heldout_rows_whose_text_was_in_standard_train']", fmt = "d", exact = true},
   {near = "above 96 percent", kind = "definition", covers = ["96"], reason = "a floor read off the table above: the lowest published intent accuracy there is 96.00"},

@@ -226,8 +226,8 @@ scoring, which weakens "computed the same way".
 
 What would move the choice to it:
 
-- the preflight says TOO HARD or TOO EASY on SNIPS and no training-split
-  evidence supports a prompt change;
+- the rehearsal's check, on 64 training prompts, says TOO HARD or TOO EASY.
+  That reopens the dataset choice, not the prompt, which is fixed (below);
 - the owner judges that a split list derived from an unlicensed copy is not
   acceptable. A fallback inside SNIPS exists for that case: the source's own
   700 `validate_*` utterances are Goo et al.'s development split and need no
@@ -259,14 +259,19 @@ one-example prompt solved 1 of 16, also GO; one fewer would have been TOO
 HARD. The first seven-example draft also solved none. The rehearsal's check
 part runs 64 prompts and is the better reading of whether the task is GO.
 
-**A dated rule change (2026-12-31, Control's ruling).** The rule written
+**A dated rule change (2026-12-31).** Control, the session that coordinates
+this project's work, ruled it in its message of 08:54Z that day: "v1. A
+benchmark of rlsmith on a task its own check rejects undercuts the product's
+main pitch." It asked for this note and for no second look after the
+rehearsal; v1 is the one-example prompt. The rule written
 for this choice on 2026-12-30 was to keep the draft with the higher plain
 greedy reward mean, which is the seven-example prompt. It is replaced, before
 any GPU run, by this one: the benchmark uses a prompt that rlsmith's own
 preflight accepts (GO). A benchmark of rlsmith on a task its own check
 rejects as too hard would contradict the advice the product gives its users.
-So the task keeps the one-example prompt, and the choice is not revisited
-after the rehearsal.
+So the task keeps the one-example prompt, and the prompt choice is not
+revisited after the rehearsal. If the rehearsal's check says TOO HARD on 64
+prompts, the dataset choice is reopened (above), not the prompt.
 
 ## Unknown until the preflight
 
@@ -294,6 +299,12 @@ after the rehearsal.
   prompt carries a gloss and training-split examples per slot.
 - **Intent is nearly free.** Every model in the table is above 96 percent on
   intent, so the record is decided by the slots.
+- **The prompt is the one the check accepts, not the one with the best
+  base.** On the 48 training rows its greedy reward mean is 0.323 against the
+  seven-example draft's 0.444 and its slot F1 is 0.151 against 0.285; both
+  solve 1 of 48. So a base figure on this prompt doesn't state what the model
+  can do on SNIPS, and a tuned gain starts from a weaker base than the other
+  draft's.
 - **Interval width.** With 700 held-out utterances a rate near one half has
   a 95% interval of about 3.8 points either side; on the rehearsal's 300 it
   is about 5.7.
