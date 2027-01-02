@@ -1255,4 +1255,5 @@ def test_the_doc_states_the_scored_sessions_caps_and_order():
     assert template.task.max_tokens == 512 and "512 tokens" in doc
     # and it promises no prediction
     assert "It makes no prediction" in doc and "no prediction is frozen" in doc
-    assert not (ROOT / "bench" / "trl_h2h_summary.py").exists()
+    # the scored sessions' prediction is its own doc, which the kernel names
+    assert "docs/trl_h2h_t4.md has the prediction" in flat(k.__doc__)
