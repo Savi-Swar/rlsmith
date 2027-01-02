@@ -1,0 +1,74 @@
+{
+ "scored": false,
+ "prompt": {
+  "task": "snips-slots",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "split": "train",
+  "n": 48,
+  "rows_sha256": "03637d1fe65ef535c7c149efb4ef7a636759425f6d315d7328fc82cf2f9a5664",
+  "prompt_sha256": "bcdc3a497a1220e08f527f2c44cd1eac764975cb5a9d9af50fd53b7112b277fa",
+  "prompt_chars": 3520,
+  "prompt_tokens_max": 930,
+  "base": {
+   "solved": 1,
+   "reward_mean": 0.3228414502164502,
+   "intent_accuracy": 0.6666666666666666,
+   "slot_f1": 0.1509433962264151,
+   "frame_accuracy": 0.020833333333333332,
+   "exact_record": 0.020833333333333332,
+   "seconds": 125.34257191698998
+  },
+  "base+constrained": {
+   "solved": 1,
+   "reward_mean": 0.39860335497835503,
+   "intent_accuracy": 0.8541666666666666,
+   "slot_f1": 0.135,
+   "frame_accuracy": 0.020833333333333332,
+   "exact_record": 0.020833333333333332,
+   "seconds": 139.35744933388196
+  }
+ },
+ "draft_prompts": [
+  {
+   "task": "snips-slots",
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "split": "train",
+   "n": 48,
+   "rows_sha256": "03637d1fe65ef535c7c149efb4ef7a636759425f6d315d7328fc82cf2f9a5664",
+   "prompt_sha256": "585fb90037528067b74b2ab1e8d40b7536d83e54bbe834a9f694e2ff8f8b9c53",
+   "prompt_chars": 5228,
+   "prompt_tokens_max": 1420,
+   "base": {
+    "solved": 1,
+    "reward_mean": 0.44379978354978356,
+    "intent_accuracy": 0.8125,
+    "slot_f1": 0.284789644012945,
+    "frame_accuracy": 0.020833333333333332,
+    "exact_record": 0.020833333333333332,
+    "seconds": 143.92043408402242
+   },
+   "base+constrained": {
+    "solved": 1,
+    "reward_mean": 0.44379978354978356,
+    "intent_accuracy": 0.8125,
+    "slot_f1": 0.284789644012945,
+    "frame_accuracy": 0.020833333333333332,
+    "exact_record": 0.020833333333333332,
+    "seconds": 113.74395645898767
+   }
+  }
+ ],
+ "check": {
+  "verdict": "GO",
+  "rule": "in order: REWARD LOOKS GAMEABLE if any probe's mean reward >= 0.5; TOO HARD if pass@k < 0.05 or learnable groups < 0.10; TOO EASY if pass@1 > 0.90; else GO",
+  "prompts": 16,
+  "group": 8,
+  "pass@1": 0.015625,
+  "pass@8": 0.125,
+  "learnable_groups": 1.0,
+  "reward_mean": 0.25538798701298704,
+  "reward_sd": 0.23353708636771256,
+  "mean_len": 80.9296875,
+  "truncated_frac": 0.0234375
+ }
+}

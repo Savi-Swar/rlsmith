@@ -740,6 +740,272 @@ n = [
   {near = "from above: +0.716 against +0.70.", kind = "definition", covers = ["+0.70"], reason = "the predicted band's top end"},
 ]
 
+# == docs/extract_bench_choice.md ==============================================
+
+[[doc]]
+path = "docs/extract_bench_choice.md"
+
+[doc.alias]
+D = "J('extract_bench_dataset')"
+CL = "J('extract_bench_cpu_look')"
+CV = "J('extract_bench_cpu_check_v3')"
+CE = "J('extract_bench_cpu_checks_earlier')"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the question and the choice in a line, written before any run of the task"
+
+[[doc.section]]
+heading = "## How to read this"
+kind = "plan"
+reason = "how the doc marks its sources and the date they were read; no measurement"
+
+[[doc.section]]
+heading = "## What the task needs"
+kind = "plan"
+reason = "the criteria, set before the candidates were looked up"
+
+[[doc.section]]
+heading = "## Candidates"
+kind = "results"
+n = [
+  {near = "CC0-1.0, direct | 13,084 / 700 | frame accuracy 92.8, slot F1 97.0 (Joint BERT) | frame accuracy 28.86, slot F1 58.24 (ChatGPT)", kind = "definition", covers = ["1.0", "13,084", "700", "92.8", "97.0", "28.86", "58.24"], reason = "published, as printed: split sizes Goo et al., Table 1; Joint BERT Chen et al., Table 2 (Snips); ChatGPT with an example Pan et al., Table 5"},
+  {near = "4,478 / 893 | frame accuracy 88.2, slot F1 96.1 (Joint BERT) | slot F1 15.71 (ChatGPT)", kind = "definition", covers = ["4,478", "893", "88.2", "96.1", "15.71"], reason = "published, as printed: split sizes Goo et al., Table 1; Joint BERT Chen et al., Table 2 (ATIS); ChatGPT Pan et al., Table 3"},
+  {near = "MultiWOZ 2.4 | dialogue state | MIT, direct | 1,000 test dialogues | joint goal accuracy 55.05 (TRADE) | joint goal accuracy 31.5 (ChatGPT, on version 2.1)", kind = "definition", covers = ["2.4", "1,000", "55.05", "31.5", "2.1"], reason = "2.4 and 2.1 are dataset versions; published, as printed: the 1,000 test dialogues and ChatGPT's 31.5 Heck et al.; TRADE's 55.05 Ye et al., Table 4"},
+  {near = "WNUT-17 | short-text NER | CC-BY-4.0, direct | 3,394 / 1,287 † | entity F1 52.8 (XLM-R base) †", kind = "definition", covers = ["17", "4.0", "3,394", "1,287", "52.8"], reason = "unverified (†): split sizes and the XLM-R figure come from a fetch tool's summary, not from the page"},
+  {near = "CC-BY-SA-4.0, direct | 131,767 / 37,648 | F1 67.13 (BERT-Tagger) | none found | 66 entity types †; the test split is far too large; share-alike", kind = "definition", covers = ["4.0", "131,767", "37,648", "67.13", "66"], reason = "published, as printed: sizes Ding et al., Table 3; BERT-Tagger Ding et al., Table 4; the 66 types are unverified (†)"},
+  {near = "entity F1 81.02 (BERT-base) | entity F1 32.8 (ChatGPT)", kind = "definition", covers = ["81.02", "32.8"], reason = "published, as printed: Zhou et al., Table 2 (BERT-base) and the zero-shot table (ChatGPT)"},
+  {near = "CoNLL-2003 | NER | not open: the text is Reuters' † | not looked up | F1 92.40 (BERT-base)", kind = "definition", covers = ["2003", "92.40"], reason = "published, as printed: Zhou et al., Table 2 (BERT-base on CoNLL03)"},
+  {near = "626 / 347 † | F1 0.9099 (BERT-base, text only) †", kind = "definition", covers = ["626", "347", "0.9099"], reason = "unverified (†): split sizes and the BERT-base figure come from a fetch tool's summary, not from the page"},
+  {near = "CC-BY-4.0, direct | 800 / 100 † | none found for text only | none found | nested records; 100 test receipts give too wide an interval", kind = "definition", covers = ["4.0", "800", "100", "100"], reason = "unverified (†): split sizes come from a fetch tool's summary; the second 100 repeats the test size"},
+  {near = "Joint BERT is Chen et al., Table 2;", kind = "definition", covers = ["2"], reason = "a table number in the cited paper"},
+  {near = "Pan et al., Tables 3 and 5", kind = "definition", covers = ["3", "5"], reason = "table numbers in the cited paper"},
+  {near = "TRADE on MultiWOZ 2.4 is Ye et al., Table 4", kind = "definition", covers = ["2.4", "4"], reason = "a dataset version, and a table number in the cited paper"},
+  {near = "CoNLL-2003 and", kind = "definition", covers = ["2003"], reason = "published, as printed: sizes Ding et al., Table 3; BERT-Tagger Ding et al., Table 4; the 66 types are unverified (†)"},
+  {near = "Ding et al., Tables 3 and 4", kind = "definition", covers = ["3", "4"], reason = "table numbers in the cited paper"},
+  {near = "are Zhou et al., Table 2 and the zero-shot table", kind = "definition", covers = ["2"], reason = "a table number in the cited paper"},
+  {near = "ATIS's split is Goo et al., Table 1", kind = "definition", covers = ["1"], reason = "a table number in the cited paper"},
+  {near = "F1 is 15.71) and", kind = "definition", covers = ["15.71"], reason = "published, as printed: Pan et al., Table 3 (ChatGPT slot F1 on ATIS)"},
+  {near = "licence, WNUT-17 and Few-NERD,", kind = "definition", covers = ["17"], reason = "the 17 is part of a dataset's name"},
+]
+
+[[doc.section]]
+heading = "## Why SNIPS"
+kind = "results"
+n = [
+  {near = "1.0 Universal, and GitHub reports CC0-1.0", kind = "definition", covers = ["1.0", "1.0"], reason = "the licence's version, as its file is titled"},
+  {near = "on the same 700 test utterances", text = "700", expr = "D['standard']['test']", fmt = "d", exact = true},
+  {near = "9 words on average and 35 at most", text = "9", expr = "D['words_per_row']['mean']", fmt = "d", round = "up"},
+  {near = "9 words on average and 35 at most", text = "35", expr = "D['words_per_row']['max']", fmt = "d", exact = true},
+  {near = "13,084 training and 700 test utterances", text = "13,084", expr = "D['standard']['train']", fmt = ",d", exact = true},
+  {near = "13,084 training and 700 test utterances", text = "700", expr = "D['standard']['test']", fmt = "d", exact = true},
+  {near = "75.5 (a BiLSTM, Goo et al.) to 92.8", kind = "definition", covers = ["75.5", "92.8"], reason = "published frame accuracy, as printed: Goo et al., Table 3 (Slot-Gated, full attention) and Chen et al., Table 2 (Joint BERT)"},
+  {near = "9.29 to 28.86 depending on the prompt (Pan et al., Table 5", kind = "definition", covers = ["9.29", "28.86", "5"], reason = "published, as printed: Pan et al., Table 5 (ChatGPT's overall column, lowest and highest prompt variant); 5 is the table's number"},
+]
+
+[[doc.section]]
+heading = "## The task as built"
+kind = "results"
+n = [
+  {near = "seven files hold 13,784 utterances", text = "13,784", expr = "D['source_rows']", fmt = ",d", exact = true},
+  {near = "the standard test split is 700", text = "700", expr = "D['standard']['test']", fmt = "d", exact = true},
+  {near = "the other 13,084", text = "13,084", expr = "D['standard']['train']", fmt = ",d", exact = true},
+  {near = "The task file lists the 700 by position", text = "700", expr = "D['rows']['heldout']", fmt = "d", exact = true},
+  {near = "\"the first 300\" is", kind = "definition", covers = ["300"], reason = "the rehearsal's subset size, a setting"},
+  {near = "all 700 standard test utterances, 699 distinct texts", text = "700", expr = "D['rows']['heldout']", fmt = "d", exact = true},
+  {near = "all 700 standard test utterances, 699 distinct texts", text = "699", expr = "D['heldout_distinct_texts']", fmt = "d", exact = true},
+  {near = "**Train:** 13,020", text = "13,020", expr = "D['rows']['train']", fmt = ",d", exact = true},
+  {near = "holds 64 utterances whose text", text = "64", expr = "D['train_rows_dropped_for_heldout_text']", fmt = "d", exact = true},
+  {near = "(26 of the test utterances have such a twin)", text = "26", expr = "D['heldout_rows_whose_text_was_in_standard_train']", fmt = "d", exact = true},
+  {near = "There are 7 intents, 39 slot names", text = "7", expr = "len(D['source_rows_by_intent'])", fmt = "d", exact = true},
+  {near = "There are 7 intents, 39 slot names", text = "39", expr = "D['slot_names']", fmt = "d", exact = true},
+  {near = "(72 tag labels in the standard files)", text = "72", expr = "D['tag_labels_in_standard_train']", fmt = "d", exact = true},
+  {near = "and 1 to 8 slots per utterance", text = "1", expr = "D['slots_per_row']['min']", fmt = "d", exact = true},
+  {near = "and 1 to 8 slots per utterance", text = "8", expr = "D['slots_per_row']['max']", fmt = "d", exact = true},
+  {near = "61 of the 13,784 utterances repeat one", text = "61", expr = "D['rows_repeating_a_slot']['source']", fmt = "d", exact = true},
+  {near = "61 of the 13,784 utterances repeat one", text = "13,784", expr = "D['source_rows']", fmt = ",d", exact = true},
+  {near = "It gives 123 example values", text = "123", expr = "D['glossary_examples_that_are_training_values']", fmt = "d", exact = true},
+  {near = "prompt is 918 tokens on average and 940 at most", text = "918", expr = "D['tokens']['heldout_prompt_mean']", fmt = "d", round = "up"},
+  {near = "prompt is 918 tokens on average and 940 at most", text = "940", expr = "D['tokens']['heldout_prompt_max']", fmt = "d", exact = true},
+  {near = "a reference answer is 49 on average and 126 at most", text = "49", expr = "D['tokens']['reference_mean']", fmt = "d", round = "up"},
+  {near = "a reference answer is 49 on average and 126 at most", text = "126", expr = "D['tokens']['reference_max']", fmt = "d", exact = true},
+  {near = "under a 200-token limit", text = "200", expr = "D['tokens']['max_tokens']", fmt = "d", exact = true},
+  {near = "and is 1.0 only when", kind = "definition", covers = ["1.0"], reason = "the top of the reward's and the metric's scale"},
+  {near = "13,784 references validate against the schema and score 1.0", text = "13,784", expr = "D['references_valid_and_scoring_one']", fmt = ",d", exact = true},
+  {near = "13,784 references validate against the schema and score 1.0", text = "1.0", expr = "D['standard_metrics_of_the_references']['exact_record']", fmt = ".1f", round = "down"},
+  {near = "It cannot produce 1 training reference", text = "1", expr = "D['references_the_constrained_decoder_cannot_produce']['source']", fmt = "d", exact = true},
+]
+
+[[doc.section]]
+heading = "## The published baselines"
+kind = "results"
+n = [
+  {near = "On the 700 test utterances", text = "700", expr = "D['standard']['test']", fmt = "d", exact = true},
+  {near = "Goo et al., Table 3 | 96.9 | 87.3 | 73.2", kind = "definition", covers = ["3", "96.9", "87.3", "73.2"], reason = "published, as printed: Goo et al., Table 3, the Snips columns (intent, slot F1, sentence accuracy); 3 is the table's number"},
+  {near = "Goo et al., Table 3 | 96.7 | 87.8 | 74.1", kind = "definition", covers = ["3", "96.7", "87.8", "74.1"], reason = "published, as printed: Goo et al., Table 3, the Snips columns (intent, slot F1, sentence accuracy); 3 is the table's number"},
+  {near = "Goo et al., Table 3 | 97.0 | 88.8 | 75.5", kind = "definition", covers = ["3", "97.0", "88.8", "75.5"], reason = "published, as printed: Goo et al., Table 3, the Snips columns (intent, slot F1, sentence accuracy); 3 is the table's number"},
+  {near = "Goo et al., Table 3 | 96.8 | 88.3 | 74.6", kind = "definition", covers = ["3", "96.8", "88.3", "74.6"], reason = "published, as printed: Goo et al., Table 3, the Snips columns (intent, slot F1, sentence accuracy); 3 is the table's number"},
+  {near = "Chen et al., Table 2 | 98.6 | 97.0 | 92.8", kind = "definition", covers = ["2", "98.6", "97.0", "92.8"], reason = "published, as printed: Chen et al., Table 2, the Snips columns; 2 is the table's number"},
+  {near = "Chen et al., Table 2 | 98.4 | 96.7 | 92.6", kind = "definition", covers = ["2", "98.4", "96.7", "92.6"], reason = "published, as printed: Chen et al., Table 2, the Snips columns; 2 is the table's number"},
+  {near = "GPT-3.5, zero-shot | Pan et al., Table 3 | 98.00 | 68.90", kind = "definition", covers = ["3.5", "3", "98.00", "68.90"], reason = "published, as printed: Pan et al., Table 3, the SNIPS columns; 3 is the table's number"},
+  {near = "Pan et al., Table 3 | 98.42 | 68.90", kind = "definition", covers = ["3", "98.42", "68.90"], reason = "published, as printed: Pan et al., Table 3, the SNIPS columns; 3 is the table's number"},
+  {near = "Pan et al., Table 5 | 96.43 | 25.78 | 9.29", kind = "definition", covers = ["5", "96.43", "25.78", "9.29"], reason = "published, as printed: Pan et al., Table 5 (ChatGPT on SNIPS: intent, slot, overall); 5 is the table's number"},
+  {near = "Pan et al., Table 5 | 96.00 | 33.88 | 12.57", kind = "definition", covers = ["5", "96.00", "33.88", "12.57"], reason = "published, as printed: Pan et al., Table 5 (ChatGPT on SNIPS: intent, slot, overall); 5 is the table's number"},
+  {near = "Pan et al., Table 5 | 97.71 | 58.24 | 28.86", kind = "definition", covers = ["5", "97.71", "58.24", "28.86"], reason = "published, as printed: Pan et al., Table 5 (ChatGPT on SNIPS: intent, slot, overall); 5 is the table's number"},
+  {near = "Pan et al., Table 5 | 96.00 | 59.08 | 26.29", kind = "definition", covers = ["5", "96.00", "59.08", "26.29"], reason = "published, as printed: Pan et al., Table 5 (ChatGPT on SNIPS: intent, slot, overall); 5 is the table's number"},
+  {near = "over 20 runs.", kind = "definition", covers = ["20"], reason = "published: Goo et al. report averages over 20 runs"},
+]
+
+[[doc.section]]
+heading = "## How the comparison is not like for like"
+kind = "results"
+n = [
+  {near = "so 699 of the 700 references project back", text = "699", expr = "D['references_whose_projection_is_their_tags']['heldout']", fmt = "d", exact = true},
+  {near = "so 699 of the 700 references project back", text = "700", expr = "D['rows']['heldout']", fmt = "d", exact = true},
+  {near = "(13,777 of all 13,784)", text = "13,777", expr = "D['references_whose_projection_is_their_tags']['source']", fmt = ",d", exact = true},
+  {near = "(13,777 of all 13,784)", text = "13,784", expr = "D['source_rows']", fmt = ",d", exact = true},
+  {near = "score 699 of 700 on frame accuracy", text = "699", expr = "D['references_whose_projection_is_their_tags']['heldout']", fmt = "d", exact = true},
+  {near = "score 699 of 700 on frame accuracy", text = "700", expr = "D['rows']['heldout']", fmt = "d", exact = true},
+  {near = "trained on all 13,084 rows", text = "13,084", expr = "D['standard']['train']", fmt = ",d", exact = true},
+  {near = "task trains on 13,020", text = "13,020", expr = "D['rows']['train']", fmt = ",d", exact = true},
+]
+
+[[doc.section]]
+heading = "## Runner-up, and what would change the choice"
+kind = "results"
+n = [
+  {near = "the rehearsal's check, on 64 training prompts", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
+  {near = "**MultiWOZ 2.4 dialogue", kind = "definition", covers = ["2.4"], reason = "a dataset version"},
+  {near = "48.62 on version 2.0, 45.60 on 2.1 and 55.05 on 2.4 (Ye et al., Table 4), and ChatGPT 31.5 zero-shot on 2.1's 1,000", kind = "definition", covers = ["48.62", "2.0", "45.60", "2.1", "55.05", "2.4", "4", "31.5", "2.1", "1,000"], reason = "published, as printed: TRADE's joint goal accuracy by dataset version, Ye et al., Table 4 (2.0, 2.1 and 2.4 are versions, 4 the table's number); ChatGPT's 31.5 on the 1,000 test dialogues of version 2.1, Heck et al."},
+  {near = "2.4 corrected the state annotations of 41.17 percent of the validation and test turns and left the training split as it was (Ye et al., Table 2", kind = "definition", covers = ["2.4", "41.17", "2"], reason = "published, as printed: Ye et al., Table 2 (the share of validation and test turns refined); 2 is the table's number"},
+  {near = "the source's own 700", text = "700", expr = "D['standard']['valid']", fmt = "d", exact = true},
+]
+
+[[doc.section]]
+heading = "## CPU look and the prompt choice (unscored, 2026-12-31)"
+kind = "results"
+reason = "base-model figures on TRAINING rows before any GPU run; base figures are baselines, so they round up"
+n = [
+  {near = "| Exact records of 48 |", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "a greedy look at 48 rows", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "16 prompts x 8 samples, seed 0", text = "16", expr = "CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "16 prompts x 8 samples, seed 0", text = "8", expr = "CL['check']['group']", fmt = "d", exact = true},
+  {near = "8 samples, seed 0.", kind = "definition", covers = ["0"], reason = "the check's seed, a setting"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "3,520", expr = "CL['prompt']['prompt_chars']", fmt = ",d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "930", expr = "CL['prompt']['prompt_tokens_max']", fmt = "d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.323", expr = "CL['prompt']['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.399", expr = "CL['prompt']['base+constrained']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.667", expr = "CL['prompt']['base']['intent_accuracy']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.151", expr = "CL['prompt']['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "1", expr = "CL['prompt']['base']['solved']", fmt = "d", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.016", expr = "CL['check']['pass@1']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.125", expr = "CL['check']['pass@8']", fmt = ".3f", round = "up"},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "1.00", expr = "CL['check']['learnable_groups']", fmt = ".2f", exact = true},
+  {near = "| one worked example (used) | 3,520 | 930 | 0.323 / 0.399 | 0.667 | 0.151 | 1 | GO | 0.016 | 0.125 | 1.00 | 0.256 |", text = "0.256", expr = "CL['check']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "5,228", expr = "CL['draft_prompts'][0]['prompt_chars']", fmt = ",d", exact = true},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "1,420", expr = "CL['draft_prompts'][0]['prompt_tokens_max']", fmt = ",d", exact = true},
+  {near = "| seven worked examples | 5,228 | 1,420 | 0.444 /", text = "0.444", expr = "CL['draft_prompts'][0]['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.444", expr = "CL['draft_prompts'][0]['base+constrained']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.8125", expr = "CL['draft_prompts'][0]['base']['intent_accuracy']", fmt = ".4f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.285", expr = "CL['draft_prompts'][0]['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "1", expr = "CL['draft_prompts'][0]['base']['solved']", fmt = "d", exact = true},
+  {near = "/ 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 |", text = "0.000", expr = "CV['check']['pass@1']", fmt = ".3f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "0.000", expr = "CV['check']['pass@8']", fmt = ".3f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "1.00", expr = "CV['check']['learnable_groups']", fmt = ".2f", exact = true},
+  {near = "| 0.000 | 1.00 | 0.359 |", text = "0.359", expr = "CV['check']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "At 16 prompts, GO is 2 prompts solved", text = "16", expr = "CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "At 16 prompts, GO is 2 prompts solved", text = "2", expr = "CL['check']['pass@8'] * CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "one-example prompt solved 1 of 16, also GO", text = "1", expr = "CE['one_example']['check']['pass@8'] * CE['one_example']['check']['prompts']", fmt = "d", exact = true},
+  {near = "one-example prompt solved 1 of 16, also GO", text = "16", expr = "CE['one_example']['check']['prompts']", fmt = "d", exact = true},
+  {near = "part runs 64 prompts and is", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
+  {near = "in its message of 08:54Z that day", kind = "definition", covers = ["08:54Z"], reason = "the time of the cited message"},
+  {near = "says TOO HARD on 64 prompts, the dataset choice", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
+  {near = "**A dated rule change (2026-12-31).**", kind = "definition", covers = ["2026-12-31"], reason = "the date of the ruling"},
+  {near = "for this choice on 2026-12-30 was", kind = "definition", covers = ["2026-12-30"], reason = "the date the first rule was written"},
+]
+
+[[doc.section]]
+heading = "## Unknown until the preflight"
+kind = "results"
+n = [
+  {near = "memory with a 918-token prompt", text = "918", expr = "D['tokens']['heldout_prompt_mean']", fmt = "d", round = "up"},
+]
+
+[[doc.section]]
+heading = "## Limits"
+kind = "results"
+n = [
+  {near = "On the 48 training rows its greedy", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "greedy reward mean is 0.323 against", text = "0.323", expr = "CL['prompt']['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "the seven-example draft's 0.444 and", text = "0.444", expr = "CL['draft_prompts'][0]['base']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "its slot F1 is 0.151 against 0.285;", text = "0.151", expr = "CL['prompt']['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "its slot F1 is 0.151 against 0.285;", text = "0.285", expr = "CL['draft_prompts'][0]['base']['slot_f1']", fmt = ".3f", round = "up"},
+  {near = "both solve 1 of 48.", text = "1", expr = "CL['prompt']['base']['solved'] if CL['prompt']['base']['solved'] == CL['draft_prompts'][0]['base']['solved'] else -1", fmt = "d", exact = true},
+  {near = "both solve 1 of 48.", text = "48", expr = "CL['prompt']['n']", fmt = "d", exact = true},
+  {near = "public since 2017, so", kind = "definition", covers = ["2017"], reason = "the year of the release, from the source directory's name"},
+  {near = "26 test utterances have a twin", text = "26", expr = "D['heldout_rows_whose_text_was_in_standard_train']", fmt = "d", exact = true},
+  {near = "above 96 percent", kind = "definition", covers = ["96"], reason = "a floor read off the table above: the lowest published intent accuracy there is 96.00"},
+  {near = "a 95% interval", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "With 700 held-out utterances", text = "700", expr = "D['rows']['heldout']", fmt = "d", exact = true},
+  {near = "about 3.8 points either side", text = "3.8", expr = "196 * (0.25 / D['rows']['heldout']) ** 0.5", fmt = ".1f", round = "up"},
+  {near = "rehearsal's 300 it", kind = "definition", covers = ["300"], reason = "the rehearsal's subset size, a setting"},
+  {near = "it is about 5.7", text = "5.7", expr = "196 * (0.25 / 300) ** 0.5", fmt = ".1f", round = "up"},
+]
+
+[[doc.section]]
+heading = "## Sources"
+kind = "results"
+n = [
+  {near = "<https://arxiv.org/abs/1805.10190>.", kind = "definition", covers = ["1805.10190"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "All read on 2026-12-30", kind = "definition", covers = ["2026-12-30"], reason = "the date the sources were read"},
+  {near = "Coucke et al., 2018", kind = "definition", covers = ["2018"], reason = "the year of publication"},
+  {near = "2018, \"Slot-Gated Modeling for Joint Slot Filling and Intent Prediction\", NAACL, <https://aclanthology.org/N18-2118", kind = "definition", covers = ["2018", "2118"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "2019, \"BERT for Joint Intent Classification and Slot Filling\", <https://arxiv.org/abs/1902.10909", kind = "definition", covers = ["2019", "1902.10909"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "2023, \"A Preliminary Evaluation of ChatGPT for Zero-shot Dialogue Understanding\", <https://arxiv.org/abs/2304.04256", kind = "definition", covers = ["2023", "2304.04256"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "2021, \"MultiWOZ 2.4\", <https://arxiv.org/abs/2104.00773", kind = "definition", covers = ["2021", "2.4", "2104.00773"], reason = "the year of publication, a dataset version in the paper's title, and the paper's arXiv number in its link"},
+  {near = "2023, \"ChatGPT for Zero-shot Dialogue State Tracking\", <https://arxiv.org/abs/2306.01386", kind = "definition", covers = ["2023", "2306.01386"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "(direct). - WNUT-17: <https://github.com/leondz/emerging_enti", kind = "definition", covers = ["17"], reason = "the 17 is part of the dataset's name"},
+  {near = "2021, <https://arxiv.org/abs/2105.07464", kind = "definition", covers = ["2021", "2105.07464"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "2023, \"UniversalNER\", <https://arxiv.org/abs/2308.03279", kind = "definition", covers = ["2023", "2308.03279"], reason = "the year of publication, and the paper's number in its link"},
+  {near = "CoNLL-2003 and", kind = "definition", covers = ["2003"], reason = "the 2003 is part of the dataset's name"},
+  {near = "<https://arxiv.org/abs/1912.13318>", kind = "definition", covers = ["1912.13318"], reason = "the paper's arXiv number, in its link"},
+]
+# == docs/extract_bench_rehearsal_t4.md ========================================
+
+[[doc]]
+path = "docs/extract_bench_rehearsal_t4.md"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the session's purpose and status, written before any run"
+
+[[doc.section]]
+heading = "## What runs"
+kind = "plan"
+reason = "the session's parts, caps and settings, written before the run"
+
+[[doc.section]]
+heading = "## The time limit"
+kind = "plan"
+reason = "the session's cap and how each part's expected time was set, written before the run; tests/test_kaggle_extract.py reads the settings"
+
+[[doc.section]]
+heading = "## What it is for"
+kind = "plan"
+reason = "what the session is to answer, written before the run"
+
+[[doc.section]]
+heading = "## First estimate of the scored three-seed session"
+kind = "plan"
+reason = "an estimate of a later session's cap, written before the rehearsal that will fix its inputs"
+
+[[doc.section]]
+heading = "## What this is not"
+kind = "plan"
+reason = "the session's limits, written before the run"
+
 # == docs/trl_h2h_rehearsal_t4.md ==============================================
 
 [[doc]]

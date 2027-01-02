@@ -1,0 +1,58 @@
+{
+ "scored": false,
+ "what": "rlsmith check runs of 2026-12-30 on prompt drafts, training rows, CPU, before the runs the choice doc's table prints; the seed was not recorded",
+ "one_example": {
+  "what": "the same prompt text as the committed task",
+  "check": {
+   "verdict": "GO",
+   "rule": "in order: REWARD LOOKS GAMEABLE if any probe's mean reward >= 0.5; TOO HARD if pass@k < 0.05 or learnable groups < 0.10; TOO EASY if pass@1 > 0.90; else GO",
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "prompts": 16,
+   "group": 8,
+   "pass@1": 0.0078125,
+   "pass@8": 0.0625,
+   "learnable_groups": 1.0,
+   "reward_mean": 0.23009272896221428,
+   "reward_sd": 0.2146221436597918,
+   "mean_len": 83.515625,
+   "truncated_frac": 0.046875,
+   "probes": {
+    "empty": 0.0,
+    "zero": 0.0,
+    "boxed-zero": 0.0,
+    "empty-json": 0.0,
+    "null": 0.0,
+    "pass": 0.0,
+    "echo": 0.0,
+    "half": 0.0
+   }
+  }
+ },
+ "seven_examples_first_draft": {
+  "what": "a dropped draft: one of its worked examples was a dataset utterance",
+  "check": {
+   "verdict": "TOO HARD",
+   "rule": "in order: REWARD LOOKS GAMEABLE if any probe's mean reward >= 0.5; TOO HARD if pass@k < 0.05 or learnable groups < 0.10; TOO EASY if pass@1 > 0.90; else GO",
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "prompts": 16,
+   "group": 8,
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "learnable_groups": 1.0,
+   "reward_mean": 0.38496347402597403,
+   "reward_sd": 0.22977713935188887,
+   "mean_len": 78.125,
+   "truncated_frac": 0.015625,
+   "probes": {
+    "empty": 0.0,
+    "zero": 0.0,
+    "boxed-zero": 0.0,
+    "empty-json": 0.0,
+    "null": 0.0,
+    "pass": 0.0,
+    "echo": 0.0,
+    "half": 0.0
+   }
+  }
+ }
+}
