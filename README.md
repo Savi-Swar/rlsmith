@@ -223,7 +223,12 @@ the rollout engine ran at **1.86x Hugging Face `generate`'s throughput in
 the rollout bench** (round median). Inside a GRPO loop the rollout ran
 1.73x faster, which made **GRPO steps 1.34x faster**. The weight sync is in
 place. None of this was re-measured on the nanoserve code rlsmith vendors
-(f6e6c13), whose rollout, trainer and engine files have changed since. See
+(94671a1), whose rollout, trainer and engine files have changed since. The
+scored rows above ran on the code vendored before it (f6e6c13). The trainer
+now keeps vocabulary scores for completion tokens only, so a long prompt no
+longer costs GPU memory for them; nanoserve's tests check that the loss and
+gradients match the old code on a CPU. The new code has not been timed in
+rlsmith on a GPU. See
 [nanoserve docs/rl_s1_t4.md](https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md).
 rlsmith has not been measured against vLLM-backed rollouts.
 

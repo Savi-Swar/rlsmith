@@ -134,3 +134,36 @@ def test_save_model_fp16_keeps_the_tie_and_records_the_dtype(tmp_path):
     assert (
         json.loads((tmp_path / "m" / "config.json").read_text())["dtype"] == "float16"
     )
+
+
+def test_a_long_prompt_does_not_cost_vocabulary_scores(tmp_path):
+    """The update runs the policy's LM head on completion tokens only, a
+    chunk at a time. Scoring every position, the prompt's included, made
+    memory grow with the longest prompt and ran nanoserve's MATH run out of
+    a T4's memory (nanoserve PR 152)."""
+    import torch
+
+    n_prompt, n_new, micro = 900, 12, 4
+    seen: list[tuple[int, ...]] = []
+
+    def watch(module, args, output):
+        # the policy's update only: the engine's copy and the evaluations
+        # run without gradients
+        head = isinstance(module, torch.nn.Linear) and module.out_features == 258
+        if head and output.requires_grad:
+            seen.append(tuple(output.shape))
+
+    t = task()
+    t.prompt = lambda r: r["q"].ljust(n_prompt, ".")
+    a = trainer.TrainArgs(
+        model="tiny", out=tmp_path / "run", steps=1, prompts=2, group=8, micro=micro
+    )
+    hook = torch.nn.modules.module.register_module_forward_hook(watch)
+    try:
+        trainer.train(t, a, log=lambda *_: None)
+    finally:
+        hook.remove()
+    step = json.loads((tmp_path / "run" / "steps.jsonl").read_text().splitlines()[0])
+    assert step["rows_trained"] > 0 and seen
+    positions = [shape[:-1] for shape in seen]
+    assert all(len(x) == 1 and x[0] <= micro * n_new for x in positions), positions
