@@ -122,3 +122,53 @@ The bands, items and scorer are unchanged.
   quota hours: one hour of a two-T4 session uses one hour of quota, so it
   is 120 session minutes, not 2 GPUs times 60 minutes. With the session's
   61-minute stop, item 2's time limit can't be what misses.
+
+## Outcome (2027-01-02): 7 of 7
+
+Kernel `rlsmith-math-scored` version 1, accepted at 02:17:33Z, waited in
+Kaggle's queue until between 02:43Z and 02:48Z, and ended COMPLETE. It
+installed the pinned commit, `d139736037a3311d486f17c7844a523782356546`. The
+kernel log ends at 2771.9 s (about 0.77 GPU hours of the 1.02 allowed). The
+record is `results/math_t4_scored.json` (the kernel's
+`out/final.result.json`, byte for byte), the log
+`results/math_t4_scored.log`, and the pinned scorer's output
+`results/math_t4_scored.score.json`. Figures here are rounded against
+rlsmith: gains and accuracies down, costs (times, memory) up, interval ends
+outward, and the base model in its own favour (up). Completion lengths and
+the check's figures round to nearest.
+
+**The scorer: VALID, 7 of 7 items hit.**
+
+| #   | Item           | Predicted                          | Measured                                           | Hit |
+| --- | -------------- | ---------------------------------- | -------------------------------------------------- | --- |
+| 1   | Verdict        | IMPROVED                           | IMPROVED                                           | yes |
+| 2   | M2             | lower end above 0, at most 120 min | lower end +0.109, session 46.1 min                 | yes |
+| 3   | Gain           | +0.08 to +0.20                     | **+0.137** (95% +0.109 to +0.166)                  | yes |
+| 4   | Base           | 0.33 to 0.42                       | 0.381                                              | yes |
+| 5   | Steps          | 30 to 55                           | 55, the band's top end                             | yes |
+| 6   | No flags       | none                               | none                                               | yes |
+| 7   | Ran as planned | `eval --strict` exits 0, same scores | exited 0, same scores                            | yes |
+
+**Held-out, all 1,319 GSM8K test problems:** base 0.381 (502 solved), tuned
+0.518 (684 solved). Mean completion length 169 -> 226 tokens.
+`rlsmith eval --strict` re-scored the saved model in a fresh process, and
+every completion and score matched the run's, base and tuned.
+
+**The run:** check GO (pass@1 0.145, pass@8 0.500, learnable groups 0.500,
+highest probe 0.047), 3.5 minutes from the install command to the GO line.
+Training took 55 steps (median step 41.4 s), and training accuracy went from
+0.125 at step 0 to a median of 0.583 over steps 27-54. Peak memory 12.0 GB on
+the training card, 5.9 GB on the rollout card.
+
+**What this result does not show:**
+
+- **It is one seed.** SPEC.md's M2 row asks for 3 seeds behind a README row.
+  The Limits above say M2 asks for no more than one session for math. That
+  was wrong. M2's math threshold (lower end above 0 within 2 GPU-h) is met on
+  this seed; the other two have not been run.
+- **It is not independent of the rehearsal that set its bands.** Both used
+  seed 0 and the same model, and the rehearsal's 300 held-out problems are
+  part of these 1,319. The two runs started from the same first batch (0.125
+  both times) and differed from step 1 on.
+- **It compares the tuned model only with its own base model.** It says
+  nothing about other trainers, or about a larger model left untuned.

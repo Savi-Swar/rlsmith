@@ -77,14 +77,14 @@ SCORERS = {
         seeds_synthetic,
         {f"seeds.{s}.config.args.seed": PRE_01_TEXT_SEED for s in "012"},
     ),
-    # the closest real record: the unscored rehearsal ran both examples
-    # through the same kernel code (VOID here: its mode, plan and settings)
     "math_t4_summary.py": (
-        "mathcode_rehearsal.json",
-        "mathcode_rehearsal.math_t4_score.json",
+        "math_t4_scored.json",
+        "math_t4_scored.score.json",
         t4_example_synthetic("math"),
         {},
     ),
+    # the closest real record: the unscored rehearsal ran both examples
+    # through the same kernel code (VOID here: its mode, plan and settings)
     "code_t4_summary.py": (
         "mathcode_rehearsal.json",
         "mathcode_rehearsal.code_t4_score.json",
@@ -155,6 +155,15 @@ def test_each_scorer_gives_its_committed_score_on_its_real_record():
         sc = load(name[:-3], ROOT / "bench" / name)
         r = real(rec)
         assert sc.score(r, r["sha"]) == real(score), name
+
+
+def test_the_math_scorer_still_voids_the_rehearsal():
+    """What it gave before its pin, when the rehearsal was the closest record."""
+    sc = load("math_t4_summary", ROOT / "bench" / "math_t4_summary.py")
+    r = real("mathcode_rehearsal.json")
+    got = sc.score(r, r["sha"])
+    assert got == real("mathcode_rehearsal.math_t4_score.json")
+    assert got["status"] == "VOID"
 
 
 def test_each_example_scorer_reads_every_item_from_the_real_record():

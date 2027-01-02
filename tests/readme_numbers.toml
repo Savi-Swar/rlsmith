@@ -504,7 +504,7 @@ covers = ["2x"]
 reason = "hardware name (two T4 GPUs)"
 
 [[n]]
-near = "run of itself on Kaggle's free 2x T4 (Qwen2.5-0.5B-Instruct)"
+near = "run of itself on Kaggle's free 2x T4 (Qwen2.5-0.5B-Instruct for json"
 kind = "definition"
 covers = ["2x"]
 reason = "hardware name"
@@ -711,3 +711,122 @@ near = "completes at least 30% of the time"
 kind = "definition"
 covers = ["30%"]
 reason = "a figure quoted from ART's FAQ, read 2026-12-30"
+
+# -- Math, one scored seed (2027-01-02) ----------------------------------------
+
+[[n]]
+near = "0.381 to 0.518 on GSM8K's test split"
+text = "0.381"
+expr = "J('math_t4_scored')['examples']['math']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "0.381 to 0.518 on GSM8K's test split"
+text = "0.518"
+expr = "J('math_t4_scored')['examples']['math']['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| math, 1 seed |"
+kind = "definition"
+covers = ["1"]
+reason = "a row label, the session's seed count"
+
+[[n]]
+near = "| 0.381 | 0.518 | +0.137 (+0.109 to +0.166) |"
+text = "0.381"
+expr = "J('math_t4_scored')['examples']['math']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "| 0.381 | 0.518 | +0.137 (+0.109 to +0.166) |"
+text = "0.518"
+expr = "J('math_t4_scored')['examples']['math']['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| 0.381 | 0.518 | +0.137 (+0.109 to +0.166) |"
+text = "+0.137"
+expr = "J('math_t4_scored')['examples']['math']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| 0.381 | 0.518 | +0.137 (+0.109 to +0.166) |"
+text = "+0.109"
+expr = "J('math_t4_scored')['examples']['math']['summary']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| 0.381 | 0.518 | +0.137 (+0.109 to +0.166) |"
+text = "+0.166"
+expr = "J('math_t4_scored')['examples']['math']['summary']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "| 40 min training, 47 min in all |"
+text = "40"
+expr = "float(J('math_t4_scored')['examples']['math']['config']['args']['minutes'])"
+exact = true
+
+[[n]]
+near = "| 40 min training, 47 min in all |"
+text = "47"
+expr = "L('math_t4_scored') / 60"
+fmt = "d"
+round = "up"
+
+[[n]]
+near = "**Math, 1 seed**"
+kind = "definition"
+covers = ["1"]
+reason = "the session's name"
+
+[[n]]
+near = "**All 1,319 GSM8K test problems:**"
+text = "1,319"
+expr = "J('math_t4_scored')['examples']['math']['summary']['n']"
+fmt = ",d"
+exact = true
+
+[[n]]
+near = "solved 502, and 684 after 55 training steps"
+text = "502"
+expr = "round(J('math_t4_scored')['examples']['math']['summary']['base'] * 1319)"
+exact = true
+
+[[n]]
+near = "solved 502, and 684 after 55 training steps"
+text = "684"
+expr = "round(J('math_t4_scored')['examples']['math']['summary']['tuned'] * 1319)"
+exact = true
+
+[[n]]
+near = "solved 502, and 684 after 55 training steps"
+text = "55"
+expr = "J('math_t4_scored')['examples']['math']['steps']['n']"
+exact = true
+
+[[n]]
+near = "threshold for math (the 95% interval's lower end above 0 within 2 GPU hours)"
+kind = "definition"
+covers = ["95%", "0", "2"]
+reason = "SPEC.md's M2 target for math"
+
+[[n]]
+near = "**The prediction hit all 7 items.**"
+text = "7"
+expr = "J('math_t4_scored.score')['hits']"
+exact = true
+
+[[n]]
+near = "same seed and 300 of the same problems"
+text = "300"
+expr = "J('mathcode_rehearsal')['examples']['math']['summary']['n']"
+exact = true
