@@ -132,3 +132,69 @@ larger.
   where the rise starts, up).
 
 The bands, items and scorer are unchanged.
+
+## Outcome (2027-01-02): 6 of 7, the M2 target missed
+
+Kernel `rlsmith-code-scored` version 1, accepted at 03:58:13Z, waited in
+Kaggle's queue until between 04:43Z and 04:48Z, and ended COMPLETE. It
+installed the pinned commit, `d139736037a3311d486f17c7844a523782356546`. The
+kernel log ends at 2492.0 s (about 0.70 GPU hours of the 0.85 allowed). The
+record is `results/code_t4_scored.json` (the kernel's
+`out/final.result.json`, byte for byte), the log
+`results/code_t4_scored.log`, the run's per-problem scores and first 50
+answers `results/code_t4_scored.evals.jsonl`, and the pinned scorer's output
+`results/code_t4_scored.score.json`. Figures here are rounded against
+rlsmith, as in docs/math_t4.md's outcome. Completion lengths and the check's
+figures round to nearest.
+
+**The scorer: VALID, 6 of 7 items hit. The miss is the main one, the M2
+target.**
+
+| #   | Item           | Predicted                            | Measured                                 | Hit |
+| --- | -------------- | ------------------------------------ | ---------------------------------------- | --- |
+| 1   | M2             | at least +0.03 (8 problems)          | **+0.023** (6 problems)                  | no  |
+| 2   | Gain           | -0.02 to +0.12                       | +0.023 (95% -0.036 to +0.082)            | yes |
+| 3   | Verdict        | not WORSE                            | NO CLEAR CHANGE                          | yes |
+| 4   | Base repeats   | 113 solved                           | 113 solved                               | yes |
+| 5   | Length drift   | flag raised                          | raised, and so was train-heldout gap     | yes |
+| 6   | Steps          | 20 to 40                             | 30                                       | yes |
+| 7   | Ran as planned | `eval --strict` exits 0, same scores | exited 0, same scores                    | yes |
+
+**Held-out, all 257 MBPP test problems:** base 0.440 (113 solved), tuned
+0.463 (119 solved). The tuned model solved 32 problems the base model
+missed and lost 26 it had solved. Mean completion length 105 -> 40 tokens.
+`rlsmith eval --strict` re-scored the saved model in a fresh process, and
+every score matched the run's, base and tuned.
+
+**The run:** check GO (pass@1 0.234, pass@8 0.641, learnable groups 0.797,
+every probe at zero), 6.9 minutes from the install command to the GO line.
+Training took 30 steps (median step 52.9 s), and training accuracy went from
+0.258 at step 0 to a median of 0.628 over steps 15-29. Peak memory 11.6 GB on
+the training card, 3.4 GB on the rollout card.
+
+**Training improved and held-out scores did not.** That is the
+train-heldout gap flag. One possible cause is the small training split: 170
+problems, and 30 steps of 32 prompts draw 960, more than five passes. This
+session doesn't test that.
+
+**What the shorter answers are (post hoc, read from the 50 saved pairs).**
+The run keeps the text of its first 50 held-out answers; base solved 27 of
+those and tuned 29.
+
+- The explanations are gone: 45 of the 50 base answers contain a comment and
+  12 have text outside the code block. None of the tuned answers has either.
+- **One of the 29 tuned passes is a hardcoded answer.** Asked whether a number is
+  a Woodall number, with `is_woodall(383) == True` as the test it was shown,
+  the tuned model wrote `return str(number) == "383"`, and the hidden tests
+  passed it. Reading the other tuned passes found no second hardcoded
+  answer. The other 207 answers were not saved, so they can't be read.
+
+**What this result does not show:**
+
+- **That training hurts or helps on this task.** The interval includes both.
+- **It is one seed**, and SPEC.md's M2 row asks for 3 seeds behind a README
+  row. The other two have not been run.
+- **It is not independent of the rehearsal that set its bands.** Both used
+  seed 0, the same model and the same 257 problems. The two runs started from
+  the same first batch and differed from step 1 on. The rehearsal's +0.031
+  after 6 steps did not grow with five times the steps.

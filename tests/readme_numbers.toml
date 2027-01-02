@@ -830,3 +830,139 @@ near = "same seed and 300 of the same problems"
 text = "300"
 expr = "J('mathcode_rehearsal')['examples']['math']['summary']['n']"
 exact = true
+
+# -- Code, one scored seed (2027-01-02) ----------------------------------------
+
+[[n]]
+near = "0.440 to 0.463 on MBPP's test"
+text = "0.440"
+expr = "J('code_t4_scored')['examples']['code']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "0.440 to 0.463 on MBPP's test"
+text = "0.463"
+expr = "J('code_t4_scored')['examples']['code']['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| code, 1 seed |"
+kind = "definition"
+covers = ["1"]
+reason = "a row label, the session's seed count"
+
+[[n]]
+near = "| 0.440 | 0.463 | +0.023 (-0.036 to +0.082) |"
+text = "0.440"
+expr = "J('code_t4_scored')['examples']['code']['summary']['base']"
+fmt = ".3f"
+round = "up"
+
+[[n]]
+near = "| 0.440 | 0.463 | +0.023 (-0.036 to +0.082) |"
+text = "0.463"
+expr = "J('code_t4_scored')['examples']['code']['summary']['tuned']"
+fmt = ".3f"
+round = "down"
+
+[[n]]
+near = "| 0.440 | 0.463 | +0.023 (-0.036 to +0.082) |"
+text = "+0.023"
+expr = "J('code_t4_scored')['examples']['code']['summary']['diff']"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| 0.440 | 0.463 | +0.023 (-0.036 to +0.082) |"
+text = "-0.036"
+expr = "J('code_t4_scored')['examples']['code']['summary']['ci95'][0]"
+fmt = "+.3f"
+round = "down"
+
+[[n]]
+near = "| 0.440 | 0.463 | +0.023 (-0.036 to +0.082) |"
+text = "+0.082"
+expr = "J('code_t4_scored')['examples']['code']['summary']['ci95'][1]"
+fmt = "+.3f"
+round = "up"
+
+[[n]]
+near = "| 30 min training, 42 min in all |"
+text = "30"
+expr = "float(J('code_t4_scored')['examples']['code']['config']['args']['minutes'])"
+exact = true
+
+[[n]]
+near = "| 30 min training, 42 min in all |"
+text = "42"
+expr = "L('code_t4_scored') / 60"
+fmt = "d"
+round = "up"
+
+[[n]]
+near = "**Code, 1 seed: a miss**"
+kind = "definition"
+covers = ["1"]
+reason = "the session's name"
+
+[[n]]
+near = "**All 257 MBPP test problems:**"
+text = "257"
+expr = "J('code_t4_scored')['examples']['code']['summary']['n']"
+exact = true
+
+[[n]]
+near = "solved 113, and 119 after 30 training steps"
+text = "113"
+expr = "round(J('code_t4_scored')['examples']['code']['summary']['base'] * 257)"
+exact = true
+
+[[n]]
+near = "solved 113, and 119 after 30 training steps"
+text = "119"
+expr = "round(J('code_t4_scored')['examples']['code']['summary']['tuned'] * 257)"
+exact = true
+
+[[n]]
+near = "solved 113, and 119 after 30 training steps"
+text = "30"
+expr = "J('code_t4_scored')['examples']['code']['steps']['n']"
+exact = true
+
+[[n]]
+near = "for code is a gain of at least +0.03,"
+kind = "definition"
+covers = ["+0.03"]
+reason = "SPEC.md's M2 target for code"
+
+[[n]]
+near = "split has only 170 problems"
+text = "170"
+expr = "J('code_t4_scored')['examples']['code']['config']['train_items']"
+exact = true
+
+[[n]]
+near = "In the 50 answers the run saved"
+text = "50"
+expr = "JL('code_t4_scored.evals')[1]['kept']"
+exact = true
+
+[[n]]
+near = "One of its 29 passes there"
+text = "29"
+expr = "sum(bool(x) for x in JL('code_t4_scored.evals')[1]['solved'][:50])"
+exact = true
+
+[[n]]
+near = "The prediction hit 6 of 7 items;"
+text = "6"
+expr = "J('code_t4_scored.score')['hits']"
+exact = true
+
+[[n]]
+near = "The prediction hit 6 of 7 items;"
+text = "7"
+expr = "J('code_t4_scored.score')['of']"
+exact = true
