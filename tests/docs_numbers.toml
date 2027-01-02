@@ -251,6 +251,9 @@ path = "docs/code_t4.md"
 
 [doc.alias]
 C = "J('mathcode_rehearsal')['examples']['code']"
+S = "J('code_t4_scored')['examples']['code']"
+EV = "JL('code_t4_scored.evals')"
+SGO = "(LT('code_t4_scored', 'VERDICT: GO') - LT('code_t4_scored', '$ python3 -m pip install')) / 60"
 
 [[doc.section]]
 heading = "(top)"
@@ -303,6 +306,83 @@ n = [
   {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.323", expr = "C['steps']['reward_mean'][0]", fmt = ".3f", round = "up"},
   {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.322", expr = "C['steps']['reward_mean'][0]", fmt = ".3f", round = "nearest", neutral = "the superseded figure, quoted as the text above printed it"},
   {near = "rose from 0.323, not 0.322 (0.3221, where the rise starts, up)", text = "0.3221", expr = "C['steps']['reward_mean'][0]", fmt = ".4f", round = "nearest", neutral = "the record's own figure, shown to explain the rounding"},
+]
+
+[[doc.section]]
+heading = "## Outcome (2027-01-02): 6 of 7, the M2 target missed"
+kind = "results"
+n = [
+  {near = "version 1, accepted at 03:58:13Z", kind = "definition", covers = ["1", "03:58:13Z"], reason = "the kernel's version and the clock time Kaggle accepted it"},
+  {near = "between 04:43Z and 04:48Z", kind = "definition", covers = ["04:43Z", "04:48Z"], reason = "the last QUEUED and first RUNNING status polls"},
+  {near = "log ends at 2492.0 s", text = "2492.0", expr = "L('code_t4_scored')", fmt = ".1f", round = "up"},
+  {near = "(about 0.70 GPU hours", text = "0.70", expr = "L('code_t4_scored') / 3600", fmt = ".2f", round = "up"},
+  {near = "hours of the 0.85 allowed", kind = "definition", covers = ["0.85"], reason = "the session's cap, set before the run"},
+  {near = "scores and first 50 answers", text = "50", expr = "EV[0]['kept']", exact = true},
+  {near = "VALID, 6 of", text = "6", expr = "J('code_t4_scored.score')['hits']", exact = true},
+  {near = "of 7 items hit", text = "7", expr = "J('code_t4_scored.score')['of']", exact = true},
+  {near = "| 1 | M2 | at least +0.03 (8 problems) |", kind = "definition", covers = ["1", "+0.03", "8"], reason = "an item number and the item's frozen threshold, as a share and as problems"},
+  {near = "| **+0.023** (6 problems) |", text = "+0.023", expr = "S['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "| **+0.023** (6 problems) |", text = "6", expr = "round(S['summary']['diff'] * S['summary']['n'])", exact = true},
+  {near = "| 2 | Gain", kind = "definition", covers = ["2"], reason = "an item number"},
+  {near = "| -0.02 to +0.12 |", text = "-0.02", expr = "float(SC('code_t4_summary').GAIN_BAND[0])", fmt = "+.2f", round = "down"},
+  {near = "| -0.02 to +0.12 |", text = "+0.12", expr = "float(SC('code_t4_summary').GAIN_BAND[1])", fmt = "+.2f", round = "up"},
+  {near = "| +0.023 (95% -0.036 to +0.082) |", text = "+0.023", expr = "S['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "| +0.023 (95% -0.036 to +0.082) |", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "| +0.023 (95% -0.036 to +0.082) |", text = "-0.036", expr = "S['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "| +0.023 (95% -0.036 to +0.082) |", text = "+0.082", expr = "S['summary']['ci95'][1]", fmt = "+.3f", round = "up"},
+  {near = "| 3 | Verdict", kind = "definition", covers = ["3"], reason = "an item number"},
+  {near = "| 4 | Base repeats", kind = "definition", covers = ["4"], reason = "an item number"},
+  {near = "| 4 | Base repeats | 113 solved |", text = "113", expr = "SC('code_t4_summary').BASE_SOLVED", exact = true},
+  {near = "| 113 solved | yes |", text = "113", expr = "round(S['summary']['base'] * S['summary']['n'])", exact = true},
+  {near = "| 5 | Length drift", kind = "definition", covers = ["5"], reason = "an item number"},
+  {near = "| 6 | Steps", kind = "definition", covers = ["6"], reason = "an item number"},
+  {near = "| 20 to 40 |", text = "20", expr = "SC('code_t4_summary').STEPS_BAND[0]", exact = true},
+  {near = "| 20 to 40 |", text = "40", expr = "SC('code_t4_summary').STEPS_BAND[1]", exact = true},
+  {near = "| 30 | yes |", text = "30", expr = "S['steps']['n']", exact = true},
+  {near = "| 7 | Ran as planned", kind = "definition", covers = ["7"], reason = "an item number"},
+  {near = "| exits 0, same scores |", kind = "definition", covers = ["0"], reason = "an exit code the prediction names"},
+  {near = "| exited 0, same scores |", text = "0", expr = "J('code_t4_scored')['parts']['eval_code']['rc']", exact = true},
+  {near = "**Held-out, all 257 MBPP", text = "257", expr = "S['summary']['n']", exact = true},
+  {near = "base 0.440 (113 solved)", text = "0.440", expr = "S['summary']['base']", fmt = ".3f", round = "up"},
+  {near = "base 0.440 (113 solved)", text = "113", expr = "round(S['summary']['base'] * S['summary']['n'])", exact = true},
+  {near = "tuned 0.463 (119 solved)", text = "0.463", expr = "S['summary']['tuned']", fmt = ".3f", round = "down"},
+  {near = "tuned 0.463 (119 solved)", text = "119", expr = "round(S['summary']['tuned'] * S['summary']['n'])", exact = true},
+  {near = "solved 32 problems the base", text = "32", expr = "sum(bool(t) and not b for b, t in zip(EV[0]['solved'], EV[1]['solved']))", exact = true},
+  {near = "lost 26 it had solved", text = "26", expr = "sum(bool(b) and not t for b, t in zip(EV[0]['solved'], EV[1]['solved']))", exact = true},
+  {near = "length 105 -> 40 tokens", text = "105", expr = "S['evals'][0]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: the doc reports the change as a flag, and no rounding favours rlsmith"},
+  {near = "length 105 -> 40 tokens", text = "40", expr = "S['evals'][1]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: the doc reports the change as a flag, and no rounding favours rlsmith"},
+  {near = "(pass@1 0.234,", text = "0.234", expr = "S['check']['pass@1']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.641,", text = "0.641", expr = "S['check']['pass@8']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 0.797,", text = "0.797", expr = "S['check']['learnable_groups']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "6.9 minutes from the install", text = "6.9", expr = "SGO", fmt = ".1f", round = "up"},
+  {near = "Training took 30 steps", text = "30", expr = "S['steps']['n']", exact = true},
+  {near = "(median step 52.9 s)", text = "52.9", expr = "median(S['steps']['step_s'])", fmt = ".1f", round = "up"},
+  {near = "went from 0.258 at step 0", text = "0.258", expr = "S['steps']['accuracy'][0]", fmt = ".3f", round = "up"},
+  {near = "went from 0.258 at step 0", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "median of 0.628 over steps 15-29", text = "0.628", expr = "median(S['steps']['accuracy'][S['steps']['n'] // 2 :])", fmt = ".3f", round = "down"},
+  {near = "median of 0.628 over steps 15-29", text = "15", expr = "S['steps']['n'] // 2", exact = true},
+  {near = "median of 0.628 over steps 15-29", text = "29", expr = "S['steps']['n'] - 1", exact = true},
+  {near = "Peak memory 11.6 GB on the training card, 3.4 GB", text = "11.6", expr = "S['steps']['mem_gb']['0']", fmt = ".1f", round = "up"},
+  {near = "Peak memory 11.6 GB on the training card, 3.4 GB", text = "3.4", expr = "S['steps']['mem_gb']['1']", fmt = ".1f", round = "up"},
+  {near = "training split: 170 problems", text = "170", expr = "S['config']['train_items']", exact = true},
+  {near = "and 30 steps of 32 prompts draw 960,", text = "30", expr = "S['steps']['n']", exact = true},
+  {near = "and 30 steps of 32 prompts draw 960,", text = "32", expr = "S['config']['cfg']['prompts']", exact = true},
+  {near = "and 30 steps of 32 prompts draw 960,", text = "960", expr = "S['steps']['n'] * S['config']['cfg']['prompts']", exact = true},
+  {near = "read from the 50 saved pairs", text = "50", expr = "EV[0]['kept']", exact = true},
+  {near = "text of its first 50 held-out", text = "50", expr = "EV[1]['kept']", exact = true},
+  {near = "base solved 27 of those", text = "27", expr = "sum(bool(x) for x in EV[0]['solved'][:50])", exact = true},
+  {near = "those and tuned 29.", text = "29", expr = "sum(bool(x) for x in EV[1]['solved'][:50])", exact = true},
+  {near = "45 of the 50 base", text = "45", expr = "sum('#' in c for c in EV[0]['completions'][:50])", exact = true},
+  {near = "45 of the 50 base", text = "50", expr = "EV[0]['kept']", exact = true},
+  {near = "comment and 12 have text outside", kind = "definition", covers = ["12"], reason = "a count; tests/test_code_t4_results.py recounts it from the saved answers"},
+  {near = "**One of the 29 tuned passes", text = "29", expr = "sum(bool(x) for x in EV[1]['solved'][:50])", exact = true},
+  {near = "The other 207 answers", text = "207", expr = "S['summary']['n'] - EV[1]['kept']", exact = true},
+  {near = "M2 row asks for 3 seeds", kind = "definition", covers = ["3"], reason = "SPEC.md's M2 row, last column"},
+  {near = "Both used seed 0,", kind = "definition", covers = ["0"], reason = "a seed label (the seed field of both records)"},
+  {near = "the same 257 problems. The", text = "257", expr = "C['summary']['n']", exact = true},
+  {near = "differed from step 1 on", kind = "definition", covers = ["1"], reason = "a step index; tests/test_code_t4_results.py checks it"},
+  {near = "rehearsal's +0.031 after 6", text = "+0.031", expr = "C['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "rehearsal's +0.031 after 6", text = "6", expr = "C['steps']['n']", exact = true},
 ]
 
 # == docs/json_seeds_t4.md ====================================================

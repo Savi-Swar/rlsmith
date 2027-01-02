@@ -21,9 +21,9 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 > sessions: one seed through the whole path (train, eval, serve), then
 > three seeds through train and eval. Held-out accuracy went from 0.244 to
 > between 0.940 and 0.960. The math example ran once, scored, on one seed:
-> 0.381 to 0.518 on GSM8K's test split. The code example has run only in an
-> unscored rehearsal ([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md));
-> its scored run is next.
+> 0.381 to 0.518 on GSM8K's test split. The code example also ran once,
+> scored, and showed **no clear change**: 0.440 to 0.463 on MBPP's test
+> problems, short of its target.
 
 ## The problem
 
@@ -122,11 +122,11 @@ task = rs.Task(
 ## Results
 
 Each row comes from a run of `rlsmith` itself on Kaggle's free 2x T4
-(Qwen2.5-0.5B-Instruct for json, the Qwen2.5-0.5B base model for math), with
-a prediction frozen before the run (the 3-seed prediction is void: its
-scorer had a bug, below). The numbers are the share of held-out items solved
-(json: every field right; math: the exact final answer), greedy decoding.
-Every number here is rounded against rlsmith: gains and our accuracies down
+(Qwen2.5-0.5B-Instruct for json and code, the Qwen2.5-0.5B base model for
+math), with a prediction frozen before the run (the 3-seed prediction is
+void: its scorer had a bug, below). The numbers are the share of held-out
+items solved (json: every field right; math: the exact final answer; code:
+every test passing), greedy decoding. Every number here is rounded against rlsmith: gains and our accuracies down
 (both ends of a span of them), times up, an interval's ends outward, and a
 baseline (the base model, constrained decoding) in its own favour. The
 docs' older sections rounded to nearest; their addenda restate each figure
@@ -137,7 +137,7 @@ that differs.
 | json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.716, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
 | json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 35 min in all |
 | math, 1 seed  | 0.381           | 0.518          | +0.137 (+0.109 to +0.166)                        | IMPROVED                             | 40 min training, 47 min in all |
-| code          | unscored rehearsal only (below) |                |                                                  |                                      |                                |
+| code, 1 seed  | 0.440           | 0.463          | +0.023 (-0.036 to +0.082)                        | NO CLEAR CHANGE; target missed       | 30 min training, 42 min in all |
 
 **Three seeds** ([docs/json_seeds_t4.md](docs/json_seeds_t4.md), record in
 [results/json_seeds.json](results/json_seeds.json)):
@@ -202,6 +202,24 @@ that differs.
   run on every problem.
 - Reproduce with `scripts/kaggle_prepare.sh math
   d139736037a3311d486f17c7844a523782356546` (docs/math_t4.md).
+
+**Code, 1 seed: a miss** ([docs/code_t4.md](docs/code_t4.md), record in
+[results/code_t4_scored.json](results/code_t4_scored.json)):
+
+- **All 257 MBPP test problems:** the base model solved 113, and 119 after 30
+  training steps. SPEC.md's M2 target for code is a gain of at least +0.03,
+  so it is missed, and the interval includes zero.
+- **Training accuracy rose while held-out accuracy barely moved**, and
+  rlsmith's train-heldout gap flag fired. The training split has only 170
+  problems.
+- The length-drift flag fired too. In the 50 answers the run saved, the
+  tuned model had dropped all comments and explanations. One of its 29
+  passes there hardcoded the answer to the test it was shown.
+- The prediction hit 6 of 7 items; the miss is the target itself. Its bands
+  came from the rehearsal below, on the same seed and problems.
+- One seed; SPEC.md asks for three. Reproduce with
+  `scripts/kaggle_prepare.sh code d139736037a3311d486f17c7844a523782356546`
+  (docs/code_t4.md).
 
 **Math and code: one unscored rehearsal**
 ([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md), record in

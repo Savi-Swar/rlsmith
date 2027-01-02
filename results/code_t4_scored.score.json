@@ -1,0 +1,42 @@
+{
+ "status": "VALID",
+ "why": [],
+ "items": {
+  "m2": {
+   "value": 0.023346303501945526,
+   "hit": false
+  },
+  "gain": {
+   "value": 0.023346303501945526,
+   "hit": true
+  },
+  "verdict": {
+   "value": "NO CLEAR CHANGE",
+   "hit": true
+  },
+  "base_repeats": {
+   "value": 113,
+   "hit": true
+  },
+  "length_drift": {
+   "value": [
+    "train-heldout gap",
+    "length drift"
+   ],
+   "hit": true
+  },
+  "steps": {
+   "value": 30,
+   "hit": true
+  },
+  "ran_as_planned": {
+   "value": {
+    "eval_rc": 0,
+    "rescore_equal": true
+   },
+   "hit": true
+  }
+ },
+ "hits": 6,
+ "of": 7
+}

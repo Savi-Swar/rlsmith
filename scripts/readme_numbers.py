@@ -145,6 +145,13 @@ def J(name: str):  # noqa: N802 (the manifest's name for it)
 
 
 @cache
+def JL(name: str) -> list:  # noqa: N802
+    """The rows of results/name.jsonl."""
+    text = (RESULTS / f"{name}.jsonl").read_text()
+    return [json.loads(row) for row in text.splitlines()]
+
+
+@cache
 def L(name: str) -> float:  # noqa: N802
     """Seconds at the end of results/name.log, a Kaggle kernel log."""
     return json.loads((RESULTS / f"{name}.log").read_text())[-1]["time"]
@@ -226,8 +233,8 @@ def manifest() -> dict:
 
 def value_of(entry: dict, alias: dict | None = None):
     names = dict(alias or {})
-    names |= {"J": J, "L": L, "LT": LT, "SC": SC, "median": statistics.median}
-    names |= {f.__name__: f for f in (len, max, min, sum, round, float, int, abs)}
+    names |= {"J": J, "JL": JL, "L": L, "LT": LT, "SC": SC, "median": statistics.median}
+    names |= {f.__name__: f for f in (len, max, min, sum, round, float, int, abs, bool)}
     names |= {"sorted": sorted, "str": str, "range": range, "zip": zip}
     names |= {"next": next, "enumerate": enumerate, "fmean": statistics.fmean}
     return eval(entry["expr"], names)  # noqa: S307
