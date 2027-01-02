@@ -749,6 +749,7 @@ path = "docs/extract_bench_choice.md"
 D = "J('extract_bench_dataset')"
 CL = "J('extract_bench_cpu_look')"
 CV = "J('extract_bench_cpu_check_v3')"
+CE = "J('extract_bench_cpu_checks_earlier')"
 
 [[doc.section]]
 heading = "(top)"
@@ -912,6 +913,11 @@ n = [
   {near = "| 0.000 | 1.00 | 0.359 |", text = "0.000", expr = "CV['check']['pass@8']", fmt = ".3f", exact = true},
   {near = "| 0.000 | 1.00 | 0.359 |", text = "1.00", expr = "CV['check']['learnable_groups']", fmt = ".2f", exact = true},
   {near = "| 0.000 | 1.00 | 0.359 |", text = "0.359", expr = "CV['check']['reward_mean']", fmt = ".3f", round = "up"},
+  {near = "At 16 prompts, GO is 2 prompts solved", text = "16", expr = "CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "At 16 prompts, GO is 2 prompts solved", text = "2", expr = "CL['check']['pass@8'] * CL['check']['prompts']", fmt = "d", exact = true},
+  {near = "one-example prompt solved 1 of 16, also GO", text = "1", expr = "CE['one_example']['check']['pass@8'] * CE['one_example']['check']['prompts']", fmt = "d", exact = true},
+  {near = "one-example prompt solved 1 of 16, also GO", text = "16", expr = "CE['one_example']['check']['prompts']", fmt = "d", exact = true},
+  {near = "part runs 64 prompts and is", kind = "definition", covers = ["64"], reason = "the rehearsal plan's check setting"},
   {near = "**A dated rule change (2026-12-31, Control's ruling).**", kind = "definition", covers = ["2026-12-31"], reason = "the date of the ruling"},
   {near = "for this choice on 2026-12-30 was", kind = "definition", covers = ["2026-12-30"], reason = "the date the first rule was written"},
 ]

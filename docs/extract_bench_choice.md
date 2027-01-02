@@ -237,8 +237,8 @@ What would move the choice to it:
 
 ## CPU look and the prompt choice (unscored, 2026-12-31)
 
-Before any GPU session, two prompt drafts were run on CPU on the base model,
-on TRAINING rows only: a greedy look at 48 rows
+Before any GPU session, prompt drafts were run on CPU on the base model, on
+TRAINING rows only. The table has the two the choice was between: a greedy look at 48 rows
 ([record](../results/extract_bench_cpu_look.json)) and `rlsmith check` at
 16 prompts x 8 samples, seed 0. Nothing here is a held-out figure or a
 score of rlsmith.
@@ -249,6 +249,15 @@ score of rlsmith.
 | seven worked examples | 5,228 | 1,420 | 0.444 / 0.444 | 0.8125 | 0.285 | 1 | TOO HARD | 0.000 | 0.000 | 1.00 | 0.359 |
 
 The seven-example check is its own [record](../results/extract_bench_cpu_check_v3.json).
+Two other seven-example drafts were tried and dropped: one had a dataset
+utterance among its examples, and one had a tightened rule about slots.
+
+**The check separates these prompts only weakly.** At 16 prompts, GO is 2
+prompts solved at least once in eight samples, and TOO HARD is none. An
+[earlier check](../results/extract_bench_cpu_checks_earlier.json) of the same
+one-example prompt solved 1 of 16, also GO; one fewer would have been TOO
+HARD. The first seven-example draft also solved none. The rehearsal's check
+part runs 64 prompts and is the better reading of whether the task is GO.
 
 **A dated rule change (2026-12-31, Control's ruling).** The rule written
 for this choice on 2026-12-30 was to keep the draft with the higher plain
