@@ -1,0 +1,42 @@
+{
+ "status": "VALID",
+ "why": [],
+ "items": {
+  "verdict": {
+   "value": "IMPROVED",
+   "hit": true
+  },
+  "m2": {
+   "value": {
+    "ci95_low": 0.10993176648976498,
+    "total_min": 46.08
+   },
+   "hit": true
+  },
+  "gain": {
+   "value": 0.1379833206974981,
+   "hit": true
+  },
+  "base": {
+   "value": 0.38059135708870356,
+   "hit": true
+  },
+  "steps": {
+   "value": 55,
+   "hit": true
+  },
+  "no_flags": {
+   "value": [],
+   "hit": true
+  },
+  "ran_as_planned": {
+   "value": {
+    "eval_rc": 0,
+    "rescore_equal": true
+   },
+   "hit": true
+  }
+ },
+ "hits": 7,
+ "of": 7
+}

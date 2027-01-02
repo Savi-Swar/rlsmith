@@ -20,9 +20,10 @@ rlsmith serve runs/json-extract      # POST /v1/chat/completions
 > which has no test. On Kaggle's free 2x T4 the json example ran in two
 > sessions: one seed through the whole path (train, eval, serve), then
 > three seeds through train and eval. Held-out accuracy went from 0.244 to
-> between 0.940 and 0.960. The math and code examples have run once, in an
+> between 0.940 and 0.960. The math example ran once, scored, on one seed:
+> 0.381 to 0.518 on GSM8K's test split. The code example has run only in an
 > unscored rehearsal ([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md));
-> their scored runs are next.
+> its scored run is next.
 
 ## The problem
 
@@ -121,10 +122,11 @@ task = rs.Task(
 ## Results
 
 Each row comes from a run of `rlsmith` itself on Kaggle's free 2x T4
-(Qwen2.5-0.5B-Instruct), with a prediction frozen before the run (the
-3-seed prediction is void: its scorer had a bug, below). The numbers are the
-share of held-out items solved (every field right), greedy decoding. Every
-number here is rounded against rlsmith: gains and our accuracies down
+(Qwen2.5-0.5B-Instruct for json, the Qwen2.5-0.5B base model for math), with
+a prediction frozen before the run (the 3-seed prediction is void: its
+scorer had a bug, below). The numbers are the share of held-out items solved
+(json: every field right; math: the exact final answer), greedy decoding.
+Every number here is rounded against rlsmith: gains and our accuracies down
 (both ends of a span of them), times up, an interval's ends outward, and a
 baseline (the base model, constrained decoding) in its own favour. The
 docs' older sections rounded to nearest; their addenda restate each figure
@@ -134,7 +136,7 @@ that differs.
 | ------------- | --------------- | -------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------ |
 | json, 3 seeds | 0.244           | 0.940 to 0.960 | +0.696 to +0.716, each lower end +0.643 or above | IMPROVED, all three; prediction void | 80 steps each, 60 min in all   |
 | json, 1 seed  | 0.244           | 0.960          | +0.716 (+0.666 to +0.770)                        | IMPROVED                             | 30 min training, 35 min in all |
-| math          | unscored rehearsal only (below) |                |                                                  |                                      |                                |
+| math, 1 seed  | 0.381           | 0.518          | +0.137 (+0.109 to +0.166)                        | IMPROVED                             | 40 min training, 47 min in all |
 | code          | unscored rehearsal only (below) |                |                                                  |                                      |                                |
 
 **Three seeds** ([docs/json_seeds_t4.md](docs/json_seeds_t4.md), record in
@@ -184,6 +186,22 @@ that differs.
   well; it is not a controlled comparison.
 - Reproduce with `scripts/kaggle_prepare.sh scored
   736947fe8294db7267a1744ed626aef494434151 1` (docs/json_t4.md).
+
+**Math, 1 seed** ([docs/math_t4.md](docs/math_t4.md), record in
+[results/math_t4_scored.json](results/math_t4_scored.json)):
+
+- **All 1,319 GSM8K test problems:** the base model solved 502, and 684
+  after 55 training steps. SPEC.md's M2 threshold for math (the 95%
+  interval's lower end above 0 within 2 GPU hours) is met on this seed.
+  SPEC.md asks for three seeds behind a README row; the other two have not
+  been run.
+- **The prediction hit all 7 items.** Its bands came from the rehearsal below,
+  which used the same seed and 300 of the same problems, so the hit shows
+  that a longer run behaved as expected, not that the gain replicates.
+- No flags. `rlsmith eval --strict` re-scored the saved model and matched the
+  run on every problem.
+- Reproduce with `scripts/kaggle_prepare.sh math
+  d139736037a3311d486f17c7844a523782356546` (docs/math_t4.md).
 
 **Math and code: one unscored rehearsal**
 ([docs/mathcode_rehearsal_t4.md](docs/mathcode_rehearsal_t4.md), record in

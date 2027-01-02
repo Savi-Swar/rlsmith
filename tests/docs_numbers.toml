@@ -131,6 +131,8 @@ path = "docs/math_t4.md"
 
 [doc.alias]
 M = "J('mathcode_rehearsal')['examples']['math']"
+S = "J('math_t4_scored')['examples']['math']"
+SGO = "(LT('math_t4_scored', 'VERDICT: GO') - LT('math_t4_scored', '$ python3 -m pip install')) / 60"
 BASE_S = "M['evals'][0]['seconds']"
 
 [[doc.section]]
@@ -176,6 +178,70 @@ n = [
   {near = "- Item 2's \"at most 120 minutes\" is SPEC M2's \"2 GPU-h\"", kind = "definition", covers = ["2", "120", "2"], reason = "an item number, the item's limit and SPEC.md's M2 target, quoted"},
   {near = "so it is 120 session minutes, not 2 GPUs times 60 minutes", kind = "definition", covers = ["120", "2", "60"], reason = "the same limit, and the arithmetic of the reading it rules out"},
   {near = "With the session's 61-minute stop, item 2's time limit", kind = "definition", covers = ["61", "2"], reason = "the session's self-stop (What it runs) and an item number"},
+]
+
+[[doc.section]]
+heading = "## Outcome (2027-01-02): 7 of 7"
+kind = "results"
+n = [
+  {near = "version 1, accepted at 02:17:33Z", kind = "definition", covers = ["1", "02:17:33Z"], reason = "the kernel's version and the clock time Kaggle accepted it"},
+  {near = "between 02:43Z and 02:48Z", kind = "definition", covers = ["02:43Z", "02:48Z"], reason = "the last QUEUED and first RUNNING status polls"},
+  {near = "The kernel log ends at 2771.9 s", text = "2771.9", expr = "L('math_t4_scored')", fmt = ".1f", round = "up"},
+  {near = "(about 0.77 GPU hours", text = "0.77", expr = "L('math_t4_scored') / 3600", fmt = ".2f", round = "up"},
+  {near = "hours of the 1.02 allowed", kind = "definition", covers = ["1.02"], reason = "the session's cap, set before the run"},
+  {near = "VALID, 7 of", text = "7", expr = "J('math_t4_scored.score')['hits']", exact = true},
+  {near = "of 7 items hit", text = "7", expr = "J('math_t4_scored.score')['of']", exact = true},
+  {near = "| 1 | Verdict", kind = "definition", covers = ["1"], reason = "an item number"},
+  {near = "| 2 | M2 | lower end above 0, at most 120 min |", kind = "definition", covers = ["2", "0", "120"], reason = "an item number and the item's frozen limits"},
+  {near = "| lower end +0.109, session 46.1 min |", text = "+0.109", expr = "S['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "| lower end +0.109, session 46.1 min |", text = "46.1", expr = "J('math_t4_scored')['total_min']", fmt = ".1f", round = "up"},
+  {near = "| 3 | Gain", kind = "definition", covers = ["3"], reason = "an item number"},
+  {near = "| +0.08 to +0.20 |", text = "+0.08", expr = "float(SC('math_t4_summary').GAIN_BAND[0])", fmt = "+.2f", round = "down"},
+  {near = "| +0.08 to +0.20 |", text = "+0.20", expr = "float(SC('math_t4_summary').GAIN_BAND[1])", fmt = "+.2f", round = "up"},
+  {near = "**+0.137** (95% +0.109 to +0.166)", text = "+0.137", expr = "S['summary']['diff']", fmt = "+.3f", round = "down"},
+  {near = "**+0.137** (95% +0.109 to +0.166)", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "**+0.137** (95% +0.109 to +0.166)", text = "+0.109", expr = "S['summary']['ci95'][0]", fmt = "+.3f", round = "down"},
+  {near = "**+0.137** (95% +0.109 to +0.166)", text = "+0.166", expr = "S['summary']['ci95'][1]", fmt = "+.3f", round = "up"},
+  {near = "| 4 | Base", kind = "definition", covers = ["4"], reason = "an item number"},
+  {near = "| 0.33 to 0.42 |", text = "0.33", expr = "float(SC('math_t4_summary').BASE_BAND[0])", fmt = ".2f", round = "down"},
+  {near = "| 0.33 to 0.42 |", text = "0.42", expr = "float(SC('math_t4_summary').BASE_BAND[1])", fmt = ".2f", round = "up"},
+  {near = "| 0.381 |", text = "0.381", expr = "S['summary']['base']", fmt = ".3f", round = "up"},
+  {near = "| 5 | Steps", kind = "definition", covers = ["5"], reason = "an item number"},
+  {near = "| 30 to 55 |", text = "30", expr = "SC('math_t4_summary').STEPS_BAND[0]", exact = true},
+  {near = "| 30 to 55 |", text = "55", expr = "SC('math_t4_summary').STEPS_BAND[1]", exact = true},
+  {near = "| 55, the band's top end |", text = "55", expr = "S['steps']['n']", exact = true},
+  {near = "| 6 | No flags", kind = "definition", covers = ["6"], reason = "an item number"},
+  {near = "| 7 | Ran as planned", kind = "definition", covers = ["7"], reason = "an item number"},
+  {near = "| exits 0, same scores |", kind = "definition", covers = ["0"], reason = "an exit code the prediction names"},
+  {near = "| exited 0, same scores |", text = "0", expr = "J('math_t4_scored')['parts']['eval_math']['rc']", exact = true},
+  {near = "**Held-out, all 1,319 GSM8K", text = "1,319", expr = "S['summary']['n']", fmt = ",d", exact = true},
+  {near = "base 0.381 (502 solved)", text = "0.381", expr = "S['summary']['base']", fmt = ".3f", round = "up"},
+  {near = "base 0.381 (502 solved)", text = "502", expr = "round(S['summary']['base'] * S['summary']['n'])", exact = true},
+  {near = "tuned 0.518 (684 solved)", text = "0.518", expr = "S['summary']['tuned']", fmt = ".3f", round = "down"},
+  {near = "tuned 0.518 (684 solved)", text = "684", expr = "round(S['summary']['tuned'] * S['summary']['n'])", exact = true},
+  {near = "length 169 -> 226 tokens", text = "169", expr = "S['evals'][0]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "length 169 -> 226 tokens", text = "226", expr = "S['evals'][1]['mean_len']", fmt = "d", round = "nearest", neutral = "a length: no direction favours rlsmith when no flag fired"},
+  {near = "(pass@1 0.145,", text = "0.145", expr = "S['check']['pass@1']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "pass@8 0.500,", text = "0.500", expr = "S['check']['pass@8']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "learnable groups 0.500,", text = "0.500", expr = "S['check']['learnable_groups']", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the task, not a gain"},
+  {near = "highest probe 0.047", text = "0.047", expr = "max(S['check']['probes'].values())", fmt = ".3f", round = "nearest", neutral = "a check figure: it describes the reward, not a gain"},
+  {near = "3.5 minutes from the install", text = "3.5", expr = "SGO", fmt = ".1f", round = "up"},
+  {near = "Training took 55 steps", text = "55", expr = "S['steps']['n']", exact = true},
+  {near = "(median step 41.4 s)", text = "41.4", expr = "median(S['steps']['step_s'])", fmt = ".1f", round = "up"},
+  {near = "went from 0.125 at step 0", text = "0.125", expr = "S['steps']['accuracy'][0]", fmt = ".3f", round = "up"},
+  {near = "went from 0.125 at step 0", kind = "definition", covers = ["0"], reason = "a step index"},
+  {near = "median of 0.583 over steps 27-54", text = "0.583", expr = "median(S['steps']['accuracy'][S['steps']['n'] // 2 :])", fmt = ".3f", round = "down"},
+  {near = "median of 0.583 over steps 27-54", text = "27", expr = "S['steps']['n'] // 2", exact = true},
+  {near = "median of 0.583 over steps 27-54", text = "54", expr = "S['steps']['n'] - 1", exact = true},
+  {near = "Peak memory 12.0 GB on the training card, 5.9 GB", text = "12.0", expr = "S['steps']['mem_gb']['0']", fmt = ".1f", round = "up"},
+  {near = "Peak memory 12.0 GB on the training card, 5.9 GB", text = "5.9", expr = "S['steps']['mem_gb']['1']", fmt = ".1f", round = "up"},
+  {near = "M2 row asks for 3 seeds", kind = "definition", covers = ["3"], reason = "SPEC.md's M2 row, last column"},
+  {near = "(lower end above 0 within 2 GPU-h)", kind = "definition", covers = ["0", "2"], reason = "SPEC.md's M2 target for math"},
+  {near = "Both used seed 0", kind = "definition", covers = ["0"], reason = "a seed label (the seed field of both records)"},
+  {near = "the rehearsal's 300 held-out", text = "300", expr = "M['summary']['n']", exact = true},
+  {near = "part of these 1,319.", text = "1,319", expr = "S['summary']['n']", fmt = ",d", exact = true},
+  {near = "first batch (0.125 both", text = "0.125", expr = "S['steps']['accuracy'][0]", fmt = ".3f", round = "up"},
+  {near = "differed from step 1 on", kind = "definition", covers = ["1"], reason = "a step index; tests/test_math_t4_results.py checks it"},
 ]
 
 # == docs/code_t4.md ===========================================================

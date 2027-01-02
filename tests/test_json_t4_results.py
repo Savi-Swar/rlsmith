@@ -237,11 +237,7 @@ def outcome_section() -> str:
 
 def readme_block() -> str:
     t = README.read_text()
-    return t[
-        t.index("**The 1-seed run**") : t.index(
-            "**Math and code: one unscored rehearsal**"
-        )
-    ]
+    return t[t.index("**The 1-seed run**") : t.index("**Math, 1 seed**")]
 
 
 NUM = re.compile(r"(?<![\w.@:+-])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\w.]?\w)")
