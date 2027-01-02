@@ -12,7 +12,7 @@ One script, two modes (MODE below, set when the kernel is prepared):
                 the first that trains and saves.
     scored      one seed per session: one rlsmith arm and one TRL arm on
                 that seed, in ORDER[seed], the full training budget, every
-                held-out item. No prediction is frozen for it yet.
+                held-out item. docs/trl_h2h_t4.md has the prediction.
 
 Parts, each under its own cap (the session stops itself at session_s, and a
 timer kills it 60 s later):
@@ -95,8 +95,8 @@ SETTINGS = {
         "gpus": 2,
         "minutes": 40,  # scripts/kaggle_json.py, mode "math"
         "eval_limit": 0,
-        # provisional: fixed from the rehearsal's record before any
-        # prediction is frozen
+        # the configuration that ran in the rehearsal
+        # (results/trl_h2h_rehearsal.json)
         "trl_configs": ("ddp2-b8",),
         "caps": {"install": 900, "eval_base": 600, "train": 3000, "eval": 600},
         # install + the base evaluation + two trainings + two evaluations

@@ -1,9 +1,9 @@
 # rlsmith against TRL's GRPO on GSM8K: the rehearsal on Kaggle's 2x T4 (unscored)
 
-**Status:** the plan of an UNSCORED session that has not run. It makes no
-prediction, and nothing in it will be a figure for the README. No GPU time
-is allocated to it here: that is Control's call, with a ledger row before
-the push.
+**Status:** an UNSCORED session. It ran on 2027-01-02; what it recorded is in
+the last section. Every other section is the plan as it was written before the
+run. It makes no prediction, and nothing in it will be a figure for the
+README.
 
 Kernel: `scripts/kaggle_h2h.py`, mode `rehearsal`.
 `python scripts/kaggle_h2h.py prepare rehearsal <full-sha>` writes the
@@ -227,3 +227,38 @@ any of that:
 - the two tools' installs in one venv on Kaggle's image, and the clone of
   the repo there;
 - every time in this document.
+
+## Outcome (2027-01-02): every part ran; unscored
+
+Kernel `rlsmith-h2h-rehearsal` version 1, accepted at 09:26Z, waited in
+Kaggle's queue until between 11:36Z and 11:42Z, and ended COMPLETE. It
+installed `a547c652e4f7439c9abd1d8eb3cd8dfd4da68024`. The kernel log ends at
+750.9 s (about 0.21 GPU hours of the 0.5 allowed). The record is
+`results/trl_h2h_rehearsal.json` (the kernel's `out/final.result.json`, byte
+for byte) and the log `results/trl_h2h_rehearsal.log`. Figures here are
+rounded against rlsmith: its gains and speed-ups down, its costs up, and
+TRL's and the base model's in their own favour.
+
+**TRL's configuration:** `ddp2-b8`, the first one tried, trained and saved its
+model. Nothing ran out of memory. Its two cards peaked at 12,627 and 12,611
+MiB; rlsmith's training card at 11,191 MiB and its rollout card at 4,033 MiB.
+The scored sessions use `ddp2-b8`.
+
+| On the steps both ran (4)                     | rlsmith | TRL    | rlsmith's speed-up |
+| --------------------------------------------- | ------- | ------ | ------------------ |
+| Whole step, mean                              | 43.0 s  | 42.2 s | 0.98x              |
+| Rollout, mean (TRL: its slower process)       | 22.6 s  | 30.1 s | 1.33x              |
+| Rollout, tokens per second                    | 2,586   | 1,512  | 1.71x              |
+
+- **rlsmith's whole step was no faster than TRL's.** Its rollouts were, but
+  outside the rollout its steps took 20.5 s on average and TRL's 12.0 s: TRL
+  trains on both cards, and rlsmith on one while the other waits.
+- **The tokens-per-second figure is helped by longer completions.** rlsmith's
+  averaged 227.6 tokens over those steps and TRL's 177.9.
+- In the 4 minutes, rlsmith ran 4 steps and TRL 5.
+
+**Held-out, the first 100 GSM8K test problems:** base 34 solved, rlsmith 44
+(+0.10, 95% 0.00 to +0.21), TRL 42 (+0.08, 95% -0.01 to +0.17). rlsmith minus
+TRL is +0.02 (95% -0.09 to +0.13). None of these is a clear difference, and a
+run this short was not meant to show one. rlsmith's in-run evaluations solved
+exactly the items the shared evaluation did, base and tuned.

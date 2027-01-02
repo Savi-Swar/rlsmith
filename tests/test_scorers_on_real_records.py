@@ -55,6 +55,12 @@ def t4_example_synthetic(example: str):
     return build
 
 
+def h2h_synthetic() -> dict:
+    t = load("t_trl_h2h_summary", ROOT / "tests" / "test_trl_h2h_summary.py")
+    # as many steps as the real record: each step is a leaf
+    return t.record(0, rl_steps=4, trl_steps=5)
+
+
 PRE_01_TEXT_SEED = (
     "number",
     "str",
@@ -89,7 +95,18 @@ SCORERS = {
         t4_example_synthetic("code"),
         {},
     ),
+    "trl_h2h_summary.py": (
+        "trl_h2h_rehearsal.json",
+        "trl_h2h_rehearsal.score.json",
+        h2h_synthetic,
+        {},
+    ),
 }
+
+# scorer file -> how it is called on that one real record. The head-to-head
+# scores three sessions together; before they run, its closest real record is
+# the rehearsal's one.
+CALL = {"trl_h2h_summary.py": lambda sc, r: sc.score([r, r, r], r["sha"])}
 
 # Scorers whose items read one example's record: their items on the real
 # rehearsal example, so every field they read is read from a real producer
@@ -152,7 +169,8 @@ def test_each_scorer_gives_its_committed_score_on_its_real_record():
     for name, (rec, score, _, _) in SCORERS.items():
         sc = load(name[:-3], ROOT / "bench" / name)
         r = real(rec)
-        assert sc.score(r, r["sha"]) == real(score), name
+        call = CALL.get(name, lambda sc, r: sc.score(r, r["sha"]))
+        assert call(sc, r) == real(score), name
 
 
 def test_the_math_and_code_scorers_still_void_the_rehearsal():
@@ -172,6 +190,34 @@ def test_each_example_scorer_reads_every_item_from_the_real_record():
         got = sc.score_example(r["examples"][example], r["parts"], sc.session_min(r))
         assert json.loads(json.dumps(got)) == real(want), name
         assert len(got) == sc.ITEMS
+
+
+def test_the_head_to_head_scorer_reads_every_item_from_the_real_record():
+    """The rehearsal in place of all three sessions: void as a study (seed 3),
+    and every item still has a value from a real producer's fields."""
+    r = real("trl_h2h_rehearsal.json")
+    sc = load("trl_h2h_summary", ROOT / "bench" / "trl_h2h_summary.py")
+    got = json.loads(json.dumps(sc.score_sessions([r, r, r])))
+    assert got == real("trl_h2h_rehearsal.items.json")
+    assert len(got["items"]) == sc.ITEMS
+    # as if it had been the scored seed 0: only what a rehearsal differs in
+    as_scored = {**r, "seed": 0, "mode": "scored"}
+    why = sc.void_reasons(as_scored, r["sha"])
+    assert sorted(w.split(",")[0] for w in why) == sorted(
+        [
+            "settings.minutes 4",
+            "settings.trl_budget_s 240",
+            "settings.eval_limit 100",
+            "arms.rlsmith.config.args.minutes 4.0",
+            "arms.rlsmith.config.args.eval_limit 100",
+            "arms.trl.config.args.budget_s 240.0",
+            "rlsmith trained on seed 3",
+            "trl trained on seed 3",
+            "base scored 100 items",
+            "rlsmith scored 100 items",
+            "trl scored 100 items",
+        ]
+    )
 
 
 def test_synthetic_records_have_the_real_records_types():
@@ -214,6 +260,8 @@ def test_synthetic_config_args_have_the_trainers_types():
     today = runconfig.config_args(trainer.TrainArgs(model="m", out=Path("/o")))
     for name, (_, _, synthetic, _) in SCORERS.items():
         for p, v in leaves(synthetic()):
+            if p.startswith("arms.trl."):
+                continue  # TRL's arm has its own arguments (bench/trl_arm.py)
             if ".config.args." in f".{p}" or p.startswith("config.args."):
                 arg = p.rsplit(".", 1)[1]
                 assert kind(v) == kind(today[arg]), (name, p)

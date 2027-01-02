@@ -1157,10 +1157,18 @@ reason = "the session's limits, written before the run"
 [[doc]]
 path = "docs/trl_h2h_rehearsal_t4.md"
 
+[doc.alias]
+H = "J('trl_h2h_rehearsal')"
+RL = "H['arms']['rlsmith']"
+TR = "H['arms']['trl']"
+RS = "RL['steps']"
+TS = "TR['steps']"
+X = "SC('trl_h2h_summary').ratios(H)"
+
 [[doc.section]]
 heading = "(top)"
 kind = "plan"
-reason = "the status of a session that has not run, and its kernel"
+reason = "the session's status and its kernel; the figures are in the outcome section"
 
 [[doc.section]]
 heading = "## What it is for"
@@ -1201,3 +1209,81 @@ reason = "the later sessions' shape and caps; no prediction is frozen"
 heading = "## What stays untested until it runs"
 kind = "plan"
 reason = "what the CPU tests do not cover, written before the run"
+
+[[doc.section]]
+heading = "## Outcome (2027-01-02): every part ran; unscored"
+kind = "results"
+n = [
+  {near = "version 1, accepted at 09:26Z", kind = "definition", covers = ["1", "09:26Z"], reason = "the kernel's version and the clock time Kaggle accepted it"},
+  {near = "between 11:36Z and 11:42Z", kind = "definition", covers = ["11:36Z", "11:42Z"], reason = "the last QUEUED and first RUNNING status polls"},
+  {near = "The kernel log ends at 750.9 s", text = "750.9", expr = "L('trl_h2h_rehearsal')", fmt = ".1f", round = "up"},
+  {near = "(about 0.21 GPU hours", text = "0.21", expr = "L('trl_h2h_rehearsal') / 3600", fmt = ".2f", round = "up"},
+  {near = "GPU hours of the 0.5 allowed", kind = "definition", covers = ["0.5"], reason = "the session's cap, set before the run"},
+  {near = "peaked at 12,627 and 12,611 MiB", text = "12,627", expr = "H['parts']['train_trl']['gpu_peak_mib'][0]", fmt = ",d", exact = true},
+  {near = "peaked at 12,627 and 12,611 MiB", text = "12,611", expr = "H['parts']['train_trl']['gpu_peak_mib'][1]", fmt = ",d", exact = true},
+  {near = "training card at 11,191 MiB and its rollout card at 4,033 MiB", text = "11,191", expr = "H['parts']['train_rlsmith']['gpu_peak_mib'][0]", fmt = ",d", exact = true},
+  {near = "training card at 11,191 MiB and its rollout card at 4,033 MiB", text = "4,033", expr = "H['parts']['train_rlsmith']['gpu_peak_mib'][1]", fmt = ",d", exact = true},
+  {near = "On the steps both ran (4)", text = "4", expr = "X['steps_compared']", fmt = "d", exact = true},
+  {near = "| Whole step, mean | 43.0 s | 42.2 s | 0.98x |", text = "43.0", expr = "sum(RS['step_s'][:4]) / 4", fmt = ".1f", round = "up"},
+  {near = "| Whole step, mean | 43.0 s | 42.2 s | 0.98x |", text = "42.2", expr = "sum(TS['step_s'][:4]) / 4", fmt = ".1f", round = "down"},
+  {near = "| Whole step, mean | 43.0 s | 42.2 s | 0.98x |", text = "0.98x", expr = "float(X['step'])", fmt = ".2f", suffix = "x", round = "down"},
+  {near = "its slower process) | 22.6 s | 30.1 s | 1.33x |", text = "22.6", expr = "sum(RS['rollout_s'][:4]) / 4", fmt = ".1f", round = "up"},
+  {near = "its slower process) | 22.6 s | 30.1 s | 1.33x |", text = "30.1", expr = "sum(TS['rollout_s'][:4]) / 4", fmt = ".1f", round = "down"},
+  {near = "its slower process) | 22.6 s | 30.1 s | 1.33x |", text = "1.33x", expr = "float(X['rollout_s'])", fmt = ".2f", suffix = "x", round = "down"},
+  {near = "| Rollout, tokens per second | 2,586 | 1,512 | 1.71x |", text = "2,586", expr = "sum(RS['rollout_tokens'][:4]) / sum(RS['rollout_s'][:4])", fmt = ",d", round = "down"},
+  {near = "| Rollout, tokens per second | 2,586 | 1,512 | 1.71x |", text = "1,512", expr = "sum(TS['completion_tokens'][:4]) / sum(TS['rollout_s'][:4])", fmt = ",d", round = "up"},
+  {near = "| Rollout, tokens per second | 2,586 | 1,512 | 1.71x |", text = "1.71x", expr = "float(X['rollout_tok'])", fmt = ".2f", suffix = "x", round = "down"},
+  {near = "its steps took 20.5 s on average and TRL's 12.0 s", text = "20.5", expr = "(sum(RS['step_s'][:4]) - sum(RS['rollout_s'][:4])) / 4", fmt = ".1f", round = "up"},
+  {near = "its steps took 20.5 s on average and TRL's 12.0 s", text = "12.0", expr = "(sum(TS['step_s'][:4]) - sum(TS['rollout_s'][:4])) / 4", fmt = ".1f", round = "down"},
+  {near = "averaged 227.6 tokens over those steps and TRL's 177.9", text = "227.6", expr = "sum(RS['rollout_tokens'][:4]) / 1024", fmt = ".1f", round = "nearest", neutral = "a completion length has no favourable direction"},
+  {near = "averaged 227.6 tokens over those steps and TRL's 177.9", text = "177.9", expr = "sum(TS['completion_tokens'][:4]) / 1024", fmt = ".1f", round = "nearest", neutral = "a completion length has no favourable direction"},
+  {near = "In the 4 minutes", kind = "definition", covers = ["4"], reason = "the session's training budget, set before the run"},
+  {near = "rlsmith ran 4 steps and TRL 5", text = "4", expr = "RS['n']", fmt = "d", exact = true},
+  {near = "rlsmith ran 4 steps and TRL 5", text = "5", expr = "TS['n']", fmt = "d", exact = true},
+  {near = "**Held-out, the first 100", text = "100", expr = "RL['summary']['n']", fmt = "d", exact = true},
+  {near = "base 34 solved, rlsmith 44", text = "34", expr = "H['base']['solved_count']", fmt = "d", exact = true},
+  {near = "base 34 solved, rlsmith 44", text = "44", expr = "RL['eval']['solved_count']", fmt = "d", exact = true},
+  {near = "(+0.10, 95% 0.00 to +0.21)", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "(+0.10, 95% 0.00 to +0.21)", text = "+0.10", expr = "(RL['eval']['solved_count'] - H['base']['solved_count']) / 100", fmt = "+.2f", round = "down"},
+  {near = "(+0.10, 95% 0.00 to +0.21)", text = "0.00", expr = "RL['eval']['vs_base']['ci95'][0]", fmt = ".2f", round = "down"},
+  {near = "(+0.10, 95% 0.00 to +0.21)", text = "+0.21", expr = "RL['eval']['vs_base']['ci95'][1]", fmt = "+.2f", round = "up"},
+  {near = "TRL 42 (+0.08", text = "42", expr = "TR['eval']['solved_count']", fmt = "d", exact = true},
+  {near = "TRL 42 (+0.08", text = "+0.08", expr = "(TR['eval']['solved_count'] - H['base']['solved_count']) / 100", fmt = "+.2f", round = "up"},
+  {near = "95% -0.01 to +0.17", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "95% -0.01 to +0.17", text = "-0.01", expr = "TR['eval']['vs_base']['ci95'][0]", fmt = "+.2f", round = "down"},
+  {near = "95% -0.01 to +0.17", text = "+0.17", expr = "TR['eval']['vs_base']['ci95'][1]", fmt = "+.2f", round = "up"},
+  {near = "TRL is +0.02 (95% -0.09 to +0.13)", kind = "definition", covers = ["95%"], reason = "the interval's level"},
+  {near = "TRL is +0.02 (95% -0.09 to +0.13)", text = "+0.02", expr = "H['rlsmith_minus_trl']['diff']", fmt = "+.2f", round = "down"},
+  {near = "TRL is +0.02 (95% -0.09 to +0.13)", text = "-0.09", expr = "H['rlsmith_minus_trl']['ci95'][0]", fmt = "+.2f", round = "down"},
+  {near = "TRL is +0.02 (95% -0.09 to +0.13)", text = "+0.13", expr = "H['rlsmith_minus_trl']['ci95'][1]", fmt = "+.2f", round = "up"},
+]
+
+# == docs/trl_h2h_t4.md ========================================================
+
+[[doc]]
+path = "docs/trl_h2h_t4.md"
+
+[[doc.section]]
+heading = "(top)"
+kind = "plan"
+reason = "the scored study's purpose and budget, frozen at the pin before any scored run"
+
+[[doc.section]]
+heading = "## What was seen before this was frozen"
+kind = "plan"
+reason = "the disclosure of the earlier runs, frozen at the pin"
+
+[[doc.section]]
+heading = "## What it runs"
+kind = "plan"
+reason = "the sessions' parts, order, settings and caps, frozen at the pin; tests/test_trl_h2h_summary.py reads them against the kernel"
+
+[[doc.section]]
+heading = "## The prediction"
+kind = "plan"
+reason = "the frozen prediction; tests/test_trl_h2h_summary.py reads its bands and the earlier figures it quotes"
+
+[[doc.section]]
+heading = "## Limits"
+kind = "plan"
+reason = "limits stated before the run"

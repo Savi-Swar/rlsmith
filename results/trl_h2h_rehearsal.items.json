@@ -1,0 +1,117 @@
+{
+ "items": {
+  "rlsmith_improved": {
+   "value": [
+    "NO CLEAR CHANGE",
+    "NO CLEAR CHANGE",
+    "NO CLEAR CHANGE"
+   ],
+   "hit": false
+  },
+  "rlsmith_gain": {
+   "value": {
+    "items": 30,
+    "share": 0.1
+   },
+   "hit": true
+  },
+  "trl_improved": {
+   "value": [
+    "NO CLEAR CHANGE",
+    "NO CLEAR CHANGE",
+    "NO CLEAR CHANGE"
+   ],
+   "hit": false
+  },
+  "rlsmith_minus_trl": {
+   "value": {
+    "items": 6,
+    "share": 0.02
+   },
+   "hit": true
+  },
+  "step_ratio": {
+   "value": [
+    0.9822072333992324,
+    0.9822072333992324,
+    0.9822072333992324
+   ],
+   "hit": true
+  },
+  "rollout_seconds_ratio": {
+   "value": [
+    1.338109136915001,
+    1.338109136915001,
+    1.338109136915001
+   ],
+   "hit": true
+  },
+  "m4_rollout_missed": {
+   "value": [
+    1.7117021516172177,
+    1.7117021516172177,
+    1.7117021516172177
+   ],
+   "hit": false
+  },
+  "trl_runs_more_steps": {
+   "value": {
+    "rlsmith": [
+     4,
+     4,
+     4
+    ],
+    "trl": [
+     5,
+     5,
+     5
+    ]
+   },
+   "hit": true
+  },
+  "evaluations_repeat": {
+   "value": {
+    "base_same_in_every_session": true,
+    "in_run_equals_shared": true
+   },
+   "hit": true
+  }
+ },
+ "m4_met": {
+  "rollout": true,
+  "step": false
+ },
+ "pooled_ci95": [
+  -0.08,
+  0.13
+ ],
+ "sessions": {
+  "3": {
+   "solved": {
+    "base": 34,
+    "rlsmith": 44,
+    "trl": 42
+   },
+   "ci95_vs_base": {
+    "rlsmith": [
+     0.0,
+     0.21
+    ],
+    "trl": [
+     -0.01,
+     0.17
+    ]
+   },
+   "steps_compared": 4,
+   "total_min": 12.43,
+   "versions": {
+    "rlsmith": "0.1.0.dev0",
+    "trl": "1.21.0",
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "accelerate": "1.16.0",
+    "datasets": "5.2.0"
+   }
+  }
+ }
+}
